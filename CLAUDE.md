@@ -10,10 +10,13 @@ Dit is de root van de repo. De webapp staat in [App/](App/). De volledige projec
 - **Taal:** Nederlands (Vlaams), ook in code-opmerkingen en in de app. Geen betaalde packages.
 - **Werkwijze:** samen, stap voor stap, vragen vooraf. Test elke wijziging (`npx ng build` in `App/` + controle in de browser) voor je zegt dat ze klaar is.
 - **README bijwerken:** na elke inhoudelijke wijziging werk je [App/README.md](App/README.md) bij (wat klaar is, afspraken, techniek, open punten) en de korte uitleg in [README.md](README.md) als de werking verandert. Zo blijft de documentatie van hoe de software werkt actueel.
-- **Releases bijhouden:** bij elke release voeg je bovenaan [RELEASES.md](RELEASES.md) een nieuwe regel toe.
-  - Versienummer = `0.<maand><dag>` van de releasedatum, zonder voorloopnul in de maand, dag altijd twee cijfers. Voorbeeld: 18 november -> `0.1118`, 7 maart -> `0.307`.
-  - Twee releases op één dag: voeg een letter toe (`0.1118a`, `0.1118b`).
-  - Vermeld per release: datum, wat nieuw/gewijzigd/opgelost is.
-  - De huidige versie is `0` (basisversie, nog geen officiële release).
+- **Releases bijhouden:** een release hoort bij een **afgeronde feature of een logisch pakket wijzigingen**, **niet bij elke commit**. Commits mogen zo vaak als nodig zonder nieuwe versie.
+  - **Versienummer = `0.<maand>.<dag>`** van de releasedatum, zonder voorloopnullen (semver staat die niet toe). Voorbeelden: 18 november -> `0.11.18`, 7 maart -> `0.3.7`.
+  - De **hoofdversie** (eerste getal) blijft `0` tot de overstap naar `1.0` (zie onder). Een gewone release verhoogt de hoofdversie dus nooit.
+  - Twee releases op dezelfde dag: voeg `-2`, `-3`, ... toe (`0.11.18-2`).
+  - Elke release: nieuwe regel bovenaan [RELEASES.md](RELEASES.md) (datum, nieuw/gewijzigd/opgelost) en het `version`-veld in `App/package.json` en `App/package-lock.json` (2 plaatsen bovenaan) gelijk zetten.
+  - De huidige versie is `0` (basis; technisch `0.0.0` in package.json omdat npm semver vereist).
+  - **Zelf signaleren (proactief):** let tijdens het werk op wanneer een nieuwe versie op zijn plaats is en zeg dat zelf hardop, zonder dat de gebruiker erom vraagt. Voorbeelden: een feature uit README §6 of `notas.txt` is af, getest en werkt; een duidelijke bugfix die gebruikers raakt; een wijziging aan het datamodel of de opslag. Stel dan voor: "Dit lijkt me een release (`0.<m>.<d>`): zal ik RELEASES.md, package.json en de README bijwerken?" Doe dit **niet** voor kleine tussenstappen, refactors, tekstjes of halve features.
+  - **Naar `1.0`:** stel dit zelf voor zodra kalibratie op echt papier gedaan is, de echte test op printer en gsm gelukt is, de gedeelde opslag werkt (of bewust niet nodig is) en de klant de app dagelijks gebruikt. Daarna: nieuwe hoofdversie enkel bij ingrijpende wijzigingen waarbij bestaande data/werkwijze niet meer klopt.
 - **Claude-context in de repo:** deze `CLAUDE.md`, `App/CLAUDE.md` en `App/README.md` horen mee in git. Commit ze samen met de codewijziging. Zet geen geheimen of `.claude/settings.local.json` in de repo.
 - `notas.txt` bevat Diego's ruwe ideeën/wensen van de klant; gebruik het als bron voor nieuwe open punten (verwerk ze in README §6).

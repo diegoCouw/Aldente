@@ -1,7 +1,8 @@
 # Releases
 
-Versienummer: `0.<maand><dag>` van de releasedatum (zonder voorloopnul in de maand, dag met twee cijfers), bv. 18 november = `0.1118`.
-Twee releases op één dag: `0.1118a`, `0.1118b`. Nieuwste bovenaan.
+Versienummer: `0.<maand>.<dag>` van de releasedatum, zonder voorloopnullen (18 november = `0.11.18`, 7 maart = `0.3.7`).
+De hoofdversie blijft `0` tot `1.0`. Een release hoort bij een afgeronde feature, niet bij elke commit.
+Twee releases op één dag: `0.11.18-2`. Nieuwste bovenaan.
 
 ## Huidige versie: 0
 
