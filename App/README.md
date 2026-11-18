@@ -177,7 +177,7 @@ npx ng build          # productie-build naar dist/offerte-app/browser
 - Laatste groep en totalen **samen houden** op één blad (nu kunnen de totalen alleen op een nieuw blad komen).
 - **PDF met selecteerbare tekst** (nu afbeeldingen): bv. vector-PDF via een ander pad of server-side (.NET) renderen.
 - Lijsten van groepen/merken meenemen in de gedeelde opslag; merken per gebruiker vs. gedeeld.
-- **Afdrukinstellingen (`aldente.print`) en het concept (`aldente.draft`) meenemen in de back-up.** Nu zitten alleen offertes, groepenlijst en merkenlijst erin (zie §8).
+- **Afdrukinstellingen (`aldente.print`) meenemen in de back-up.** Nu zitten alleen offertes, groepenlijst en merkenlijst erin (zie §8). Het concept (`aldente.draft`) hoeft bewust niet mee.
 - Unit tests voor `validateQuote`, `formatPhone`, `formatDimensions`, `computeTotals` en `paginate`-logica (nu geen tests).
 - Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (`id` is wel uniek); eventueel een volgnummer toevoegen.
 
