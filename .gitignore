@@ -1,0 +1,10 @@
+# Claude lokaal
+.claude/settings.local.json
+
+# Office lock-bestanden
+~$*
+.~lock.*
+
+# Systeem
+.DS_Store
+Thumbs.db
