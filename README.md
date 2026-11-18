@@ -19,6 +19,13 @@ npx ng serve      # http://localhost:4200
 npx ng build      # productie-build naar App/dist/offerte-app/browser
 ```
 
+## Verder werken op een andere pc
+- **Code, documentatie en Claude-context** komen mee via git (`git clone`, daarna `npm install` in `App/`).
+- **Offertes en lijsten** staan in de localStorage van de browser en niet in git: maak in "Mijn offertes" een back-up en lees die op de andere pc in.
+- **Afdrukinstellingen en het niet-opgeslagen concept** zitten niet in die back-up: noteer ze of stel ze opnieuw in.
+- **Claude-chatgeschiedenis en lokale Claude-instellingen** zitten niet in git. Start Claude Code vanuit de root en zeg "ga verder waar we gebleven zijn".
+- Alle details: [App/README.md](App/README.md) §8.
+
 ## Meer info
 - Volledige techniek, afspraken en open punten: [App/README.md](App/README.md)
 - Versiegeschiedenis: [RELEASES.md](RELEASES.md)

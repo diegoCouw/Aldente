@@ -177,6 +177,7 @@ npx ng build          # productie-build naar dist/offerte-app/browser
 - Laatste groep en totalen **samen houden** op één blad (nu kunnen de totalen alleen op een nieuw blad komen).
 - **PDF met selecteerbare tekst** (nu afbeeldingen): bv. vector-PDF via een ander pad of server-side (.NET) renderen.
 - Lijsten van groepen/merken meenemen in de gedeelde opslag; merken per gebruiker vs. gedeeld.
+- **Afdrukinstellingen (`aldente.print`) en het concept (`aldente.draft`) meenemen in de back-up.** Nu zitten alleen offertes, groepenlijst en merkenlijst erin (zie §8).
 - Unit tests voor `validateQuote`, `formatPhone`, `formatDimensions`, `computeTotals` en `paginate`-logica (nu geen tests).
 - Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (`id` is wel uniek); eventueel een volgnummer toevoegen.
 
@@ -187,3 +188,25 @@ npx ng build          # productie-build naar dist/offerte-app/browser
 - Handmatig testen kan met headless Edge en het DevTools-protocol (Node `WebSocket` + `--remote-debugging-port`): pagina laden, `localStorage` vullen met een testofferte,
   knoppen aanklikken en screenshots maken (`Page.captureScreenshot`, `Emulation.setEmulatedMedia: 'print'` voor de afdrukweergave). `window.confirm`/`prompt`/`print` overschrijven om dialogen te omzeilen.
 - Eenvoudige statische server voor de build: `npx http-server dist/offerte-app/browser -p 4300`.
+
+## 8. Verder werken op een andere pc
+
+Wat in git staat: alle broncode, de documentatie en de Claude-context (`CLAUDE.md`, deze README). Wat **niet** in git staat, moet je apart meenemen of opnieuw instellen.
+
+**Je offertes en instellingen (localStorage, per browser en per pc)**
+- De app bewaart alles in de localStorage van de browser (zie "localStorage-sleutels" in §5). Die data staat dus alleen op het toestel waar je ze invulde en komt nooit in git (bevat klantgegevens).
+- Meenemen: open **Mijn offertes -> Back-up maken**. Dat geeft `aldente-offertes-<datum>.json` met **alle offertes, de groepenlijst en de merken/meubels-lijst**. Zet het bestand op een USB-stick of in je cloud en lees het op de andere pc in via **Back-up inlezen** (samenvoegen; bij dezelfde offerte wint de recentste).
+- **Zit NIET in de back-up:** de afdrukinstellingen (`aldente.print`: marges en verschuiving per voor-/achterzijde) en het niet-opgeslagen concept (`aldente.draft`). Bewaar het concept eerst als offerte (Ctrl+S) en noteer de afdrukinstellingen of stel ze opnieuw in (testpagina afdrukken en kalibreren). Verbetering staat bij §6.
+
+**Claude-context**
+- De oude chatgeschiedenis staat lokaal in `~/.claude/projects/...` en zit niet in git. De bruikbare context zit in deze README en in `CLAUDE.md`. Start Claude Code vanuit de **root-map** van de repo en zeg: "ga verder waar we gebleven zijn" (zie §0).
+- Lokale Claude-instellingen (`.claude/settings.local.json`, permissies) staan bewust in `.gitignore`. Stel ze op de nieuwe pc opnieuw in.
+
+**Installeren en starten op de nieuwe pc**
+- Nodig: Git (met login bij GitHub, de repo is privé), Node 24, Claude Code, een browser (Edge).
+```bash
+git clone https://github.com/diegoCouw/Aldente.git
+cd Aldente/App
+npm install        # node_modules staat niet in git
+npx ng serve       # http://localhost:4200
+```
