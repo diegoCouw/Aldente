@@ -1,0 +1,272 @@
+@let q = store.quote();
+
+<!-- Elke wijziging bubbelt hier naartoe: de store herberekent nummer, bewaart het concept en laat de preview opnieuw pagineren. -->
+<form (input)="onInput($event)" (change)="onChange($event)" (submit)="$event.preventDefault()" autocomplete="off">
+  <div class="actions">
+    <button type="button" class="save" (click)="save()" title="Offerte opslaan (Ctrl+S)">Opslaan</button>
+    <button type="button" (click)="library.open()">Mijn offertes ({{ repo.items().length }})</button>
+    <button type="button" (click)="confirmNew()">Nieuwe offerte</button>
+    <button type="button" (click)="confirmSample()">Voorbeeld laden</button>
+    <span class="state" [class.dirty]="store.dirty()" role="status">
+      @if (store.notice()) {
+        {{ store.notice() }}
+      } @else if (store.dirty()) {
+        ● Niet opgeslagen
+      } @else if (q.id) {
+        ✓ Opgeslagen
+      }
+    </span>
+  </div>
+
+  <!-- ===== Klant ===== -->
+  <fieldset>
+    <legend>Klant</legend>
+    <label>Naam <input name="customerName" [(ngModel)]="q.customerName" /></label>
+    <label>Straat en nummer <input name="street" [(ngModel)]="q.street" autocomplete="off" /></label>
+    <div class="row">
+      <label class="narrow">Postcode <input name="postalCode" [(ngModel)]="q.postalCode" inputmode="numeric" /></label>
+      <label>Gemeente <input name="city" [(ngModel)]="q.city" /></label>
+    </div>
+    <label>E-mail (om de offerte te mailen) <input name="email" type="email" [(ngModel)]="q.email" inputmode="email" /></label>
+    <div class="row">
+      <label>Telefoon <input name="phone" [value]="q.phone ?? ''" (input)="onPhone($event)" inputmode="tel" placeholder="04 87/87 87 27" /></label>
+      <label>Plaats (op de offerte) <input name="place" [(ngModel)]="q.place" /></label>
+    </div>
+    <div class="row">
+      <label>Datum <input name="date" type="date" [(ngModel)]="q.date" /></label>
+      <label>Offertenummer <input name="number" [value]="q.number" readonly tabindex="-1" /></label>
+    </div>
+    <label>Betreft <input name="subject" [(ngModel)]="q.subject" /></label>
+  </fieldset>
+
+  <!-- ===== Groepen ===== -->
+  @if (q.groups.length > 1) {
+    <div class="collapse-all">
+      <button type="button" (click)="collapseAll(true)">Alles inklappen</button>
+      <button type="button" (click)="collapseAll(false)">Alles uitklappen</button>
+    </div>
+  }
+  @for (g of q.groups; track g; let gi = $index) {
+    <fieldset class="group">
+      <legend>Groep {{ gi + 1 }}</legend>
+      <div class="group-head">
+        <button
+          type="button"
+          class="toggle"
+          (click)="toggle(g)"
+          [attr.aria-expanded]="!isCollapsed(g)"
+          [title]="isCollapsed(g) ? 'Groep uitklappen' : 'Groep inklappen'"
+        >{{ isCollapsed(g) ? '▸' : '▾' }}</button>
+        <input
+          class="grow"
+          [name]="'gname' + gi"
+          [(ngModel)]="g.name"
+          placeholder="Naam van de groep, bv. Tafel"
+          [attr.list]="'catalog'"
+        />
+        <button type="button" title="Naam bewaren in de lijst" (click)="store.addCatalogGroup(g.name)">★</button>
+        <button type="button" title="Omhoog" (click)="store.moveGroup(gi, -1)" [disabled]="gi === 0">↑</button>
+        <button type="button" title="Omlaag" (click)="store.moveGroup(gi, 1)" [disabled]="gi === q.groups.length - 1">↓</button>
+        <button type="button" class="danger" title="Groep verwijderen" (click)="removeGroup(gi)">✕</button>
+      </div>
+
+      @if (isCollapsed(g)) {
+        <button type="button" class="collapsed-summary" (click)="toggle(g)">
+          {{ g.lines.length }} {{ g.lines.length === 1 ? 'regel' : 'regels' }} · € {{ groupTotal(g) }}
+        </button>
+      } @else {
+      @for (l of g.lines; track l; let li = $index) {
+        <div class="line">
+          <div class="line-main">
+            <input class="qty" [name]="'qty' + gi + '_' + li" type="number" min="0" step="1" [(ngModel)]="l.qty" aria-label="Aantal" />
+            <input class="grow" [name]="'brand' + gi + '_' + li" [(ngModel)]="l.brand" placeholder="Merk" aria-label="Merk" list="brands" />
+            <input class="grow" [name]="'desc' + gi + '_' + li" [(ngModel)]="l.description" placeholder="Meubel / omschrijving" aria-label="Meubel" [attr.list]="'items' + gi + '_' + li" />
+            <datalist [id]="'items' + gi + '_' + li">
+              @for (item of itemsFor(l.brand); track item) {
+                <option [value]="item"></option>
+              }
+            </datalist>
+          </div>
+
+          <div class="line-main dims">
+            <span class="dims-label">Afmeting</span>
+            <input class="dim" [name]="'d0_' + gi + '_' + li" type="number" min="0" step="any" [(ngModel)]="l.dim[0]" aria-label="Eerste maat" />
+            <span class="x">x</span>
+            <input class="dim" [name]="'d1_' + gi + '_' + li" type="number" min="0" step="any" [(ngModel)]="l.dim[1]" aria-label="Tweede maat" />
+            <span class="x">x</span>
+            <input class="dim" [name]="'d2_' + gi + '_' + li" type="number" min="0" step="any" [(ngModel)]="l.dim[2]" aria-label="Derde maat" />
+            <select class="unit" [name]="'unit' + gi + '_' + li" [(ngModel)]="l.dimUnit" aria-label="Eenheid">
+              @for (u of dimUnits; track u) {
+                <option [value]="u">{{ u }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="line-main">
+            <input class="grow" [name]="'fin' + gi + '_' + li" [(ngModel)]="l.finish" placeholder="Afwerking (optioneel), bv. wit gelakt staal" aria-label="Afwerking" />
+          </div>
+
+          <div class="line-main">
+            <input
+              class="price"
+              [name]="'price' + gi + '_' + li"
+              type="number"
+              step="0.01"
+              [(ngModel)]="l.unitPrice"
+              placeholder="Prijs/stuk"
+              aria-label="Prijs per stuk"
+            />
+            <span class="line-total">{{ l.unitPrice === null ? '' : lineTotal(l) }}</span>
+            <input class="grow" [name]="'note' + gi + '_' + li" [(ngModel)]="l.priceNote" placeholder="Tekst onder de prijs, bv. in afwachting" />
+          </div>
+
+          <textarea
+            [name]="'det' + gi + '_' + li"
+            rows="2"
+            [(ngModel)]="l.details"
+            placeholder="Details / opmerkingen (optioneel) - één per regel"
+          ></textarea>
+
+          <div class="line-extra">
+            <button type="button" title="Omhoog" (click)="store.moveLine(gi, li, -1)" [disabled]="li === 0">↑</button>
+            <button type="button" title="Omlaag" (click)="store.moveLine(gi, li, 1)" [disabled]="li === g.lines.length - 1">↓</button>
+            <button type="button" class="danger" title="Regel verwijderen" (click)="removeLine(gi, li)">✕</button>
+          </div>
+        </div>
+      }
+      <button type="button" class="add" (click)="store.addLine(gi)">+ Regel toevoegen</button>
+      }
+    </fieldset>
+  }
+
+  <!-- ===== Groep toevoegen (dropdown) ===== -->
+  <fieldset class="add-group" data-catalog>
+    <legend>Groep toevoegen</legend>
+    <datalist id="brands">
+      @for (b of brandNames(); track b) {
+        <option [value]="b"></option>
+      }
+    </datalist>
+    <select #sel (change)="addGroupFromCatalog(sel)" aria-label="Groep toevoegen">
+      <option value="">Kies een groep…</option>
+      @for (name of store.groupCatalog(); track name) {
+        <option [value]="name">{{ name }}</option>
+      }
+    </select>
+    <datalist id="catalog">
+      @for (name of store.groupCatalog(); track name) {
+        <option [value]="name"></option>
+      }
+    </datalist>
+
+    <details>
+      <summary>Lijst met groepen beheren</summary>
+      <ul class="catalog">
+        @for (name of store.groupCatalog(); track name) {
+          <li>
+            <span>{{ name }}</span>
+            <button type="button" class="danger" title="Uit de lijst verwijderen" (click)="removeCatalogGroup(name)">✕</button>
+          </li>
+        }
+      </ul>
+      <div class="group-head">
+        <input
+          class="grow"
+          name="newCatalogName"
+          [ngModel]="newCatalogName()"
+          (ngModelChange)="newCatalogName.set($event)"
+          (keydown.enter)="addCatalogName(); $event.preventDefault()"
+          placeholder="Nieuwe groep, bv. Zetel"
+        />
+        <button type="button" (click)="addCatalogName()">Toevoegen</button>
+      </div>
+      <details class="advanced">
+        <summary>Geavanceerd</summary>
+        <button type="button" class="reset" (click)="resetGroupCatalog()">Standaardlijst herstellen…</button>
+      </details>
+    </details>
+
+    <details>
+      <summary>Merken en meubels beheren</summary>
+      <p class="hint">
+        Voeg merken en meubels toe of verwijder ze. Nieuwe merken en meubels die je op een offerte invult, worden ook onthouden.
+      </p>
+      <div class="group-head">
+        <input
+          class="grow"
+          name="newBrandName"
+          [ngModel]="newBrandName()"
+          (ngModelChange)="newBrandName.set($event)"
+          (keydown.enter)="addBrand(); $event.preventDefault()"
+          placeholder="Nieuw merk, bv. Vitra"
+        />
+        <button type="button" (click)="addBrand()">Merk toevoegen</button>
+      </div>
+      <ul class="brands">
+        @for (brand of brandNames(); track brand) {
+          <li>
+            <div class="brand-head">
+              <strong>{{ brand }}</strong>
+              <button type="button" class="danger" title="Merk verwijderen" (click)="removeBrand(brand)">✕</button>
+            </div>
+            <ul class="catalog">
+              @for (item of store.brandCatalog()[brand]; track item) {
+                <li>
+                  <span>{{ item }}</span>
+                  <button type="button" class="danger" title="Meubel verwijderen" (click)="removeBrandItem(brand, item)">✕</button>
+                </li>
+              }
+            </ul>
+            <div class="group-head">
+              <input
+                class="grow"
+                [name]="'newItem_' + brand"
+                [ngModel]="newItem(brand)"
+                (ngModelChange)="setNewItem(brand, $event)"
+                (keydown.enter)="addBrandItem(brand); $event.preventDefault()"
+                [placeholder]="'Nieuw meubel bij ' + brand"
+              />
+              <button type="button" (click)="addBrandItem(brand)">Toevoegen</button>
+            </div>
+          </li>
+        }
+      </ul>
+      <details class="advanced">
+        <summary>Geavanceerd</summary>
+        <button type="button" class="reset" (click)="resetBrandCatalog()">Standaardlijst herstellen…</button>
+      </details>
+    </details>
+  </fieldset>
+
+  <!-- ===== Extra regels ===== -->
+  <fieldset>
+    <legend>Extra regels (levering, korting, ...)</legend>
+    <p class="hint">Een negatief bedrag is een korting.</p>
+    @for (e of q.extraLines; track e; let ei = $index) {
+      <div class="group-head">
+        <input class="grow" [name]="'elabel' + ei" [(ngModel)]="e.label" placeholder="Omschrijving" />
+        <input class="price" [name]="'eamount' + ei" type="number" step="0.01" [(ngModel)]="e.amount" aria-label="Bedrag" />
+        <button type="button" class="danger" title="Verwijderen" (click)="removeExtraLine(ei)">✕</button>
+      </div>
+    }
+    <button type="button" class="add" (click)="store.addExtraLine()">+ Extra regel</button>
+  </fieldset>
+
+  <!-- ===== Voorwaarden ===== -->
+  <fieldset>
+    <legend>Voorwaarden</legend>
+    <label>Betalingsvoorwaarden (één per regel)
+      <textarea name="paymentTerms" rows="3" [(ngModel)]="q.paymentTerms"></textarea>
+    </label>
+    <label>Geldigheid <input name="validity" [(ngModel)]="q.validity" /></label>
+    <label>Leveringstermijn <input name="deliveryTerm" [(ngModel)]="q.deliveryTerm" placeholder="bv. 12 werkweken" /></label>
+  </fieldset>
+
+  <div class="summary">
+    <div><span>Totaal zonder btw</span><span>€ {{ totals().totalExclVat }}</span></div>
+    <div class="net"><span>Totaal netto excl. btw</span><span>€ {{ totals().netExclVat }}</span></div>
+  </div>
+</form>
+
+<!-- Buiten het formulier, anders telt typen in het zoekveld als een wijziging aan de offerte -->
+<app-quote-library #library />

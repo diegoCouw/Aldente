@@ -1,0 +1,23 @@
+century gothic
+maak factuur met waarde voor de klant en dan de marge zichtbaar voor de gebruiker
+vak met verkoopprijs => vak voor exclusief btw, dan vak waar ge btw kunt invullen en dan procentueel marge of zelf instellen
+vakske met karting er stuk toevoegen
+checkbox met variant, een variant telt niet mee in de prijslijt en vermeld duidelijk dat dit de variant is
+
+
+Boven de berekening van de prijs moet er een veld (met lijn of dergelijke) voorzien worden waar regels toegevoegd worden met 
+omschrijving diesnt, ventueel prijs, of prijs per uur
+offerteNummer vragen aan Big B
+table met klanten om klantenbestand aan te vullen
+meer iteractief en met aanpassingen in het veld
+
+
+
+
+trek het magazijn apart, dat wordt minimal gebruikt, dus dat is een Kleiner onderdeel van het geheel
+1 keer per jaar moet ge uw stock volledig doorgeven en zeggen wat dat waard is
+het belangrijkste is de originele aankoopprijs
+staat het er nog of is het al weg
+hystoriek is niet per se belangrijk, alles wordt niet per se veel duurder, ze doen het volledig at random, zelf per gamma in de fabriekkant zijn collective
+
+

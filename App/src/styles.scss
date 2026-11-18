@@ -1,0 +1,16 @@
+html, body { margin: 0; background: #e4e2df; }
+
+@page { size: A4; margin: 0; }
+
+// De testpagina (afdrukinstellingen) is enkel zichtbaar als ze afgedrukt wordt.
+.testpage { display: none; }
+
+@media print {
+  html, body { background: #fff; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body.printing-test {
+    .toolbar, .layout, .export-stage { display: none !important; }
+    .testpage { display: block !important; }
+  }
+}

@@ -1,0 +1,165 @@
+:host {
+  display: block;
+  font-family: 'Spectral', Georgia, serif;
+  color: #1a1a1a;
+  font-size: 9pt;
+  line-height: 1.32;
+}
+
+// ---- A4-blad ----
+// Voor- en achterzijde horen bij elkaar: naast elkaar als er plaats is, anders onder elkaar.
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 12px;
+}
+
+// Zonder achterzijden: de voorpagina's lopen door en staan per twee naast elkaar als er plaats is.
+:host(.no-back) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 12px;
+  .spread { display: contents; }
+}
+
+.sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  box-sizing: border-box;
+  background: #fff;
+  overflow: hidden;
+  margin: 0 0 10mm;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
+  break-after: page;
+}
+
+// ---- Voorgedrukte elementen (logo, voettekst, voorwaarden) ----
+.letterhead {
+  position: absolute;
+  top: 16mm;
+  left: 0;
+  right: 0;
+  text-align: center;
+  img { width: 50mm; display: inline-block; }
+}
+
+.letterfoot {
+  position: absolute;
+  bottom: 11mm;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 7.5pt;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+// Op voorgedrukt papier: scherm = vaag zichtbaar (ter oriëntatie), print = onzichtbaar.
+:host(.preprinted) .ghost {
+  opacity: 0.18;
+  @media print { visibility: hidden; }
+}
+
+// ---- Offertetekst ----
+.body {
+  position: absolute;
+  top: var(--body-top, 55mm);
+  left: var(--body-side, 20mm);
+  right: var(--body-side, 20mm);
+  bottom: var(--body-bottom, 25mm);
+}
+
+.addressbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10mm;
+  margin-bottom: 5mm;
+  .meta { text-align: right; }
+  .number { font-size: 8pt; color: #555; }
+}
+
+.subject { margin: 0 0 2mm; }
+
+// Blokken gebruiken padding (geen margin) zodat hun hoogte exact meetbaar is voor de paginering.
+.blk { box-sizing: border-box; }
+.head { padding-bottom: 1mm; }
+.line-blk {
+  padding-bottom: 1mm;
+  h3 { margin: 0 0 1mm; font-size: 9pt; font-weight: 600; &::after { content: ':'; } }
+  &.gfirst { padding-top: 3mm; }
+  &.glast { padding-bottom: 2mm; }
+}
+.pre { white-space: pre-line; }
+
+// Onzichtbare meetcontainer (zelfde breedte/hoogte als het tekstvlak)
+.measure {
+  visibility: hidden;
+  pointer-events: none;
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  // Zelfde afmetingen als het tekstvlak (.body): bladbreedte min de zijmarges, bladhoogte min boven en onder
+  width: calc(210mm - 2 * var(--body-side, 20mm));
+  height: calc(297mm - var(--body-top, 55mm) - var(--body-bottom, 25mm));
+  @media print { display: none; }
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr 24mm 24mm;
+  column-gap: 4mm;
+  .desc { display: flex; gap: 2mm; }
+  .qty { min-width: 7mm; }
+  .detail { display: block; font-size: 8.2pt; color: #444; }
+  .unit, .total { text-align: right; white-space: nowrap; }
+  .note { font-style: italic; font-size: 8.2pt; color: #444; }
+}
+
+.totals {
+  margin-top: 4mm;
+  border-top: 0.3mm solid #1a1a1a;
+  padding-top: 2mm;
+  .row { display: flex; justify-content: space-between; padding: 0.6mm 0; }
+  .net { font-weight: 600; border-top: 0.3mm solid #1a1a1a; margin-top: 1.5mm; padding-top: 1.5mm; }
+}
+
+.terms p { margin: 0 0 1.5mm; }
+.sign-title { margin: 14mm 0 4mm; }
+.signatures {
+  display: flex;
+  gap: 20mm;
+  .sig { flex: 1; }
+  .box { height: 40mm; border-bottom: 0.3mm solid #1a1a1a; }
+}
+
+// ---- Achterkant: algemene voorwaarden ----
+.backside .conditions {
+  position: absolute;
+  inset: 14mm;
+  column-count: 2;
+  column-gap: 10mm;
+  column-fill: auto;
+  font-size: 6.6pt;
+  line-height: 1.32;
+  text-align: justify;
+  hyphens: auto;
+  p { margin: 0 0 1.8mm; }
+  h2 { font-size: 7pt; font-weight: 600; margin: 0 0 2.4mm; letter-spacing: 0.02em; }
+  h4 { font-size: 7pt; font-weight: 600; margin: 2.6mm 0 1.8mm; break-after: avoid; }
+  .num { font-style: italic; font-weight: 600; }
+}
+
+@media print {
+  :host { font-size: 9pt; }
+  :host(.no-back) { display: block; }
+  .spread, :host(.no-back) .spread { display: block; }
+  // Kalibratie: de afdruk (niet het scherm of de PDF) wordt verschoven om de afwijking van de printer te corrigeren.
+  .sheet > * { transform: translate(var(--front-x, 0mm), var(--front-y, 0mm)); }
+  .sheet.backside > * { transform: translate(var(--back-x, 0mm), var(--back-y, 0mm)); }
+  .sheet { margin: 0; box-shadow: none; }
+}

@@ -1,0 +1,90 @@
+:host { display: block; }
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: #1a1a1a;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+
+  select, button { font: inherit; padding: 4px 8px; border-radius: 4px; border: 1px solid #555; background: #2b2b2b; color: #fff; cursor: pointer; }
+  .mode, .back-toggle { display: flex; align-items: center; gap: 8px; }
+  .back-toggle { cursor: pointer; }
+  .zoom { display: flex; gap: 2px; }
+  .print { margin-left: auto; background: #fff; color: #1a1a1a; font-weight: 600; }
+  .tabs { display: none; gap: 2px; button.active { background: #fff; color: #1a1a1a; } }
+}
+
+.check {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #1a1a1a;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  box-shadow: 0 8px 40px rgb(0 0 0 / 0.35);
+  &::backdrop { background: rgb(0 0 0 / 0.45); }
+  &[open] { display: flex; }
+}
+.check-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  h2 { margin: 0 0 8px; font-size: 18px; }
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  li strong { color: #b25b00; }
+}
+.check-buttons { display: flex; justify-content: flex-end; button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #1a1a1a; background: #1a1a1a; color: #fff; cursor: pointer; } }
+
+.toolbar .status { font-size: 13px; color: #ddd; }
+.toolbar button:disabled { opacity: 0.5; cursor: default; }
+
+// Verborgen preview voor de PDF-export (buiten beeld, geen zoom)
+.export-stage {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 900px;
+  pointer-events: none;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 480px 1fr;
+  height: calc(100vh - 50px);
+}
+.form-pane { overflow-y: auto; background: #efede9; border-right: 1px solid #d8d5d0; }
+.preview-pane { overflow: auto; padding: 16px 12px; }
+
+// Smal scherm (gsm/tablet rechtop): één kolom, wisselen met de tabs
+@media (max-width: 899px) {
+  .toolbar .tabs { display: flex; }
+  .toolbar .mode { order: 5; flex-basis: 100%; }
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .layout[data-view='preview'] .form-pane { display: none; }
+  // Voorbeeld blijft gerenderd (buiten beeld) zodat het pagineren blijft kloppen
+  .layout[data-view='form'] .preview-pane {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 900px;
+    visibility: hidden;
+  }
+  .form-pane { border-right: 0; }
+}
+
+@media print {
+  .toolbar, .form-pane, .export-stage { display: none !important; }
+  .layout { display: block; height: auto; }
+  .preview-pane { display: block !important; overflow: visible; padding: 0; }
+  .zoomed { zoom: 1 !important; }
+}

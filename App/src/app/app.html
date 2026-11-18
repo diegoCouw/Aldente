@@ -1,0 +1,70 @@
+<header class="toolbar">
+  <strong class="brand">Aldente Offertes</strong>
+
+  <nav class="tabs" aria-label="Weergave">
+    <button type="button" [class.active]="view() === 'form'" (click)="view.set('form')">Formulier</button>
+    <button type="button" [class.active]="view() === 'preview'" (click)="view.set('preview')">Voorbeeld</button>
+  </nav>
+
+  <label class="mode">
+    Afdrukken op
+    <select #m (change)="mode.set($any(m.value))">
+      <option value="blank">Blanco papier (met logo, voettekst, voorwaarden)</option>
+      <option value="preprinted">Voorgedrukt papier (enkel offertetekst)</option>
+    </select>
+  </label>
+
+  <label class="back-toggle" title="Voorwaarden op de achterzijde tonen en afdrukken">
+    <input type="checkbox" [checked]="showBack()" (change)="toggleBack($any($event.target).checked)" />
+    Achterzijde (voorwaarden)
+  </label>
+
+  <div class="zoom">
+    <button type="button" (click)="setZoom(-0.1)" aria-label="Uitzoomen">−</button>
+    <button type="button" (click)="fit()" title="Passend maken">{{ (zoom() * 100).toFixed(0) }}%</button>
+    <button type="button" (click)="setZoom(0.1)" aria-label="Inzoomen">+</button>
+  </div>
+
+  <button type="button" (click)="openSettings()" title="Marges en verschuiving voor het afdrukken">Afdrukinstellingen</button>
+  <button type="button" (click)="savePdf()" [disabled]="exporting()" title="Offerte als PDF opslaan">PDF</button>
+  <button type="button" (click)="mail()" [disabled]="exporting()" title="Offerte mailen (PDF als bijlage)">Mailen</button>
+  @if (status()) {
+    <span class="status" role="status">{{ status() }}</span>
+  }
+
+  <button type="button" class="print" (click)="print()">Afdrukken</button>
+</header>
+
+<div class="layout" [attr.data-view]="view()">
+  <aside class="form-pane"><app-quote-form /></aside>
+  <main class="preview-pane">
+    <div class="zoomed" [style.zoom]="zoom()">
+      <app-quote-preview [quote]="store.quote()" [rev]="store.rev()" [mode]="mode()" [showBack]="showBack()" />
+    </div>
+  </main>
+</div>
+
+@if (exporting()) {
+  <div class="export-stage" aria-hidden="true">
+    <!-- PDF en mail: altijd volledig, dus met sjabloon (logo, voettekst) en achterzijde, ongeacht de afdrukopties -->
+    <app-quote-preview [quote]="store.quote()" [rev]="store.rev()" mode="blank" [showBack]="true" />
+  </div>
+}
+
+<app-print-settings />
+
+<!-- Controle vóór afdrukken, PDF of mailen -->
+<dialog #check class="check" (click)="$event.target === check && closeCheck()">
+  <div class="check-body">
+    <h2>Nog niet alles is ingevuld</h2>
+    <p>Vul de volgende punten aan voor je {{ checkedAction() }}:</p>
+    <ul>
+      @for (i of issues(); track $index) {
+        <li><strong>{{ i.where }}:</strong> {{ i.message }}</li>
+      }
+    </ul>
+    <div class="check-buttons">
+      <button type="button" (click)="closeCheck()">Terug naar de offerte</button>
+    </div>
+  </div>
+</dialog>

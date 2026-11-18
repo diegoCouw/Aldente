@@ -1,0 +1,56 @@
+<dialog #dlg class="dlg" (click)="$event.target === dlg && close()">
+  <div class="dlg-body">
+    <header>
+      <h2>Mijn offertes</h2>
+      <button type="button" (click)="close()" aria-label="Sluiten">✕</button>
+    </header>
+
+    <input
+      type="search"
+      class="search"
+      placeholder="Zoek op klant, offertenummer, gemeente of onderwerp…"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      aria-label="Zoeken"
+    />
+    <p class="count">{{ filtered().length }} van {{ repo.items().length }} offertes</p>
+
+    <ul class="list">
+      @for (r of filtered(); track r.id) {
+        <li [class.current]="r.id === store.quote().id">
+          <div class="info">
+            <strong>{{ r.quote.customerName || '(zonder naam)' }}</strong>
+            <span class="num">{{ r.quote.number }}</span>
+            <div class="sub">
+              {{ date(r.quote.date) }}
+              @if (r.quote.city) { · {{ r.quote.city }} }
+              @if (r.quote.subject) { · {{ r.quote.subject }} }
+            </div>
+            <div class="saved">Laatst opgeslagen {{ savedAt(r.savedAt) }}</div>
+          </div>
+          <div class="amount">{{ money(net(r)) }}</div>
+          <div class="btns">
+            <button type="button" class="primary" (click)="openQuote(r)">Openen</button>
+            <button type="button" (click)="duplicate(r)" title="Nieuwe offerte maken op basis van deze">Dupliceren</button>
+            <button type="button" class="danger" (click)="remove(r)" title="Verwijderen">✕</button>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty">
+          @if (repo.items().length === 0) { Nog geen offertes opgeslagen. } @else { Geen offertes gevonden. }
+        </li>
+      }
+    </ul>
+
+    <footer>
+      <div class="backup">
+        <button type="button" (click)="exportAll()" [disabled]="repo.items().length === 0" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
+        <button type="button" (click)="file.click()" title="Offertes van een ander toestel inlezen">Back-up inlezen</button>
+        <input #file type="file" accept=".json,application/json" hidden (change)="importFile(file)" />
+      </div>
+      @if (message()) {
+        <span class="msg" role="status">{{ message() }}</span>
+      }
+    </footer>
+  </div>
+</dialog>

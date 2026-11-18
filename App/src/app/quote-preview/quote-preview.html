@@ -1,0 +1,162 @@
+@let q = quote();
+@let bl = blocks();
+
+<!-- Onzichtbare meetcontainer: dezelfde blokken, zelfde breedte; bepaalt de paginering -->
+<div class="measure body" #measure aria-hidden="true">
+  @for (b of bl; track $index) {
+    <ng-container *ngTemplateOutlet="blockTpl; context: { $implicit: b }" />
+  }
+</div>
+
+<!-- ============ Offertepagina's (voorkant + achterkant) ============ -->
+@for (page of pages(); track $index) {
+  <div class="spread">
+    <section class="sheet">
+      <ng-container *ngTemplateOutlet="headTpl" />
+      <div class="body">
+        @for (idx of page; track idx) {
+          @if (bl[idx]; as b) {
+            <ng-container *ngTemplateOutlet="blockTpl; context: { $implicit: b }" />
+          }
+        }
+      </div>
+      <ng-container *ngTemplateOutlet="footTpl" />
+    </section>
+    @if (showBack()) {
+      <ng-container *ngTemplateOutlet="backTpl" />
+    }
+  </div>
+}
+
+<!-- ============ Slotpagina: voorwaarden + handtekening ============ -->
+<div class="spread">
+  <section class="sheet">
+    <ng-container *ngTemplateOutlet="headTpl" />
+    <div class="body">
+      <div class="terms pre">
+        <p><strong>Betalingsvoorwaarden:</strong></p>
+        <p class="pre">{{ q.paymentTerms }}</p>
+        <p>{{ q.validity }}</p>
+        @if (q.deliveryTerm) {
+          <p><strong>Leveringstermijn:</strong> {{ q.deliveryTerm }}</p>
+        }
+      </div>
+
+      <p class="sign-title">Handtekening voor akkoord:</p>
+      <div class="signatures">
+        <div class="sig"><span>De verkoper</span><div class="box"></div></div>
+        <div class="sig"><span>De koper</span><div class="box"></div></div>
+      </div>
+    </div>
+    <ng-container *ngTemplateOutlet="footTpl" />
+  </section>
+  @if (showBack()) {
+    <ng-container *ngTemplateOutlet="backTpl" />
+  }
+</div>
+
+<!-- ============ Herbruikbare stukken ============ -->
+<ng-template #headTpl>
+  <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
+</ng-template>
+
+<ng-template #footTpl>
+  <footer class="ghost letterfoot">
+    <div>Aldente Interieur Boetiek - Ninoofsesteenweg 256, 1700 Dilbeek - T. 02 460 84 86</div>
+    <div>www.aldenteinterieur.be - info&#64;aldenteinterieur.be - BTW BE 0456575832 - FORTIS BE 62 0013 8077 2061</div>
+  </footer>
+</ng-template>
+
+<ng-template #blockTpl let-b>
+  @switch (b.kind) {
+    @case ('head') {
+      <div class="blk head">
+        <div class="addressbar">
+          <div class="customer">
+            <strong>{{ q.customerName }}</strong>
+            @if (q.street) {
+              <div>{{ q.street }}</div>
+            }
+            @if (q.postalCode || q.city) {
+              <div>{{ q.postalCode }} {{ q.city }}</div>
+            }
+            @if (q.phone) {
+              <div>Tel: {{ q.phone }}</div>
+            }
+          </div>
+          <div class="meta">
+            <div>{{ q.place }} {{ formattedDate() }}</div>
+            @if (q.number) {
+              <div class="number">Offertenr. {{ q.number }}</div>
+            }
+          </div>
+        </div>
+        @if (q.subject) {
+          <p class="subject"><strong>Betreft:</strong> {{ q.subject }}</p>
+        }
+      </div>
+    }
+    @case ('line') {
+      <div class="blk line-blk" [class.gfirst]="b.first" [class.glast]="b.last">
+        @if (b.first) {
+          <h3>{{ b.group.name }}</h3>
+        }
+        <div class="line">
+          <div class="desc">
+            <span class="qty">{{ b.line.qty }}x</span>
+            <span>
+              {{ title(b.line) }}
+              @if (dimText(b.line); as d) {
+                <span class="detail">afmeting: {{ d }}</span>
+              }
+              @if (b.line.finish) {
+                <span class="detail">afwerking: {{ b.line.finish }}</span>
+              }
+              @if (b.line.details) {
+                <span class="detail pre">{{ b.line.details }}</span>
+              }
+            </span>
+          </div>
+          <div class="unit">
+            @if (showUnit(b.line)) {
+              {{ money(b.line.unitPrice) }}
+            }
+          </div>
+          <div class="total">
+            @if (hasTotal(b.line)) {
+              <div>{{ money(lineTotal(b.line)) }}</div>
+            }
+            @if (b.line.priceNote) {
+              <div class="note">{{ b.line.priceNote }}</div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+    @case ('totals') {
+      <div class="blk totals">
+        <div class="row"><span>Totaal zonder btw</span><span>{{ money(totals().totalExclVat) }}</span></div>
+        @for (e of q.extraLines; track $index) {
+          <div class="row"><span>{{ e.label }}</span><span>{{ money(e.amount) }}</span></div>
+        }
+        <div class="row net"><span>Totaal netto excl. btw</span><span>{{ money(totals().netExclVat) }}</span></div>
+      </div>
+    }
+  }
+</ng-template>
+
+<ng-template #backTpl>
+  <section class="sheet backside">
+    <div class="ghost conditions">
+      @for (c of conditions; track $index) {
+        @switch (c.type) {
+          @case ('title') { <h2>{{ c.text }}</h2> }
+          @case ('article') { <h4>{{ c.text }}</h4> }
+          @default {
+            <p>@if (c.num) { <b class="num">{{ c.num }}</b> } {{ c.text }}</p>
+          }
+        }
+      }
+    </div>
+  </section>
+</ng-template>
