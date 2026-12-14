@@ -1,0 +1,232 @@
+@* A4-weergave van de offerte: sjabloon (logo, voettekst) + offertetekst + algemene voorwaarden.
+   Nog zonder paginering (komt in een latere stap): alle regels staan op één blad en worden
+   afgekapt als ze niet passen - dat is een bewust, zichtbaar signaal dat paginering nog moet komen. *@
+@using System.Globalization
+
+<div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBack ? "" : "no-back")">
+    <div class="spread">
+        <section class="sheet">
+            <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
+            <div class="body">
+                <div class="blk head">
+                    <div class="addressbar">
+                        <div class="customer">
+                            <strong>@Quote.CustomerName</strong>
+                            @if (!string.IsNullOrWhiteSpace(Quote.Street))
+                            {
+                                <div>@Quote.Street</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Quote.PostalCode) || !string.IsNullOrWhiteSpace(Quote.City))
+                            {
+                                <div>@Quote.PostalCode @Quote.City</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Quote.Phone))
+                            {
+                                <div>Tel: @Quote.Phone</div>
+                            }
+                        </div>
+                        <div class="meta">
+                            <div>@Quote.Place @FormattedDate()</div>
+                            @if (!string.IsNullOrWhiteSpace(Quote.Number))
+                            {
+                                <div class="number">Offertenr. @Quote.Number</div>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Quote.Subject))
+                    {
+                        <p class="subject"><strong>Betreft:</strong> @Quote.Subject</p>
+                    }
+                </div>
+
+                @foreach (var group in Quote.Groups)
+                {
+                    @for (var i = 0; i < group.Lines.Count; i++)
+                    {
+                        var line = group.Lines[i];
+                        var first = i == 0;
+                        var last = i == group.Lines.Count - 1;
+                        <div class="blk line-blk @(first ? "gfirst" : "") @(last ? "glast" : "")">
+                            @if (first)
+                            {
+                                <h3>@group.Name</h3>
+                            }
+                            <div class="line">
+                                <div class="desc">
+                                    <span class="qty">@(line.Qty)x</span>
+                                    <span>
+                                        @Title(line)
+                                        @{ var dim = QuoteCalculations.FormatDimensions(line); }
+                                        @if (!string.IsNullOrEmpty(dim))
+                                        {
+                                            <span class="detail">afmeting: @dim</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(line.Finish))
+                                        {
+                                            <span class="detail">afwerking: @line.Finish</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(line.Details))
+                                        {
+                                            <span class="detail pre">@line.Details</span>
+                                        }
+                                    </span>
+                                </div>
+                                <div class="unit">
+                                    @if (ShowUnit(line))
+                                    {
+                                        @Money(line.UnitPrice!.Value)
+                                    }
+                                </div>
+                                <div class="total">
+                                    @if (line.UnitPrice is not null)
+                                    {
+                                        <div>@Money(QuoteCalculations.LineTotal(line))</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(line.PriceNote))
+                                    {
+                                        <div class="note">@line.PriceNote</div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+
+                <div class="blk totals">
+                    <div class="row"><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
+                    @foreach (var extra in Quote.ExtraLines)
+                    {
+                        <div class="row"><span>@extra.Label</span><span>@Money(extra.Amount)</span></div>
+                    }
+                    <div class="row net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
+                </div>
+            </div>
+            <footer class="ghost letterfoot">
+                <div>Aldente Interieur Boetiek - Ninoofsesteenweg 256, 1700 Dilbeek - T. 02 460 84 86</div>
+                <div>www.aldenteinterieur.be - info@aldenteinterieur.be - BTW BE 0456575832 - FORTIS BE 62 0013 8077 2061</div>
+            </footer>
+        </section>
+        @if (ShowBack)
+        {
+            <section class="sheet backside">
+                <div class="ghost conditions">
+                    @foreach (var c in Conditions.Blocks)
+                    {
+                        @if (c.Kind == ConditionBlockKind.Title)
+                        {
+                            <h2>@c.Text</h2>
+                        }
+                        else if (c.Kind == ConditionBlockKind.Article)
+                        {
+                            <h4>@c.Text</h4>
+                        }
+                        else
+                        {
+                            <p>
+                                @if (c.Num is not null)
+                                {
+                                    <b class="num">@c.Num</b>
+                                }
+                                @c.Text
+                            </p>
+                        }
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <!-- ============ Slotpagina: voorwaarden + handtekening ============ -->
+    <div class="spread">
+        <section class="sheet">
+            <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
+            <div class="body">
+                <div class="terms pre">
+                    <p><strong>Betalingsvoorwaarden:</strong></p>
+                    <p class="pre">@Quote.PaymentTerms</p>
+                    <p>@Quote.Validity</p>
+                    @if (!string.IsNullOrWhiteSpace(Quote.DeliveryTerm))
+                    {
+                        <p><strong>Leveringstermijn:</strong> @Quote.DeliveryTerm</p>
+                    }
+                </div>
+
+                <p class="sign-title">Handtekening voor akkoord:</p>
+                <div class="signatures">
+                    <div class="sig"><span>De verkoper</span><div class="box"></div></div>
+                    <div class="sig"><span>De koper</span><div class="box"></div></div>
+                </div>
+            </div>
+            <footer class="ghost letterfoot">
+                <div>Aldente Interieur Boetiek - Ninoofsesteenweg 256, 1700 Dilbeek - T. 02 460 84 86</div>
+                <div>www.aldenteinterieur.be - info@aldenteinterieur.be - BTW BE 0456575832 - FORTIS BE 62 0013 8077 2061</div>
+            </footer>
+        </section>
+        @if (ShowBack)
+        {
+            <section class="sheet backside">
+                <div class="ghost conditions">
+                    @foreach (var c in Conditions.Blocks)
+                    {
+                        @if (c.Kind == ConditionBlockKind.Title)
+                        {
+                            <h2>@c.Text</h2>
+                        }
+                        else if (c.Kind == ConditionBlockKind.Article)
+                        {
+                            <h4>@c.Text</h4>
+                        }
+                        else
+                        {
+                            <p>
+                                @if (c.Num is not null)
+                                {
+                                    <b class="num">@c.Num</b>
+                                }
+                                @c.Text
+                            </p>
+                        }
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Quote Quote { get; set; }
+
+    [Parameter]
+    public PrintMode Mode { get; set; } = PrintMode.Blank;
+
+    /// Achterzijde met de algemene voorwaarden tonen (en afdrukken).
+    [Parameter]
+    public bool ShowBack { get; set; } = true;
+
+    private QuoteTotals Totals => QuoteCalculations.ComputeTotals(Quote);
+
+    private static readonly CultureInfo NlBe = CultureInfo.GetCultureInfo("nl-BE");
+
+    private string FormattedDate()
+    {
+        return DateTime.TryParseExact(Quote.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? d.ToString("d MMMM yyyy", NlBe)
+            : "";
+    }
+
+    /// "Merk - Model"
+    private static string Title(QuoteLine line) =>
+        string.Join(" - ", new[] { line.Brand, line.Description }
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s!.Trim()));
+
+    private static bool ShowUnit(QuoteLine line) => line.Qty > 1 && line.UnitPrice is not null;
+
+    private static string Money(decimal n)
+    {
+        var neg = n < 0;
+        var s = Math.Abs(n).ToString("#,0.##", NlBe);
+        return $"{(neg ? "- " : "")}€ {s}";
+    }
+}

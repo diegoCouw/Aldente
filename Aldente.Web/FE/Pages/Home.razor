@@ -2,6 +2,8 @@
 
 <PageTitle>Aldente - Offertes</PageTitle>
 
-<h1>Aldente - Offertes</h1>
+<QuotePreview Quote="@_quote" />
 
-<p>In opbouw.</p>
+@code {
+    private readonly Quote _quote = QuoteFactory.SampleQuote();
+}

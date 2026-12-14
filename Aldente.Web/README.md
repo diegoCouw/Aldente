@@ -72,6 +72,21 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    (`Aldente.Web.Tests/`, xUnit) voor al deze berekeningen — 16 tests, `dotnet test` is groen.
 4. **BE/FE-mapstructuur** ingevoerd binnen `Aldente.Web/` (zie §2) — de Blazor-client verhuisd naar `FE/`, `BE/` gereserveerd
    voor later, tests mee verhuisd. Build en tests opnieuw geverifieerd na de verhuizing.
+5. **A4-weergave** (`FE/Components/QuotePreview.razor`): sjabloon (logo, voettekst) + offertetekst (klant/datum/nummer,
+   groepen met regels, totalen) + slotpagina (betalingsvoorwaarden, handtekeningen) + achterzijde met de algemene
+   voorwaarden (`FE/Models/Conditions.cs`, overgezet uit `App/src/app/models/conditions.ts`) in twee kolommen. Toont nu de
+   **voorbeeldofferte** op de Home-pagina. **Nog geen paginering** (komt met het formulier, stap 4): alles staat op één blad
+   en wordt afgekapt als het niet past — bewust, als zichtbaar signaal.
+   Visueel gecontroleerd via een screenshot (headless Edge); daarbij twee echte bugs gevonden en opgelost:
+   - Razor-componenten die hun markup via `RenderTreeBuilder`-code opbouwen (i.p.v. gewone `.razor`-markup) krijgen **geen**
+     CSS-scope-attribuut, waardoor de scoped CSS (`QuotePreview.razor.css`) ze niet raakte (kop/voettekst/achterzijde stonden
+     zonder opmaak in de leesvolgorde). Opgelost door overal gewone Razor-markup te gebruiken (header/footer/achterzijde
+     2x uitgeschreven i.p.v. via een C#-hulpmethode).
+   - Blazor WebAssembly laadt **standaard een beperkte ICU-dataset** (geen correcte `nl-BE`-datumnotatie: "29 July 2024"
+     i.p.v. "29 juli 2024"). Opgelost met `<BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>`
+     in `Aldente.Web.csproj`.
+   - Het lettertype **Spectral** is nog niet gebundeld (geen lokale font-bestanden toegevoegd); valt terug op Georgia/serif.
+     Wordt meegenomen zodra we de opmaak écht verfijnen.
 
 ## 5. Techniek
 
@@ -97,7 +112,7 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 1. ~~Project-skelet (leeg, bouwbaar) + opkuis naar een clean basis (geen Bootstrap, geen demo-pagina's/navmenu)~~ — klaar.
 2. ~~**Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
    `FormatDimensions`, met unit tests~~ — klaar. ~~BE/FE-mapstructuur~~ — klaar.
-3. **A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component.
+3. ~~**A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component~~ — klaar.
 4. **Formulier + live voorbeeld**: klant, groepen/regels via `@bind`, automatisch pagineren, concept bewaren (browser-opslag
    via JS-interop naar localStorage, of IndexedDB).
 5. **Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina.

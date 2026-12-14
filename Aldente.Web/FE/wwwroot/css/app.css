@@ -1,6 +1,27 @@
 /* Enkel wat Blazor zelf nodig heeft om te functioneren (laadindicator, foutscherm).
    Eigen opmaak (kleuren, lettertype, formuliervalidatie) komt per onderdeel, zoals in de Angular-app. */
 
+html, body {
+    margin: 0;
+    background: #e4e2df;
+}
+
+@page {
+    size: A4;
+    margin: 0;
+}
+
+@media print {
+    html, body {
+        background: #fff;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
 h1:focus {
     outline: none;
 }
