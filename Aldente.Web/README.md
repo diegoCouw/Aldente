@@ -179,6 +179,28 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     anders (gecontroleerd met `@media print` geëmuleerd en de effectieve weergave, niet enkel de CSS-waarde
     `display`, want een niet-weergegeven ouder (`.layout { display: none }`) maakt een kind ook onzichtbaar
     ondanks een eigen `display: block` op dat kind).
+11. **Controle vóór afdrukken/PDF** (eerste deel van roadmap-stap 8, overgezet uit
+    `App/src/app/services/quote-validation.ts`): `FE/Models/QuoteValidation.cs` (pure, geen JS-interop) controleert
+    of de offerte volledig genoeg is — klant (naam/straat/postcode/gemeente/telefoon), offerte (plaats/datum/
+    betreft), groepen (minstens één, elke groep een naam en minstens één regel, elke regel aantal/merk/prijs) en
+    voorwaarden (betaling/geldigheid/leveringstermijn). **Mailen bestaat niet meer**, dus geen e-mailcontrole
+    (dat had de legacy-versie wel). Bij problemen opent `FE/Components/QuoteCheckDialog.razor` (overgezet uit de
+    `.check`-dialoog in `App/src/app/app.html`) met per punt waar het fout zit (bv. "Groep 1 (Tafel), regel 2:
+    merk ontbreekt") en blokkeert zowel "Afdrukken" als "PDF" (niet het gewoon bekijken/bewerken van de offerte).
+    De **groepencatalogus-check** ("staat niet in de lijst met groepen") bestaat al in `QuoteValidation.Validate`
+    maar wordt nog **niet aangeroepen** vanuit `QuoteEditor`, want er is nog geen lijstbeheer (tweede deel van
+    stap 8, nog te bouwen): zolang die catalogus niet meegegeven wordt, wordt enkel gecontroleerd dat een groep
+    een naam heeft, niet dat die naam "gekend" is.
+    9 nieuwe unit tests (`QuoteValidationTests.cs`): een lege offerte en de voorbeeldofferte geven precies de
+    verwachte (en voor de voorbeeldofferte bewust aanwezige) problemen, een volledig ingevulde offerte geeft er
+    geen, een groep zonder naam slaat de catalogus-check over, met/zonder catalogus gedraagt zich zoals hierboven
+    beschreven, een groepsnaam met een toevoeging na de dubbele punt (`Kunstwerk: Rayes Vardy`) wordt aanvaard,
+    een groep zonder regels en een regel zonder aantal/merk/prijs worden elk afzonderlijk gemeld — in totaal
+    **40 tests**, `dotnet test` is groen.
+    Getest via headless Edge: een lege offerte blokkeert "Afdrukken" met exact de 7 verwachte punten, de
+    voorbeeldofferte blokkeert "PDF" met exact de 4 bewust ontbrekende punten (de tekst "... voor je afdrukt:"
+    resp. "... voor je een PDF maakt:" wisselt correct mee), en een volledig ingevulde offerte (klant, één groep
+    met merk+prijs, leveringstermijn) drukt/exporteert gewoon door zonder dat de dialoog verschijnt.
 
 ## 5. Techniek
 
@@ -211,7 +233,9 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 6. ~~**PDF-export**: hergebruik van de browser's "Opslaan als PDF" op een verborgen, altijd-volledige weergave~~ — klaar.
 7. ~~**Mailen**~~ — op vraag van Diego **geschrapt**: de app mailt niet meer vanuit zichzelf (de klant mailt de
    PDF/afdruk zelf na het downloaden/afdrukken, buiten de app om).
-8. **Controle vóór verzenden**, **lijstbeheer** (groepen/merken/meubels), **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
+8. ~~**Controle vóór verzenden**~~ — klaar (zie §4 punt 11). Nog te doen: **lijstbeheer** (groepen/merken/meubels,
+   inclusief de groepencatalogus-check die al in `QuoteValidation` zit maar nog niet aangeroepen wordt),
+   **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
 9. **PWA**: manifest, service worker, installeerbaar.
 10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 

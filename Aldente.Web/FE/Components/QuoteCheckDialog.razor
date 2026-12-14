@@ -1,0 +1,52 @@
+@* Dialoog "Nog niet alles is ingevuld": toont wat er ontbreekt vóór het afdrukken of PDF maken.
+   Overgezet uit App/src/app/app.html (de "check"-dialoog). *@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="check">
+    <div class="check-body">
+        <h2>Nog niet alles is ingevuld</h2>
+        <p>Vul de volgende punten aan voor je @_action:</p>
+        <ul>
+            @foreach (var issue in _issues)
+            {
+                <li><strong>@issue.Where:</strong> @issue.Message</li>
+            }
+        </ul>
+        <div class="check-buttons">
+            <button type="button" @onclick="Close">Terug naar de offerte</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private List<QuoteIssue> _issues = [];
+    private string _action = "afdrukt";
+
+    public async Task OpenAsync(List<QuoteIssue> issues, string action)
+    {
+        _issues = issues;
+        _action = action;
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+}

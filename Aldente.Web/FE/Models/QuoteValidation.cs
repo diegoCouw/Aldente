@@ -1,0 +1,80 @@
+namespace Aldente.Web.Models;
+
+/// Controleert of de offerte volledig genoeg is om af te drukken of als PDF op te slaan (overgezet uit
+/// App/src/app/services/quote-validation.ts). "Mailen" bestaat niet meer in deze versie, dus geen e-mailcontrole.
+public static class QuoteValidation
+{
+    /// <param name="groupCatalog">
+    /// De lijst met toegelaten groepsnamen (roadmap-stap 8, lijstbeheer). Zolang die lijst nog niet bestaat,
+    /// geef je hier null/leeg mee: dan wordt enkel gecontroleerd dat een groep een naam heeft, niet dat ze in
+    /// een lijst voorkomt.
+    /// </param>
+    public static List<QuoteIssue> Validate(Quote quote, IReadOnlyCollection<string>? groupCatalog = null)
+    {
+        var issues = new List<QuoteIssue>();
+        void Add(string where, string message) => issues.Add(new QuoteIssue(where, message));
+        bool Blank(string? s) => string.IsNullOrWhiteSpace(s);
+
+        // ---- klant ----
+        if (Blank(quote.CustomerName)) Add("Klant", "naam ontbreekt");
+        if (Blank(quote.Street)) Add("Klant", "straat en nummer ontbreken");
+        if (Blank(quote.PostalCode)) Add("Klant", "postcode ontbreekt");
+        if (Blank(quote.City)) Add("Klant", "gemeente ontbreekt");
+        if (Blank(quote.Phone)) Add("Klant", "telefoonnummer ontbreekt");
+        if (Blank(quote.Place)) Add("Offerte", "plaats ontbreekt");
+        if (Blank(quote.Date)) Add("Offerte", "datum ontbreekt");
+        if (Blank(quote.Subject)) Add("Offerte", "het onderwerp (Betreft) ontbreekt");
+
+        // ---- groepen en regels ----
+        if (quote.Groups.Count == 0)
+        {
+            Add("Groepen", "er is nog geen groep toegevoegd");
+        }
+
+        HashSet<string>? known = groupCatalog is { Count: > 0 }
+            ? groupCatalog.Select(g => g.Trim().ToLowerInvariant()).ToHashSet()
+            : null;
+
+        for (var gi = 0; gi < quote.Groups.Count; gi++)
+        {
+            var group = quote.Groups[gi];
+            var trimmedName = group.Name.Trim();
+            var label = $"Groep {gi + 1}{(trimmedName.Length > 0 ? $" ({trimmedName})" : "")}";
+
+            if (Blank(group.Name))
+            {
+                Add(label, "de groepsnaam ontbreekt");
+            }
+            else if (known is not null)
+            {
+                // "Kunstwerk: Rayes Vardy" mag: het deel vóór de dubbele punt moet in de lijst staan.
+                var baseName = group.Name.Split(':')[0].Trim().ToLowerInvariant();
+                if (!known.Contains(baseName))
+                {
+                    Add(label, $"\"{trimmedName}\" staat niet in de lijst met groepen");
+                }
+            }
+
+            if (group.Lines.Count == 0)
+            {
+                Add(label, "de groep heeft geen regels");
+            }
+
+            for (var li = 0; li < group.Lines.Count; li++)
+            {
+                var line = group.Lines[li];
+                var where = $"{label}, regel {li + 1}";
+                if (line.Qty <= 0) Add(where, "aantal ontbreekt");
+                if (Blank(line.Brand)) Add(where, "merk ontbreekt");
+                if (line.UnitPrice is null) Add(where, "prijs ontbreekt");
+            }
+        }
+
+        // ---- voorwaarden ----
+        if (Blank(quote.PaymentTerms)) Add("Voorwaarden", "betalingsvoorwaarden ontbreken");
+        if (Blank(quote.Validity)) Add("Voorwaarden", "geldigheid ontbreekt");
+        if (Blank(quote.DeliveryTerm)) Add("Voorwaarden", "leveringstermijn ontbreekt");
+
+        return issues;
+    }
+}

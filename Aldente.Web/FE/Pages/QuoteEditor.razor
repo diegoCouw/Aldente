@@ -31,6 +31,8 @@
 
 <PrintSettingsDialog @ref="_printSettingsDialog" />
 
+<QuoteCheckDialog @ref="_checkDialog" />
+
 @* Verborgen, volledige weergave (blanco papier + achterzijde) voor de PDF-export: de PDF is altijd volledig,
    ongeacht de gekozen afdrukmodus/achterzijde-optie hierboven (zie README §4 "Afdrukken"). *@
 <div class="export-stage" aria-hidden="true">
@@ -199,6 +201,7 @@
     private PrintMode _mode = PrintMode.Blank;
     private bool _showBack = true;
     private PrintSettingsDialog? _printSettingsDialog;
+    private QuoteCheckDialog? _checkDialog;
 
     protected override async Task OnInitializedAsync()
     {
@@ -255,6 +258,11 @@
 
     private async Task PrintQuote()
     {
+        if (!await CheckCompleteAsync("afdrukt"))
+        {
+            return;
+        }
+
         try
         {
             await JS.InvokeVoidAsync("printInterop.printWithTitle", _quote.Number);
@@ -269,6 +277,11 @@
     /// "Opslaan als PDF"; zo blijft de tekst selecteerbaar, zonder een aparte PDF-library nodig te hebben.
     private async Task ExportPdf()
     {
+        if (!await CheckCompleteAsync("een PDF maakt"))
+        {
+            return;
+        }
+
         try
         {
             await JS.InvokeVoidAsync("printInterop.printExport", _quote.Number);
@@ -277,6 +290,25 @@
         {
             // Pagina is ondertussen weg: niets meer te doen.
         }
+    }
+
+    /// Controleert of de offerte volledig genoeg is; zo niet, toont de dialoog met wat ontbreekt en geeft
+    /// false terug (de aanroeper drukt dan niet af/maakt geen PDF). Geen groepencatalogus om tegen te
+    /// controleren: die komt pas met het lijstbeheer (roadmap-stap 8).
+    private async Task<bool> CheckCompleteAsync(string action)
+    {
+        var issues = QuoteValidation.Validate(_quote);
+        if (issues.Count == 0)
+        {
+            return true;
+        }
+
+        if (_checkDialog is not null)
+        {
+            await _checkDialog.OpenAsync(issues, action);
+        }
+
+        return false;
     }
 
     private QuoteTotals Totals => QuoteCalculations.ComputeTotals(_quote);

@@ -1,0 +1,58 @@
+/* Overgezet uit App/src/app/app.scss (.check / .check-body / .check-buttons). */
+
+.check {
+    width: min(520px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: #1a1a1a;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    box-shadow: 0 8px 40px rgb(0 0 0 / 0.35);
+}
+
+.check::backdrop {
+    background: rgb(0 0 0 / 0.45);
+}
+
+.check-body {
+    padding: 16px 20px 20px;
+    overflow-y: auto;
+}
+
+.check-body h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.check-body p {
+    margin: 0 0 8px;
+}
+
+.check-body ul {
+    margin: 0 0 16px;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.check-body li strong {
+    color: #b25b00;
+}
+
+.check-buttons {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.check-buttons button {
+    font: inherit;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid #1a1a1a;
+    background: #1a1a1a;
+    color: #fff;
+    cursor: pointer;
+}
