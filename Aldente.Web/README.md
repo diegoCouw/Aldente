@@ -7,7 +7,7 @@ tot deze versie dezelfde functies heeft.
 
 ## 0. Instructies voor Claude: "ga verder waar we gebleven zijn"
 
-1. **Lees dit hele bestand**, vooral §3 (afspraken), §4 (wat klaar is), §5 (techniek) en §6 (roadmap/open punten).
+1. **Lees dit hele bestand**, vooral §3 (afspraken), §4 (wat klaar is), §5 (techniek), §6 (roadmap) en §7 (open punten).
 2. Voor **domeinkennis die hier nog niet staat** (afspraken over het offertemodel, afdrukken, controle, lijstbeheer, …): zie
    [App/README.md](../App/README.md) §1-§3 — die blijven gelden tenzij hier expliciet anders beslist is.
 3. **Controleer de toestand van de code**: `dotnet build` in `FE/` moet slagen, en `dotnet test` in `Aldente.Web.Tests/`.
@@ -336,3 +336,53 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 
 Elke stap: implementeren → `dotnet build` + controle in de browser → eigen commit → pas dan verder.
+
+## 7. Open punten (naast de roadmap hierboven)
+
+Verzameld uit [App/README.md](../App/README.md) §6 (nog niet overgenomen in Blazor) en `notas.txt` (Diego's ruwe
+ideeën/wensen, nog niet uitgewerkt). Geen van deze is al begonnen; bespreken/prioriteren bij het plannen van een
+volgende sessie.
+
+**Vóór `1.0`** (zie ook de voorwaarden in de root `CLAUDE.md`)
+1. **Kalibratie op echt papier.** Het tekstvlak (55 mm boven, 25 mm onder, 20 mm zijkant) is geschat uit een
+   scheve foto, nog niet gemeten op het echte voorgedrukte papier. Nodig: de testpagina (§4 punt 9) afdrukken
+   op het voorgedrukte blad, enkel- én dubbelzijdig, en de afwijking per zijde instellen.
+2. **Echte test op printer en gsm.** Alles tot nu toe is enkel in headless Edge gecontroleerd; mobiele layout
+   en het echt afdrukken/PDF-maken op een telefoon zijn nog niet op een echt toestel geprobeerd.
+3. **Gedeelde opslag werkt, of is bewust (nog) niet nodig** — zie roadmap-stap 10.
+4. **Diego gebruikt de app dagelijks** voor echte offertes.
+
+**Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
+- **Stockdatabank**: merken met hun meubels (en categorieën per merk) centraal beheren i.p.v. de huidige
+  eenvoudige merken/meubels-lijst (`CatalogStore`, §4 punt 12), en rechtstreeks uit de offerte kiezen.
+- **Merk per regel i.p.v. per groep** (nu staat merk/meubel al per regel in Blazor — even navragen of dit
+  ondertussen al opgelost is of nog een andere bedoeling had).
+- Lettertype **Spectral** voor de A4-weergave (nu een systeemlettertype).
+- **Telefoonformaat** voor vaste nummers: 9 cijfers volgen nu hetzelfde patroon als een gsm-nummer en zien er
+  vreemd uit (`QuoteCalculations.FormatPhone`).
+- Op een vervolgpagina de **groepstitel herhalen** ("(vervolg)") als een lange groep over meerdere bladen loopt.
+- Laatste groep en de totalen **samen houden** op één blad (nu kunnen de totalen alleen op een nieuw blad komen).
+- **Afdrukinstellingen (`aldente.print`) meenemen in de back-up** van "Mijn offertes" (nu enkel offertes +
+  groepen-/merkencatalogus, zie §4 punt 13).
+- Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (het technische `Id` is wel uniek); eventueel
+  een volgnummer toevoegen.
+
+**Nieuwe ideeën van Diego (`notas.txt`, nog ruw — eerst samen uitklaren wat precies bedoeld is)**
+- Lettertype **Century Gothic**.
+- **Marge zichtbaar maken voor de gebruiker**: naast de huidige verkoopprijs per regel een manier om de
+  inkoopprijs/kostprijs in te vullen en de marge (bedrag of %) te zien — enkel voor intern gebruik, niet op de
+  offerte zelf. Denk aan velden voor verkoopprijs excl. btw, btw-percentage, en marge berekend of zelf ingesteld.
+  Houdt mogelijk verband met de bestaande "variant"-functie die in de Angular-versie al eens gebouwd en op
+  vraag weer **verwijderd** is (App/README.md §3) — eerst navragen wat Diego nu precies wil vóór dit te bouwen.
+- **Korting per regel/stuk** toevoegen (nu enkel een korting als aparte "extra regel" op het totaal, geen
+  korting per groepsregel).
+- **Offertenummer laten bevestigen** door "Big B" (wie dat is en wat de bedoeling precies is, navragen).
+- Een eenvoudig **klantenbestand** (tabel met klanten) om sneller een nieuwe offerte te starten met bestaande
+  klantgegevens.
+- Een apart, klein **magazijn/stockluik**: wat er nog op voorraad staat, en één keer per jaar de volledige
+  stock met waarde (oorspronkelijke aankoopprijs is het belangrijkste) doorgeven — expliciet een **klein**,
+  apart onderdeel, niet de hoofdfunctie van de app.
+
+**Kleinere technische verbeteringen**
+- `App/` (legacy) blijft ongewijzigd tot de Blazor-versie dezelfde functies heeft — dan pas beslissen of/hoe
+  die weg mag (zie root `CLAUDE.md`).
