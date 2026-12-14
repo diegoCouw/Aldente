@@ -99,6 +99,26 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    komt overeen met de A4-weergave), telefoonnummer live formatteren, regel verwijderen (bevestiging + telling klopt).
    **Nog niet in deze stap:** automatische paginering (A4-weergave toont alles nog op één blad) en concept-opslag
    (browser-opslag) — die volgen nog binnen stap 4 van de roadmap.
+7. **Automatische paginering** (`FE/Components/QuotePreview.razor`): de offertetekst wordt in "blokken" opgedeeld (kop,
+   per regel, totalen) en over zo veel offertebladen verdeeld als nodig, net als de Angular-versie — een groep (al zijn
+   regels samen) blijft bij elkaar op één blad tenzij ze zelf langer is dan een volledig blad, dan begint ze bovenaan
+   een nieuw blad. Een onzichtbare meetcontainer (`wwwroot/js/quotePreviewInterop.js`, via JS-interop) meet de echte
+   hoogte van elk blok in de browser; op basis daarvan berekent `QuotePreview` de bladverdeling. Elke wijziging aan de
+   offerte herberekent de paginering automatisch (na elke Blazor-render); een "generatie"-teller gooit een verouderd
+   meetresultaat weg als er ondertussen al een nieuwere paginering gestart is (anders zou snel na elkaar wijzigen een
+   oude meting over een nieuwere kunnen schrijven).
+   Visueel gecontroleerd (headless Edge): een lange offerte (veel groepen/regels) verdeelt zich correct over meerdere
+   bladen, met de totalen op een eigen blad als ze niet meer passen. Daarbij een echte bug gevonden en opgelost:
+   - `.sheet` (het A4-blad) had geen `flex-shrink: 0`, waardoor het blad **visueel kon krimpen** als de live-voorbeeldkolom
+     smaller is dan een volledig A4-blad (210mm ≈ 793px) — de onzichtbare meetcontainer (niet onderhevig aan flex, want
+     `position: absolute`) bleef wel op volle breedte, met een pagineringsfout tot gevolg (tekst paste niet meer waar de
+     berekening dacht dat ze zou passen). Opgelost met `flex-shrink: 0`: het blad behoudt nu altijd zijn echte grootte;
+     past het niet in de kolom, dan scrollt die horizontaal in plaats van het blad te laten krimpen.
+   De zuivere verdeel-logica (blokken bouwen + over bladen verdelen, los van de JS-meting) staat in
+   `FE/Models/QuotePreviewPagination.cs` zodat ze met unit tests te controleren is (7 nieuwe tests in
+   `QuotePreviewPaginationTests.cs`: kop/regels/totalen-volgorde, alles op één blad, groep die in zijn geheel
+   verhuist, groep die zelf langer is dan een blad, totalen op een eigen blad, aparte groepen blijven aparte
+   eenheden) — in totaal 23 tests, `dotnet test` is groen.
 
 ## 5. Techniek
 
@@ -125,8 +145,8 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 2. ~~**Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
    `FormatDimensions`, met unit tests~~ — klaar. ~~BE/FE-mapstructuur~~ — klaar.
 3. ~~**A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component~~ — klaar.
-4. ~~**Formulier + live voorbeeld**: klant, groepen/regels via `@bind`~~ — klaar. **Nog open binnen deze stap:** automatisch
-   pagineren, concept bewaren (browser-opslag via JS-interop naar localStorage, of IndexedDB).
+4. ~~**Formulier + live voorbeeld**: klant, groepen/regels via `@bind`~~ — klaar. ~~Automatisch pagineren~~ — klaar.
+   **Nog open binnen deze stap:** concept bewaren (browser-opslag via JS-interop naar localStorage, of IndexedDB).
 5. **Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina.
 6. **PDF-export**: keuze van PDF-library (zie §2), download.
 7. **Mailen**: `navigator.share` via JS-interop waar beschikbaar, anders `mailto:` + download.

@@ -34,6 +34,10 @@
     position: relative;
     width: 210mm;
     height: 297mm;
+    /* Mag nooit krimpen in de flex-"spread": anders wijkt de echte (geschermde) tekstbreedte af van de
+       onzichtbare meetcontainer (".measure"), die niet aan flex onderhevig is - met een verkeerde paginering
+       tot gevolg. Past de weergave niet, dan scrollt ".preview-pane" horizontaal in plaats van te krimpen. */
+    flex-shrink: 0;
     box-sizing: border-box;
     background: #fff;
     overflow: hidden;
@@ -85,6 +89,25 @@
     left: var(--body-side, 20mm);
     right: var(--body-side, 20mm);
     bottom: var(--body-bottom, 25mm);
+}
+
+/* Onzichtbare meetcontainer (zelfde breedte/hoogte als het tekstvlak), bepaalt de paginering. */
+.measure {
+    visibility: hidden;
+    pointer-events: none;
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    width: calc(210mm - 2 * var(--body-side, 20mm));
+    height: calc(297mm - var(--body-top, 55mm) - var(--body-bottom, 25mm));
+}
+
+@media print {
+    .measure {
+        display: none;
+    }
 }
 
 .addressbar {
