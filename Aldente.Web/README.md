@@ -99,6 +99,17 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    komt overeen met de A4-weergave), telefoonnummer live formatteren, regel verwijderen (bevestiging + telling klopt).
    **Nog niet in deze stap:** automatische paginering (A4-weergave toont alles nog op één blad) en concept-opslag
    (browser-opslag) — die volgen nog binnen stap 4 van de roadmap.
+8. **Concept-opslag** (`FE/Pages/QuoteEditor.razor`): de offerte waar nu aan gewerkt wordt, staat na elke wijziging
+   (via `Touch()`, aangeroepen vanuit elke mutatie: tekstvelden, groep/regel toevoegen-verwijderen-verplaatsen, extra
+   regels, "Nieuwe offerte"/"Voorbeeld laden") als JSON in `localStorage` (sleutel `aldente.draft`, via JS-interop
+   met `localStorage.setItem`/`getItem` - geen apart JS-bestand nodig, `IJSRuntime` kan rechtstreeks naar ingebouwde
+   browser-functies verwijzen). Bij het starten van de pagina wordt dat concept teruggeladen i.p.v. altijd met een
+   lege offerte te beginnen; is er niets opgeslagen (of is de data corrupt/verouderd), dan start de lege offerte.
+   **Dit is bewust enkel lokaal per toestel/browser** (geen sync tussen de 2 pc's/gsm's) — dat komt pas met de
+   gedeelde opslag via een eigen .NET API (roadmap-stap 10, zie §1).
+   Getest via headless Edge: offerte intypen → localStorage bevat de JSON → pagina herladen (simuleert sluiten/
+   heropenen) → naam, offertenummer, groepen/regels/afmetingen/eenheden en totalen komen correct terug; "Nieuwe
+   offerte" overschrijft het concept ook echt (na herladen blijft de offerte leeg, komt niet terug als de oude).
 7. **Automatische paginering** (`FE/Components/QuotePreview.razor`): de offertetekst wordt in "blokken" opgedeeld (kop,
    per regel, totalen) en over zo veel offertebladen verdeeld als nodig, net als de Angular-versie — een groep (al zijn
    regels samen) blijft bij elkaar op één blad tenzij ze zelf langer is dan een volledig blad, dan begint ze bovenaan
@@ -146,7 +157,7 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
    `FormatDimensions`, met unit tests~~ — klaar. ~~BE/FE-mapstructuur~~ — klaar.
 3. ~~**A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component~~ — klaar.
 4. ~~**Formulier + live voorbeeld**: klant, groepen/regels via `@bind`~~ — klaar. ~~Automatisch pagineren~~ — klaar.
-   **Nog open binnen deze stap:** concept bewaren (browser-opslag via JS-interop naar localStorage, of IndexedDB).
+   ~~Concept bewaren (browser-opslag via JS-interop naar localStorage)~~ — klaar. Stap 4 is hiermee volledig afgerond.
 5. **Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina.
 6. **PDF-export**: keuze van PDF-library (zie §2), download.
 7. **Mailen**: `navigator.share` via JS-interop waar beschikbaar, anders `mailto:` + download.

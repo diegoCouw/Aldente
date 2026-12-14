@@ -1,5 +1,6 @@
 @page "/"
 @using System.Globalization
+@using System.Text.Json
 @inject IJSRuntime JS
 
 <PageTitle>Aldente - Offertes</PageTitle>
@@ -157,8 +158,55 @@
 </div>
 
 @code {
+    /// Sleutel in de browser-opslag voor de offerte waar nu aan gewerkt wordt (concept). Enkel lokaal per
+    /// toestel; geen sync tussen toestellen (dat komt pas met de gedeelde opslag, roadmap-stap 10).
+    private const string DraftKey = "aldente.draft";
+
     private Quote _quote = QuoteFactory.EmptyQuote();
     private readonly HashSet<QuoteGroup> _collapsed = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var draft = await LoadDraftAsync();
+        if (draft is not null)
+        {
+            _quote = draft;
+        }
+    }
+
+    private async Task<Quote?> LoadDraftAsync()
+    {
+        try
+        {
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", DraftKey);
+            return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<Quote>(json);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+            // Opslag niet beschikbaar, of verouderde/corrupte data erin: gewoon met een lege offerte starten.
+            return null;
+        }
+    }
+
+    /// Aanroepen na elke wijziging aan de offerte: offertenummer herberekenen en het concept bewaren.
+    private void Touch()
+    {
+        _quote.Number = QuoteCalculations.BuildQuoteNumber(_quote.Date, _quote.CustomerName);
+        _ = SaveDraftAsync();
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(_quote);
+            await JS.InvokeVoidAsync("localStorage.setItem", DraftKey, json);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg (navigatie weg van de component): niets meer te bewaren.
+        }
+    }
 
     private QuoteTotals Totals => QuoteCalculations.ComputeTotals(_quote);
 
@@ -187,20 +235,19 @@
         }
     }
 
-    /// Elke wijziging bubbelt hier naartoe (net als in de Angular-versie): offertenummer herberekenen.
-    private void OnFormChanged()
-    {
-        _quote.Number = QuoteCalculations.BuildQuoteNumber(_quote.Date, _quote.CustomerName);
-    }
+    /// Elke wijziging bubbelt hier naartoe (net als in de Angular-versie).
+    private void OnFormChanged() => Touch();
 
     private void OnPhoneInput(ChangeEventArgs e)
     {
         _quote.Phone = QuoteCalculations.FormatPhone(e.Value?.ToString());
+        Touch();
     }
 
     private void AddGroup()
     {
         _quote.Groups.Add(QuoteFactory.NewGroup(""));
+        Touch();
     }
 
     private async Task RemoveGroup(int gi)
@@ -210,6 +257,7 @@
         if (await Confirm($"Ben je zeker dat je de groep \"{naam}\" met alle regels wilt verwijderen?"))
         {
             _quote.Groups.RemoveAt(gi);
+            Touch();
         }
     }
 
@@ -218,11 +266,13 @@
         var target = gi + delta;
         if (target < 0 || target >= _quote.Groups.Count) return;
         (_quote.Groups[gi], _quote.Groups[target]) = (_quote.Groups[target], _quote.Groups[gi]);
+        Touch();
     }
 
     private void AddLine(QuoteGroup g)
     {
         g.Lines.Add(QuoteFactory.NewLine());
+        Touch();
     }
 
     private async Task RemoveLine(QuoteGroup g, int li)
@@ -230,6 +280,7 @@
         if (await Confirm("Ben je zeker dat je deze regel wilt verwijderen?"))
         {
             g.Lines.RemoveAt(li);
+            Touch();
         }
     }
 
@@ -238,11 +289,13 @@
         var target = li + delta;
         if (target < 0 || target >= g.Lines.Count) return;
         (g.Lines[li], g.Lines[target]) = (g.Lines[target], g.Lines[li]);
+        Touch();
     }
 
     private void AddExtraLine()
     {
         _quote.ExtraLines.Add(new QuoteExtraLine { Label = "", Amount = 0 });
+        Touch();
     }
 
     private async Task RemoveExtraLine(int ei)
@@ -250,6 +303,7 @@
         if (await Confirm("Ben je zeker dat je deze regel wilt verwijderen?"))
         {
             _quote.ExtraLines.RemoveAt(ei);
+            Touch();
         }
     }
 
@@ -259,6 +313,7 @@
         {
             _quote = QuoteFactory.EmptyQuote();
             _collapsed.Clear();
+            Touch();
         }
     }
 
@@ -268,6 +323,7 @@
         {
             _quote = QuoteFactory.SampleQuote();
             _collapsed.Clear();
+            Touch();
         }
     }
 
