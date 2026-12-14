@@ -4,6 +4,11 @@ Webapplicatie waarmee Aldente Interieur (meubelwinkel in Dilbeek) offertes invul
 
 **Huidige versie:** 0 (zie [RELEASES.md](RELEASES.md))
 
+**Herschrijving in uitvoering:** de app wordt stap voor stap herbouwd in **Blazor WebAssembly (.NET/C#)** in [Aldente.Web/](Aldente.Web/),
+zodat ze in de taal van de ontwikkelaar (.NET) verder gezet wordt en later makkelijker gedeeld/gehost kan worden (eigen pc, en later eventueel Azure).
+De werkende Angular-versie in [App/](App/) blijft intussen bestaan als **legacy**, ongewijzigd, tot de nieuwe versie dezelfde functionaliteit heeft.
+Details en voortgang: [Aldente.Web/README.md](Aldente.Web/README.md).
+
 ## Hoe werkt de software
 - Je vult een offerte in (klant, groepen met regels, extra regels, voorwaarden). Rechts zie je live het A4-voorbeeld, automatisch gepagineerd.
 - Offertenummer wordt automatisch `yyyymmdd_NaamInCamelCase`. Alle prijzen zijn excl. btw.

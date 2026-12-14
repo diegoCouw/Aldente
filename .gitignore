@@ -8,3 +8,7 @@
 # Systeem
 .DS_Store
 Thumbs.db
+
+# .NET build-output (Aldente.Web)
+bin/
+obj/

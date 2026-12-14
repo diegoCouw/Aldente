@@ -1,0 +1,87 @@
+# Aldente.Web (Blazor-herschrijving)
+
+Dit is de **actieve herschrijving** van de offerte-app in **Blazor WebAssembly (.NET/C#)**, in de plaats van de Angular-versie in
+[../App/](../App/). Reden: de ontwikkelaar (Diego) is .NET-ontwikkelaar en wil verder in een taal waar hij comfortabel in is.
+De Angular-versie blijft ongewijzigd staan als **legacy/referentie** (werkende functionaliteit, zie [App/README.md](../App/README.md))
+tot deze versie dezelfde functies heeft.
+
+## 0. Instructies voor Claude: "ga verder waar we gebleven zijn"
+
+1. **Lees dit hele bestand**, vooral §3 (afspraken), §4 (wat klaar is), §5 (techniek) en §6 (roadmap/open punten).
+2. Voor **domeinkennis die hier nog niet staat** (afspraken over het offertemodel, afdrukken, controle, lijstbeheer, …): zie
+   [App/README.md](../App/README.md) §1-§3 — die blijven gelden tenzij hier expliciet anders beslist is.
+3. **Controleer de toestand van de code**: `dotnet build` in deze map moet slagen.
+4. **Vat samen** wat klaar is en stel de volgende stap uit §6 voor (in volgorde, tenzij de gebruiker iets anders vraagt). Wacht op bevestiging.
+5. **Werkwijze: commit per commit, feature per feature.** Elke stap is klein genoeg om na te lezen, bouwt (`dotnet build`), en wordt
+   gecontroleerd in de browser vóór de volgende stap begint. Geen grote dumps van meerdere features in één keer.
+6. **Werk dit bestand bij** aan het einde van elke sessie (wat klaar is, nieuwe afspraken, §6).
+
+## 1. Waarom deze herschrijving
+
+- De oorspronkelijke app (Angular/TypeScript/PWA) werkt, maar de ontwikkelaar is .NET-ontwikkelaar en voelt zich daar comfortabeler in.
+- Gewenst: een webapp die **lokaal op een pc gehost** kan worden, en later zonder herschrijf naar **Azure** (of een andere host) kan
+  verhuizen. Dat past van nature bij ASP.NET Core/Blazor.
+- De 2 gebruikers gebruiken **iPhones** → een volledig native app (.NET MAUI) zou een (betalend) Apple-ontwikkelaarsaccount vereisen
+  om te installeren buiten de App Store. Dat botst met de afspraak "geen betaalde packages/diensten". Daarom **geen native app**.
+- De app moet **lokaal blijven werken** als de pc/server met de gedeelde opslag niet bereikbaar is → **Blazor WebAssembly**
+  (draait volledig client-side in de browser, zoals de huidige localStorage-aanpak), **niet Blazor Server** (die vereist een
+  voortdurende verbinding met de server).
+- Later komt daar een lichte **.NET API-backend** bij voor gedeelde opslag tussen de 2 pc's/gsm's (zie App/README.md §6.3) — die
+  backend is onafhankelijk herbruikbaar voor eender welke host (eigen pc, Azure, …).
+
+## 2. Beslissingen
+
+- **Framework:** Blazor WebAssembly Standalone App (`dotnet new blazorwasm`), .NET 11, C#.
+- **Mapstructuur:** nieuw, volledig geïsoleerd project in `Aldente.Web/` naast het legacy `App/`. Geen gedeelde code tussen beide.
+- **PWA:** nog niet ingeschakeld bij het scaffolden (bewust, om de eerste commit minimaal te houden); dit wordt een latere, eigen stap
+  (mirror van App/README.md §6.4) via de `--pwa`-optie van de Blazor-template.
+- **PDF-generatie:** nog niet gekozen. Opties om af te wegen wanneer we bij die stap komen: een echte .NET PDF-library met
+  selecteerbare tekst (bv. PdfSharp/MigraDoc — volledig gratis/MIT, of QuestPDF — gratis tot een omzetdrempel, nadien betalend:
+  moet expliciet afgetoetst worden) in plaats van de huidige html2canvas-afbeeldingenaanpak. Dit kan meteen een bestaand open punt
+  oplossen (App/README.md §6: "PDF met selecteerbare tekst").
+- **Packages:** enkel gratis/open source, zoals in de Angular-app. Bij .NET-libraries met een omzetdrempel (zoals QuestPDF) dit
+  vooraf expliciet melden en laten bevestigen.
+- Nog **geen release** (RELEASES.md) voor deze herschrijving: dat komt pas wanneer de Blazor-app functioneel gelijk is aan (of de
+  vervanger wordt van) de Angular-app en effectief in gebruik genomen wordt.
+
+## 3. Afspraken (overgenomen, blijven gelden)
+
+Alle afspraken uit [App/README.md](../App/README.md) §3 (offerte-model, afdrukken, pagineren, controle vóór verzenden,
+lijstbeheer, bevestigingen, …) blijven **inhoudelijk** gelden voor deze herschrijving, tenzij hieronder expliciet anders vermeld.
+Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
+
+## 4. Wat er klaar is
+
+1. Project-skelet: lege, bouwbare Blazor WebAssembly-app (`dotnet new blazorwasm`), geverifieerd met `dotnet build` en
+   `dotnet run` (homepage antwoordt 200 op `http://localhost:5280`). Nog geen eigen functionaliteit.
+
+## 5. Techniek
+
+- **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
+  component-set, af te wegen bij het bouwen van het formulier).
+- Starten:
+  ```bash
+  cd Aldente.Web
+  dotnet run             # http://localhost:5280 (of de poort die dotnet toont)
+  dotnet build            # bouwt naar bin/Debug/net11.0
+  ```
+- `bin/` en `obj/` staan niet in git (zie root `.gitignore`).
+
+## 6. Roadmap (volgende stappen, in volgorde)
+
+Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commit per commit**:
+
+1. ~~Project-skelet (leeg, bouwbaar)~~ — klaar.
+2. **Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
+   `FormatDimensions` — eventueel met unit tests (xUnit), iets wat in de Angular-versie nog ontbrak.
+3. **A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component.
+4. **Formulier + live voorbeeld**: klant, groepen/regels via `@bind`, automatisch pagineren, concept bewaren (browser-opslag
+   via JS-interop naar localStorage, of IndexedDB).
+5. **Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina.
+6. **PDF-export**: keuze van PDF-library (zie §2), download.
+7. **Mailen**: `navigator.share` via JS-interop waar beschikbaar, anders `mailto:` + download.
+8. **Controle vóór verzenden**, **lijstbeheer** (groepen/merken/meubels), **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
+9. **PWA**: manifest, service worker, installeerbaar.
+10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
+
+Elke stap: implementeren → `dotnet build` + controle in de browser → eigen commit → pas dan verder.
