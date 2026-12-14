@@ -1,0 +1,285 @@
+@page "/"
+@using System.Globalization
+@inject IJSRuntime JS
+
+<PageTitle>Aldente - Offertes</PageTitle>
+
+<div class="layout">
+    <div class="form-pane">
+        <form autocomplete="off" @oninput="OnFormChanged" @onchange="OnFormChanged" @onsubmit:preventDefault>
+            <div class="actions">
+                <button type="button" @onclick="ConfirmNew">Nieuwe offerte</button>
+                <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
+            </div>
+
+            <!-- ===== Klant ===== -->
+            <fieldset>
+                <legend>Klant</legend>
+                <label>Naam <input @bind="_quote.CustomerName" @bind:event="oninput" /></label>
+                <label>Straat en nummer <input @bind="_quote.Street" @bind:event="oninput" /></label>
+                <div class="row">
+                    <label class="narrow">Postcode <input @bind="_quote.PostalCode" @bind:event="oninput" inputmode="numeric" /></label>
+                    <label>Gemeente <input @bind="_quote.City" @bind:event="oninput" /></label>
+                </div>
+                <label>E-mail (om de offerte te mailen) <input type="email" @bind="_quote.Email" @bind:event="oninput" inputmode="email" /></label>
+                <div class="row">
+                    <label>Telefoon <input value="@_quote.Phone" @oninput="OnPhoneInput" inputmode="tel" placeholder="04 87/87 87 27" /></label>
+                    <label>Plaats (op de offerte) <input @bind="_quote.Place" @bind:event="oninput" /></label>
+                </div>
+                <div class="row">
+                    <label>Datum <input type="date" value="@_quote.Date" @oninput="e => _quote.Date = e.Value?.ToString() ?? string.Empty" /></label>
+                    <label>Offertenummer <input value="@_quote.Number" readonly tabindex="-1" /></label>
+                </div>
+                <label>Betreft <input @bind="_quote.Subject" @bind:event="oninput" /></label>
+            </fieldset>
+
+            <!-- ===== Groepen ===== -->
+            @if (_quote.Groups.Count > 1)
+            {
+                <div class="collapse-all">
+                    <button type="button" @onclick="() => CollapseAll(true)">Alles inklappen</button>
+                    <button type="button" @onclick="() => CollapseAll(false)">Alles uitklappen</button>
+                </div>
+            }
+            @for (var gi = 0; gi < _quote.Groups.Count; gi++)
+            {
+                var g = _quote.Groups[gi];
+                var groupIndex = gi;
+                <fieldset class="group">
+                    <legend>Groep @(groupIndex + 1)</legend>
+                    <div class="group-head">
+                        <button type="button" class="toggle" @onclick="() => Toggle(g)" title="@(IsCollapsed(g) ? "Groep uitklappen" : "Groep inklappen")">@(IsCollapsed(g) ? "▸" : "▾")</button>
+                        <input class="grow" @bind="g.Name" @bind:event="oninput" placeholder="Naam van de groep, bv. Tafel" />
+                        <button type="button" title="Omhoog" disabled="@(groupIndex == 0)" @onclick="() => MoveGroup(groupIndex, -1)">↑</button>
+                        <button type="button" title="Omlaag" disabled="@(groupIndex == _quote.Groups.Count - 1)" @onclick="() => MoveGroup(groupIndex, 1)">↓</button>
+                        <button type="button" class="danger" title="Groep verwijderen" @onclick="() => RemoveGroup(groupIndex)">✕</button>
+                    </div>
+
+                    @if (IsCollapsed(g))
+                    {
+                        <button type="button" class="collapsed-summary" @onclick="() => Toggle(g)">
+                            @(g.Lines.Count) @(g.Lines.Count == 1 ? "regel" : "regels") · @Money(GroupTotal(g))
+                        </button>
+                    }
+                    else
+                    {
+                        @for (var li = 0; li < g.Lines.Count; li++)
+                        {
+                            var l = g.Lines[li];
+                            var lineIndex = li;
+                            <div class="line">
+                                <div class="line-main">
+                                    <input class="qty" type="number" min="0" step="1" @bind="l.Qty" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Aantal" />
+                                    <input class="grow" @bind="l.Brand" @bind:event="oninput" placeholder="Merk" aria-label="Merk" />
+                                    <input class="grow" @bind="l.Description" @bind:event="oninput" placeholder="Meubel / omschrijving" aria-label="Meubel" />
+                                </div>
+
+                                <div class="line-main dims">
+                                    <span class="dims-label">Afmeting</span>
+                                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[0]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Eerste maat" />
+                                    <span class="x">x</span>
+                                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[1]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Tweede maat" />
+                                    <span class="x">x</span>
+                                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[2]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Derde maat" />
+                                    <select class="unit" @bind="l.DimUnit" @bind:event="oninput" aria-label="Eenheid">
+                                        <option value="@DimUnit.Mm">mm</option>
+                                        <option value="@DimUnit.Cm">cm</option>
+                                        <option value="@DimUnit.M">m</option>
+                                    </select>
+                                </div>
+
+                                <div class="line-main">
+                                    <input class="grow" @bind="l.Finish" @bind:event="oninput" placeholder="Afwerking (optioneel), bv. wit gelakt staal" aria-label="Afwerking" />
+                                </div>
+
+                                <div class="line-main">
+                                    <input class="price" type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Prijs/stuk" aria-label="Prijs per stuk" />
+                                    <span class="line-total">@(l.UnitPrice is null ? "" : Money(QuoteCalculations.LineTotal(l)))</span>
+                                    <input class="grow" @bind="l.PriceNote" @bind:event="oninput" placeholder="Tekst onder de prijs, bv. in afwachting" />
+                                </div>
+
+                                <textarea rows="2" @bind="l.Details" @bind:event="oninput" placeholder="Details / opmerkingen (optioneel) - één per regel"></textarea>
+
+                                <div class="line-extra">
+                                    <button type="button" title="Omhoog" disabled="@(lineIndex == 0)" @onclick="() => MoveLine(g, lineIndex, -1)">↑</button>
+                                    <button type="button" title="Omlaag" disabled="@(lineIndex == g.Lines.Count - 1)" @onclick="() => MoveLine(g, lineIndex, 1)">↓</button>
+                                    <button type="button" class="danger" title="Regel verwijderen" @onclick="() => RemoveLine(g, lineIndex)">✕</button>
+                                </div>
+                            </div>
+                        }
+                        <button type="button" class="add" @onclick="() => AddLine(g)">+ Regel toevoegen</button>
+                    }
+                </fieldset>
+            }
+
+            <fieldset class="add-group">
+                <legend>Groep toevoegen</legend>
+                <button type="button" class="add" @onclick="AddGroup">+ Nieuwe groep</button>
+            </fieldset>
+
+            <!-- ===== Extra regels ===== -->
+            <fieldset>
+                <legend>Extra regels (levering, korting, ...)</legend>
+                <p class="hint">Een negatief bedrag is een korting.</p>
+                @for (var ei = 0; ei < _quote.ExtraLines.Count; ei++)
+                {
+                    var e = _quote.ExtraLines[ei];
+                    var extraIndex = ei;
+                    <div class="group-head">
+                        <input class="grow" @bind="e.Label" @bind:event="oninput" placeholder="Omschrijving" />
+                        <input class="price" type="number" step="0.01" @bind="e.Amount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Bedrag" />
+                        <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveExtraLine(extraIndex)">✕</button>
+                    </div>
+                }
+                <button type="button" class="add" @onclick="AddExtraLine">+ Extra regel</button>
+            </fieldset>
+
+            <!-- ===== Voorwaarden ===== -->
+            <fieldset>
+                <legend>Voorwaarden</legend>
+                <label>Betalingsvoorwaarden (één per regel)
+                    <textarea rows="3" @bind="_quote.PaymentTerms" @bind:event="oninput"></textarea>
+                </label>
+                <label>Geldigheid <input @bind="_quote.Validity" @bind:event="oninput" /></label>
+                <label>Leveringstermijn <input @bind="_quote.DeliveryTerm" @bind:event="oninput" placeholder="bv. 12 werkweken" /></label>
+            </fieldset>
+
+            <div class="summary">
+                <div><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
+                <div class="net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
+            </div>
+        </form>
+    </div>
+
+    <div class="preview-pane">
+        <QuotePreview Quote="_quote" />
+    </div>
+</div>
+
+@code {
+    private Quote _quote = QuoteFactory.EmptyQuote();
+    private readonly HashSet<QuoteGroup> _collapsed = new();
+
+    private QuoteTotals Totals => QuoteCalculations.ComputeTotals(_quote);
+
+    private static string Money(decimal n)
+    {
+        var neg = n < 0;
+        var s = Math.Abs(n).ToString("#,0.##", CultureInfo.GetCultureInfo("nl-BE"));
+        return $"{(neg ? "- " : "")}€ {s}";
+    }
+
+    private static decimal GroupTotal(QuoteGroup g) => g.Lines.Sum(QuoteCalculations.LineTotal);
+
+    private bool IsCollapsed(QuoteGroup g) => _collapsed.Contains(g);
+
+    private void Toggle(QuoteGroup g)
+    {
+        if (!_collapsed.Remove(g)) _collapsed.Add(g);
+    }
+
+    private void CollapseAll(bool collapse)
+    {
+        _collapsed.Clear();
+        if (collapse)
+        {
+            foreach (var g in _quote.Groups) _collapsed.Add(g);
+        }
+    }
+
+    /// Elke wijziging bubbelt hier naartoe (net als in de Angular-versie): offertenummer herberekenen.
+    private void OnFormChanged()
+    {
+        _quote.Number = QuoteCalculations.BuildQuoteNumber(_quote.Date, _quote.CustomerName);
+    }
+
+    private void OnPhoneInput(ChangeEventArgs e)
+    {
+        _quote.Phone = QuoteCalculations.FormatPhone(e.Value?.ToString());
+    }
+
+    private void AddGroup()
+    {
+        _quote.Groups.Add(QuoteFactory.NewGroup(""));
+    }
+
+    private async Task RemoveGroup(int gi)
+    {
+        var g = _quote.Groups[gi];
+        var naam = string.IsNullOrWhiteSpace(g.Name) ? "zonder naam" : g.Name;
+        if (await Confirm($"Ben je zeker dat je de groep \"{naam}\" met alle regels wilt verwijderen?"))
+        {
+            _quote.Groups.RemoveAt(gi);
+        }
+    }
+
+    private void MoveGroup(int gi, int delta)
+    {
+        var target = gi + delta;
+        if (target < 0 || target >= _quote.Groups.Count) return;
+        (_quote.Groups[gi], _quote.Groups[target]) = (_quote.Groups[target], _quote.Groups[gi]);
+    }
+
+    private void AddLine(QuoteGroup g)
+    {
+        g.Lines.Add(QuoteFactory.NewLine());
+    }
+
+    private async Task RemoveLine(QuoteGroup g, int li)
+    {
+        if (await Confirm("Ben je zeker dat je deze regel wilt verwijderen?"))
+        {
+            g.Lines.RemoveAt(li);
+        }
+    }
+
+    private void MoveLine(QuoteGroup g, int li, int delta)
+    {
+        var target = li + delta;
+        if (target < 0 || target >= g.Lines.Count) return;
+        (g.Lines[li], g.Lines[target]) = (g.Lines[target], g.Lines[li]);
+    }
+
+    private void AddExtraLine()
+    {
+        _quote.ExtraLines.Add(new QuoteExtraLine { Label = "", Amount = 0 });
+    }
+
+    private async Task RemoveExtraLine(int ei)
+    {
+        if (await Confirm("Ben je zeker dat je deze regel wilt verwijderen?"))
+        {
+            _quote.ExtraLines.RemoveAt(ei);
+        }
+    }
+
+    private async Task ConfirmNew()
+    {
+        if (await Confirm("De offerte heeft mogelijk niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
+        {
+            _quote = QuoteFactory.EmptyQuote();
+            _collapsed.Clear();
+        }
+    }
+
+    private async Task ConfirmSample()
+    {
+        if (await Confirm("De offerte heeft mogelijk niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
+        {
+            _quote = QuoteFactory.SampleQuote();
+            _collapsed.Clear();
+        }
+    }
+
+    private async Task<bool> Confirm(string message)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", message);
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+}

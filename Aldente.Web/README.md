@@ -87,6 +87,18 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
      in `Aldente.Web.csproj`.
    - Het lettertype **Spectral** is nog niet gebundeld (geen lokale font-bestanden toegevoegd); valt terug op Georgia/serif.
      Wordt meegenomen zodra we de opmaak écht verfijnen.
+6. **Formulier + live voorbeeld** (`FE/Pages/QuoteEditor.razor`, vervangt `Home.razor` op route `/`): twee kolommen,
+   links het formulier (scrollbaar), rechts de A4-weergave die **live** meeverandert. Klant/offerte-gegevens, groepen
+   (inklap/uitklap, verplaatsen, verwijderen met bevestiging), regels per groep (aantal/merk/omschrijving/afmetingen+eenheid/
+   afwerking/prijs+opmerking/details, verplaatsen/verwijderen met bevestiging — **nog geen** keuzelijsten/catalogus, dat komt
+   met stap 8 "lijstbeheer"), extra regels (kortingen/toeslagen), voorwaarden (betaling/geldigheid/leveringstermijn), en
+   "Nieuwe offerte"/"Voorbeeld laden" (met bevestiging, zoals de Angular-app). Het offertenummer herberekent automatisch
+   bij elke wijziging (naam/datum). Telefoonnummer formatteert live tijdens het typen.
+   Visueel en interactief gecontroleerd (headless Edge, getypt/geklikt via CDP): lege offerte, naam intypen (live update
+   formulier + voorbeeld + offertenummer), groep+regel toevoegen (live totaal), "Voorbeeld laden" (volledige voorbeeldofferte
+   komt overeen met de A4-weergave), telefoonnummer live formatteren, regel verwijderen (bevestiging + telling klopt).
+   **Nog niet in deze stap:** automatische paginering (A4-weergave toont alles nog op één blad) en concept-opslag
+   (browser-opslag) — die volgen nog binnen stap 4 van de roadmap.
 
 ## 5. Techniek
 
@@ -113,8 +125,8 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 2. ~~**Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
    `FormatDimensions`, met unit tests~~ — klaar. ~~BE/FE-mapstructuur~~ — klaar.
 3. ~~**A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component~~ — klaar.
-4. **Formulier + live voorbeeld**: klant, groepen/regels via `@bind`, automatisch pagineren, concept bewaren (browser-opslag
-   via JS-interop naar localStorage, of IndexedDB).
+4. ~~**Formulier + live voorbeeld**: klant, groepen/regels via `@bind`~~ — klaar. **Nog open binnen deze stap:** automatisch
+   pagineren, concept bewaren (browser-opslag via JS-interop naar localStorage, of IndexedDB).
 5. **Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina.
 6. **PDF-export**: keuze van PDF-library (zie §2), download.
 7. **Mailen**: `navigator.share` via JS-interop waar beschikbaar, anders `mailto:` + download.
