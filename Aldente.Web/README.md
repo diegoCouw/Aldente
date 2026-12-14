@@ -187,10 +187,9 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     (dat had de legacy-versie wel). Bij problemen opent `FE/Components/QuoteCheckDialog.razor` (overgezet uit de
     `.check`-dialoog in `App/src/app/app.html`) met per punt waar het fout zit (bv. "Groep 1 (Tafel), regel 2:
     merk ontbreekt") en blokkeert zowel "Afdrukken" als "PDF" (niet het gewoon bekijken/bewerken van de offerte).
-    De **groepencatalogus-check** ("staat niet in de lijst met groepen") bestaat al in `QuoteValidation.Validate`
-    maar wordt nog **niet aangeroepen** vanuit `QuoteEditor`, want er is nog geen lijstbeheer (tweede deel van
-    stap 8, nog te bouwen): zolang die catalogus niet meegegeven wordt, wordt enkel gecontroleerd dat een groep
-    een naam heeft, niet dat die naam "gekend" is.
+    De **groepencatalogus-check** ("staat niet in de lijst met groepen") bestond al in `QuoteValidation.Validate`
+    en wordt sinds het lijstbeheer (§4 punt 12) ook effectief aangeroepen, met `CatalogStore.GroupCatalog` als
+    catalogus.
     9 nieuwe unit tests (`QuoteValidationTests.cs`): een lege offerte en de voorbeeldofferte geven precies de
     verwachte (en voor de voorbeeldofferte bewust aanwezige) problemen, een volledig ingevulde offerte geeft er
     geen, een groep zonder naam slaat de catalogus-check over, met/zonder catalogus gedraagt zich zoals hierboven
@@ -201,6 +200,48 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     voorbeeldofferte blokkeert "PDF" met exact de 4 bewust ontbrekende punten (de tekst "... voor je afdrukt:"
     resp. "... voor je een PDF maakt:" wisselt correct mee), en een volledig ingevulde offerte (klant, één groep
     met merk+prijs, leveringstermijn) drukt/exporteert gewoon door zonder dat de dialoog verschijnt.
+12. **Lijstbeheer** (tweede deel van roadmap-stap 8, overgezet uit `App/src/app/quote-form/quote-form.ts`/`.html`
+    en `App/src/app/services/quote-store.ts`): zelf-beheerde lijsten met groepsnamen en merken/meubels, bewaard
+    in `FE/Services/CatalogStore.cs` onder dezelfde localStorage-sleutels als de Angular-legacy (`aldente.groups`,
+    `aldente.brands`), zelfde patroon als `PrintSettingsStore` (laden/bewaren/terugvallen op de standaardlijst
+    bij ontbrekende of corrupte data).
+    - De groepsnaam-invoer (bij elke groep) en de merk-invoer (bij elke regel) zijn vrij te typen met suggesties
+      via een `<datalist>` (`groepen-catalogus` / `merken-catalogus`), geen keuzelijst die je vastzet; een
+      ★-knop naast de groepsnaam bewaart de ingetypte naam expliciet in de catalogus. De meubel-invoer krijgt
+      per regel een eigen `<datalist>`, gefilterd op het merk dat op die regel ingetypt staat
+      (`CatalogStore.ItemsFor(brand)`, hoofdletterongevoelig).
+    - **Automatisch onthouden**: elk merk/meubel dat je rechtstreeks op een offerteregel intypt, wordt bij het
+      verlaten van het veld (change, niet elke toetsaanslag) ook in de catalogus opgenomen
+      (`CatalogStore.LearnFromQuoteAsync`, scant alle regels — zelfde aanpak als de legacy `learnBrands()`), ook
+      zonder de lijstbeheer-UI te gebruiken.
+    - De "Groep toevoegen"-fieldset heeft een keuzelijst om snel een groep uit de catalogus toe te voegen (dit
+      mutateert de offerte en roept dus wel `Touch()` aan), plus twee inklapbare `<details>`-blokken ("Lijst met
+      groepen beheren", "Merken en meubels beheren") met per item een ✕ om te verwijderen (met bevestiging), een
+      veld om een nieuwe naam toe te voegen, en een geneste "Geavanceerd" met **"Standaardlijst herstellen…"**:
+      een **dubbele bevestiging** (eerst een gewone `confirm()` met wat er verloren gaat, dan moet je het woord
+      **HERSTEL** intypen in een `prompt()`) — strenger dan de andere resets in de app (bv. afdrukinstellingen),
+      bewust zo overgenomen uit de legacy-afspraken omdat dit onomkeerbaar is.
+    - **Typen in het lijstbeheer telt niet als wijziging aan de offerte** (zelfde afspraak als de legacy-versie):
+      i.p.v. de Angular-aanpak (een `data-catalog`-attribuut + `event.target.closest()` controleren in de
+      formulier-brede `input`/`change`-handler, wat in Blazor niet rechtstreeks kan omdat `ChangeEventArgs` geen
+      DOM-element teruggeeft) gebruikt de hele `<fieldset class="add-group" data-catalog>` hier Blazor's
+      `@oninput:stopPropagation="true"` / `@onchange:stopPropagation="true"`, zodat die gebeurtenissen het
+      `@oninput`/`@onchange` van het formulier (en dus `Touch()`) nooit bereiken; concrete mutaties (groep toevoegen
+      via de keuzelijst) roepen `Touch()` zelf rechtstreeks aan, net als overal elders in `QuoteEditor`.
+    21 nieuwe unit tests (`CatalogStoreTests.cs`, zelfde neppe-`IJSRuntime`-patroon als `PrintSettingsStoreTests`):
+    laden zonder opgeslagen data houdt de standaardlijsten, toevoegen/verwijderen/herladen in een nieuwe
+    store-instantie rondt correct af, een naam/merk/meubel die al bestaat (ongeacht hoofdletters) of leeg is
+    wordt genegeerd, een onbekend merk wordt genegeerd bij het toevoegen van een meubel, terugzetten naar
+    standaard werkt voor beide lijsten, `ItemsFor` is hoofdletterongevoelig en geeft een lege lijst voor een
+    onbekend/leeg merk, `LearnFromQuoteAsync` onthoudt nieuwe merken/meubels, hergebruikt een bestaand merk
+    ongeacht hoofdletters i.p.v. een dubbel aan te maken, voegt geen dubbel meubel toe, slaat regels zonder merk
+    over, en bewaart het geleerde voor een volgende paginalading — in totaal **61 tests**, `dotnet test` is groen.
+    Getest via headless Edge (met een spion op `localStorage.setItem('aldente.draft', …)` om te tellen hóe vaak
+    het concept bewaard wordt, want de inhoud zelf verandert toevallig niet bij een naam-loze `Touch()`): een
+    groep/merk toevoegen of een meubel verwijderen via het lijstbeheer bewaart het concept **nul keer** (de
+    stopPropagation werkt dus), terwijl een echte klantnaam-wijziging en een groep toevoegen via de keuzelijst
+    het concept elk **wél** één keer bewaren; de meubel-suggesties bij een regel wisselen correct mee met het
+    ingetypte merk; de HERSTEL-reset verwijdert het net toegevoegde merk weer.
 
 ## 5. Techniek
 
@@ -233,9 +274,8 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 6. ~~**PDF-export**: hergebruik van de browser's "Opslaan als PDF" op een verborgen, altijd-volledige weergave~~ — klaar.
 7. ~~**Mailen**~~ — op vraag van Diego **geschrapt**: de app mailt niet meer vanuit zichzelf (de klant mailt de
    PDF/afdruk zelf na het downloaden/afdrukken, buiten de app om).
-8. ~~**Controle vóór verzenden**~~ — klaar (zie §4 punt 11). Nog te doen: **lijstbeheer** (groepen/merken/meubels,
-   inclusief de groepencatalogus-check die al in `QuoteValidation` zit maar nog niet aangeroepen wordt),
-   **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
+8. ~~**Controle vóór verzenden**~~ — klaar (zie §4 punt 11). ~~**Lijstbeheer**~~ (groepen/merken/meubels) — klaar
+   (zie §4 punt 12). Nog te doen: **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
 9. **PWA**: manifest, service worker, installeerbaar.
 10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 

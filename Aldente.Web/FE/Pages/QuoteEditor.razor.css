@@ -268,6 +268,87 @@ select.unit {
     color: #777;
 }
 
+/* Lijstbeheer (groepen, merken/meubels), overgezet uit App/src/app/quote-form/quote-form.scss. */
+
+summary {
+    cursor: pointer;
+    margin-top: 4px;
+    color: #555;
+}
+
+details.advanced {
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+details.advanced summary {
+    color: #999;
+}
+
+button.reset {
+    margin-top: 8px;
+}
+
+.catalog {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.catalog li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 10px;
+    background: #f1efec;
+    border-radius: 999px;
+}
+
+.catalog button {
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+}
+
+.brands {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.brands > li {
+    padding: 6px 8px;
+    background: #faf9f7;
+    border: 1px solid #e6e3de;
+    border-radius: 4px;
+}
+
+.brands .group-head {
+    margin-top: 6px;
+}
+
+.brands .catalog {
+    margin: 4px 0 0;
+}
+
+.brand-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand-head button {
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+}
+
 .summary {
     padding: 10px 12px;
     background: #1a1a1a;
