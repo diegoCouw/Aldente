@@ -10,7 +10,7 @@ tot deze versie dezelfde functies heeft.
 1. **Lees dit hele bestand**, vooral §3 (afspraken), §4 (wat klaar is), §5 (techniek) en §6 (roadmap/open punten).
 2. Voor **domeinkennis die hier nog niet staat** (afspraken over het offertemodel, afdrukken, controle, lijstbeheer, …): zie
    [App/README.md](../App/README.md) §1-§3 — die blijven gelden tenzij hier expliciet anders beslist is.
-3. **Controleer de toestand van de code**: `dotnet build` in deze map moet slagen.
+3. **Controleer de toestand van de code**: `dotnet build` in `FE/` moet slagen, en `dotnet test` in `Aldente.Web.Tests/`.
 4. **Vat samen** wat klaar is en stel de volgende stap uit §6 voor (in volgorde, tenzij de gebruiker iets anders vraagt). Wacht op bevestiging.
 5. **Werkwijze: commit per commit, feature per feature.** Elke stap is klein genoeg om na te lezen, bouwt (`dotnet build`), en wordt
    gecontroleerd in de browser vóór de volgende stap begint. Geen grote dumps van meerdere features in één keer.
@@ -33,6 +33,10 @@ tot deze versie dezelfde functies heeft.
 
 - **Framework:** Blazor WebAssembly Standalone App (`dotnet new blazorwasm`), .NET 11, C#.
 - **Mapstructuur:** nieuw, volledig geïsoleerd project in `Aldente.Web/` naast het legacy `App/`. Geen gedeelde code tussen beide.
+  Binnenin een expliciete **BE/FE-scheiding** (op vraag van Diego, vertrouwd uit andere .NET/Angular-projecten):
+  - `FE/` — de Blazor WebAssembly-client (alles wat er nu is).
+  - `BE/` — gereserveerd voor de .NET API-backend van roadmap-stap 10 (nu enkel een plaatshoudende README).
+  - `Aldente.Web.Tests/` — unit tests (xUnit), met een projectverwijzing naar `FE/`.
 - **PWA:** nog niet ingeschakeld bij het scaffolden (bewust, om de eerste commit minimaal te houden); dit wordt een latere, eigen stap
   (mirror van App/README.md §6.4) via de `--pwa`-optie van de Blazor-template.
 - **PDF-generatie:** nog niet gekozen. Opties om af te wegen wanneer we bij die stap komen: een echte .NET PDF-library met
@@ -62,6 +66,12 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    (logo, kleuren, lettertype — zie App/README.md §1 voor het logo/font van Aldente) en formuliervalidatie-opmaak komen terug
    wanneer we die onderdelen effectief bouwen. De Home-pagina is een kale placeholder ("Aldente - Offertes" / "In opbouw").
    Build en `dotnet run` opnieuw geverifieerd na de opkuis.
+3. **Datamodel** overgezet naar C# in `FE/Models/`: `Quote`, `QuoteGroup`, `QuoteLine`, `QuoteExtraLine`, `QuoteTotals`, `DimUnit`;
+   berekeningen in `QuoteCalculations` (`ComputeTotals`, `LineTotal`, `BuildQuoteNumber`, `FormatDimensions`, `FormatPhone`) en
+   nieuwe/lege/voorbeeld-offertes + standaardlijsten in `QuoteFactory`. Nieuw t.o.v. de Angular-versie: **unit tests**
+   (`Aldente.Web.Tests/`, xUnit) voor al deze berekeningen — 16 tests, `dotnet test` is groen.
+4. **BE/FE-mapstructuur** ingevoerd binnen `Aldente.Web/` (zie §2) — de Blazor-client verhuisd naar `FE/`, `BE/` gereserveerd
+   voor later, tests mee verhuisd. Build en tests opnieuw geverifieerd na de verhuizing.
 
 ## 5. Techniek
 
@@ -69,9 +79,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
   ```bash
-  cd Aldente.Web
-  dotnet run             # http://localhost:5280 (of de poort die dotnet toont)
-  dotnet build            # bouwt naar bin/Debug/net11.0
+  cd Aldente.Web/FE
+  dotnet run              # http://localhost:5280 (of de poort die dotnet toont)
+  dotnet build             # bouwt naar bin/Debug/net11.0
+  ```
+- Tests:
+  ```bash
+  cd Aldente.Web/Aldente.Web.Tests
+  dotnet test
   ```
 - `bin/` en `obj/` staan niet in git (zie root `.gitignore`).
 
@@ -80,8 +95,8 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
 Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commit per commit**:
 
 1. ~~Project-skelet (leeg, bouwbaar) + opkuis naar een clean basis (geen Bootstrap, geen demo-pagina's/navmenu)~~ — klaar.
-2. **Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
-   `FormatDimensions` — eventueel met unit tests (xUnit), iets wat in de Angular-versie nog ontbrak.
+2. ~~**Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
+   `FormatDimensions`, met unit tests~~ — klaar. ~~BE/FE-mapstructuur~~ — klaar.
 3. **A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component.
 4. **Formulier + live voorbeeld**: klant, groepen/regels via `@bind`, automatisch pagineren, concept bewaren (browser-opslag
    via JS-interop naar localStorage, of IndexedDB).

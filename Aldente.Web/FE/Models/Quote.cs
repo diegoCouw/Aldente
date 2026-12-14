@@ -1,0 +1,33 @@
+namespace Aldente.Web.Models;
+
+/// Een offerte (geen factuur). Alle prijzen excl. btw.
+public class Quote
+{
+    /// Technische sleutel van een opgeslagen offerte (wordt bij het eerste opslaan toegekend).
+    public string? Id { get; set; }
+
+    public string Number { get; set; } = "";
+    public string CustomerName { get; set; } = "";
+    public string Street { get; set; } = "";
+    public string PostalCode { get; set; } = "";
+    public string City { get; set; } = "";
+    public string? Phone { get; set; }
+
+    /// Enkel voor het mailen van de offerte; komt niet op de offerte zelf.
+    public string? Email { get; set; }
+
+    public string Place { get; set; } = "";
+
+    /// ISO yyyy-MM-dd.
+    public string Date { get; set; } = "";
+
+    public string Subject { get; set; } = "";
+    public List<QuoteGroup> Groups { get; set; } = new();
+    public List<QuoteExtraLine> ExtraLines { get; set; } = new();
+
+    /// Meerregelig, één voorwaarde per regel.
+    public string PaymentTerms { get; set; } = "";
+
+    public string Validity { get; set; } = "";
+    public string DeliveryTerm { get; set; } = "";
+}

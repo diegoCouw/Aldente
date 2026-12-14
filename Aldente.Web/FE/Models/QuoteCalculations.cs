@@ -1,0 +1,83 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Aldente.Web.Models;
+
+/// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
+public static class QuoteCalculations
+{
+    public static decimal LineTotal(QuoteLine line) => (line.UnitPrice ?? 0) * line.Qty;
+
+    public static QuoteTotals ComputeTotals(Quote quote)
+    {
+        var totalExclVat = quote.Groups.SelectMany(g => g.Lines).Sum(LineTotal);
+        var netExclVat = totalExclVat + quote.ExtraLines.Sum(e => e.Amount);
+        return new QuoteTotals(totalExclVat, netExclVat);
+    }
+
+    /// Offertenummer: yyyyMMdd_&lt;NaamInCamelCase&gt;, bv. 20240729_KimDannyDeVogel.
+    public static string BuildQuoteNumber(string isoDate, string customerName)
+    {
+        var withoutDiacritics = RemoveDiacritics(customerName);
+        var words = Regex.Split(withoutDiacritics, "[^A-Za-z0-9]+").Where(w => w.Length > 0);
+        var name = string.Concat(words.Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+        var datePart = isoDate.Replace("-", "");
+        return $"{datePart}_{name}";
+    }
+
+    private static string RemoveDiacritics(string text)
+    {
+        var normalized = text.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder();
+        foreach (var c in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    private static readonly CultureInfo DimCulture = CultureInfo.GetCultureInfo("nl-BE");
+
+    /// "12 cm x 7 cm x 8 cm": enkel de ingevulde velden, met een x ertussen.
+    public static string FormatDimensions(QuoteLine line)
+    {
+        var unit = line.DimUnit.ToDisplay();
+        var parts = line.Dim
+            .Where(v => v.HasValue)
+            .Select(v => $"{v!.Value.ToString("0.##", DimCulture)} {unit}");
+        return string.Join(" x ", parts);
+    }
+
+    /// Telefoonnummer opmaken als "04 87/87 87 27" (tijdens het typen: telkens het deel dat er al is).
+    public static string FormatPhone(string? raw)
+    {
+        var digits = new string((raw ?? "").Where(char.IsDigit).ToArray());
+        if (digits.Length > 10) digits = digits[..10];
+
+        var parts = new[]
+        {
+            DigitsPart(digits, 0),
+            DigitsPart(digits, 2),
+            DigitsPart(digits, 4),
+            DigitsPart(digits, 6),
+            DigitsPart(digits, 8),
+        };
+        var seps = new[] { "", " ", "/", " ", " " };
+
+        var sb = new StringBuilder();
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length > 0)
+                sb.Append(seps[i]).Append(parts[i]);
+        }
+        return sb.ToString();
+    }
+
+    private static string DigitsPart(string digits, int start)
+    {
+        if (start >= digits.Length) return "";
+        return digits.Substring(start, Math.Min(2, digits.Length - start));
+    }
+}
