@@ -56,9 +56,12 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    `dotnet run` (homepage antwoordt 200 op `http://localhost:5280`). Nog geen eigen functionaliteit.
 2. **Opgeruimd naar een clean basis:** de template-demo's (Counter, Weather + voorbeelddata) en de zijbalk-navigatie
    (`NavMenu`) zijn verwijderd; de layout toont enkel nog `@Body`. **Bootstrap** is volledig weggehaald (CSS/JS-bestanden en de
-   `<link>` in `index.html`) — net als de Angular-app werkt dit project met **eigen CSS**, geen UI-library. `app.css` bevat
-   nog enkel wat Blazor zelf nodig heeft (laad-/foutscherm, formuliervalidatie-klassen). De Home-pagina is een kale placeholder
-   ("Aldente - Offertes" / "In opbouw"). Build en `dotnet run` opnieuw geverifieerd na de opkuis.
+   `<link>` in `index.html`) — net als de Angular-app werkt dit project met **eigen CSS**, geen UI-library. De standaard
+   .NET/Blazor-logo's (`favicon.png`, `icon-192.png`) en alle kleur-/lettertype-/validatie-opmaak van de template zijn weg;
+   `app.css` bevat nu enkel nog wat Blazor zelf nodig heeft om te functioneren (laadindicator, foutscherm). Eigen branding
+   (logo, kleuren, lettertype — zie App/README.md §1 voor het logo/font van Aldente) en formuliervalidatie-opmaak komen terug
+   wanneer we die onderdelen effectief bouwen. De Home-pagina is een kale placeholder ("Aldente - Offertes" / "In opbouw").
+   Build en `dotnet run` opnieuw geverifieerd na de opkuis.
 
 ## 5. Techniek
 
