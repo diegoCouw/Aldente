@@ -1,0 +1,117 @@
+using System.Text.Json;
+using Aldente.Web.Models;
+using Microsoft.JSInterop;
+
+namespace Aldente.Web.Services;
+
+/// Bewaart de opgeslagen offertes ("Mijn offertes") in de browseropslag. De methodes zijn bewust asynchroon
+/// zodat hier later een .NET API (gedeeld tussen pc's en gsm's, roadmap-stap 10) achter kan zonder dat de
+/// rest van de app verandert.
+public sealed class QuoteRepository
+{
+    private const string Key = "aldente.quotes";
+    private readonly IJSRuntime _js;
+    private bool _loaded;
+
+    public QuoteRepository(IJSRuntime js)
+    {
+        _js = js;
+    }
+
+    /// Alle opgeslagen offertes, laatst opgeslagen eerst.
+    public List<SavedQuote> Items { get; private set; } = new();
+
+    public async Task EnsureLoadedAsync()
+    {
+        if (_loaded)
+        {
+            return;
+        }
+
+        _loaded = true;
+
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                var data = JsonSerializer.Deserialize<List<SavedQuote>>(json);
+                if (data is not null)
+                {
+                    Items = data;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+            // Opslag niet beschikbaar, of verouderde/corrupte data erin: met een lege lijst starten.
+        }
+    }
+
+    /// Bewaart (of overschrijft) een offerte; kent een id toe als die er nog niet is. Geeft de nieuwe record terug.
+    public async Task<SavedQuote> SaveAsync(Quote quote)
+    {
+        quote.Id ??= Guid.NewGuid().ToString();
+        var record = new SavedQuote
+        {
+            Id = quote.Id,
+            SavedAt = DateTime.UtcNow.ToString("o"),
+            Quote = Clone(quote),
+        };
+
+        await PersistAsync(Items.Where(r => r.Id != record.Id).Prepend(record).ToList());
+        return record;
+    }
+
+    public Task RemoveAsync(string id) => PersistAsync(Items.Where(r => r.Id != id).ToList());
+
+    /// Voegt offertes uit een back-upbestand samen met de bestaande; bij dezelfde id wint de recentste.
+    public async Task<(int Added, int Updated)> MergeAsync(List<SavedQuote> records)
+    {
+        var byId = Items.ToDictionary(r => r.Id);
+        var added = 0;
+        var updated = 0;
+        foreach (var r in records)
+        {
+            if (!byId.TryGetValue(r.Id, out var existing))
+            {
+                byId[r.Id] = r;
+                added++;
+            }
+            else if (string.CompareOrdinal(r.SavedAt, existing.SavedAt) > 0)
+            {
+                byId[r.Id] = r;
+                updated++;
+            }
+        }
+
+        await PersistAsync([.. byId.Values]);
+        return (added, updated);
+    }
+
+    private async Task PersistAsync(List<SavedQuote> list)
+    {
+        var sorted = list.OrderByDescending(r => r.SavedAt, StringComparer.Ordinal).ToList();
+        var json = JsonSerializer.Serialize(sorted);
+
+        try
+        {
+            await _js.InvokeVoidAsync("localStorage.setItem", Key, json);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te bewaren.
+            return;
+        }
+        catch (JSException)
+        {
+            throw new InvalidOperationException(
+                "De offerte kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
+        }
+
+        Items = sorted;
+    }
+
+    private static Quote Clone(Quote quote) =>
+        JsonSerializer.Deserialize<Quote>(JsonSerializer.Serialize(quote))!;
+}

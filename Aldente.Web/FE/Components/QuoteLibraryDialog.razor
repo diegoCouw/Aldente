@@ -1,0 +1,271 @@
+@* Dialoog "Mijn offertes": zoeken, openen, dupliceren, verwijderen en een back-up maken of terugzetten.
+   Overgezet uit App/src/app/quote-library/*. *@
+@using System.Globalization
+@using System.Text.Json
+@inject QuoteRepository Repo
+@inject CatalogStore Catalog
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <header>
+            <h2>Mijn offertes</h2>
+            <button type="button" @onclick="Close" aria-label="Sluiten">✕</button>
+        </header>
+
+        <input type="search" class="search" placeholder="Zoek op klant, offertenummer, gemeente of onderwerp…"
+               value="@_query" @oninput="e => _query = e.Value?.ToString() ?? string.Empty" aria-label="Zoeken" />
+        <p class="count">@Filtered().Count van @Repo.Items.Count offertes</p>
+
+        <ul class="list">
+            @{ var filtered = Filtered(); }
+            @if (filtered.Count == 0)
+            {
+                <li class="empty">@(Repo.Items.Count == 0 ? "Nog geen offertes opgeslagen." : "Geen offertes gevonden.")</li>
+            }
+            else
+            {
+                @foreach (var r in filtered)
+                {
+                    <li class="@(r.Id == CurrentQuoteId ? "current" : "")">
+                        <div class="info">
+                            <strong>@(string.IsNullOrWhiteSpace(r.Quote.CustomerName) ? "(zonder naam)" : r.Quote.CustomerName)</strong>
+                            <span class="num">@r.Quote.Number</span>
+                            <div class="sub">
+                                @DateStr(r.Quote.Date)
+                                @if (!string.IsNullOrWhiteSpace(r.Quote.City))
+                                {
+                                    @(" · " + r.Quote.City)
+                                }
+                                @if (!string.IsNullOrWhiteSpace(r.Quote.Subject))
+                                {
+                                    @(" · " + r.Quote.Subject)
+                                }
+                            </div>
+                            <div class="saved">Laatst opgeslagen @SavedAtStr(r.SavedAt)</div>
+                        </div>
+                        <div class="amount">@Money(Net(r))</div>
+                        <div class="btns">
+                            <button type="button" class="primary" @onclick="() => OpenQuote(r)">Openen</button>
+                            <button type="button" @onclick="() => Duplicate(r)" title="Nieuwe offerte maken op basis van deze">Dupliceren</button>
+                            <button type="button" class="danger" @onclick="() => Remove(r)" title="Verwijderen">✕</button>
+                        </div>
+                    </li>
+                }
+            }
+        </ul>
+
+        <footer>
+            <div class="backup">
+                <button type="button" @onclick="ExportAll" disabled="@(Repo.Items.Count == 0)" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
+                <label class="file-button" title="Offertes van een ander toestel inlezen">
+                    Back-up inlezen
+                    <InputFile OnChange="ImportFile" accept=".json,application/json" />
+                </label>
+            </div>
+            @if (_message.Length > 0)
+            {
+                <span class="msg" role="status">@_message</span>
+            }
+        </footer>
+    </div>
+</dialog>
+
+@code {
+    [Parameter] public bool QuoteIsDirty { get; set; }
+    [Parameter] public string? CurrentQuoteId { get; set; }
+    [Parameter] public EventCallback<SavedQuote> OnOpenQuote { get; set; }
+    [Parameter] public EventCallback<SavedQuote> OnDuplicateQuote { get; set; }
+    [Parameter] public EventCallback<SavedQuote> OnQuoteDeleted { get; set; }
+
+    /// Aanroepen na het inlezen van een back-up die de groepen-/merkencatalogus aanvult: QuoteEditor rendert
+    /// zelf niet opnieuw bij een wijziging die enkel hier (in de dialoog) gebeurt, dus moet expliciet gezegd
+    /// worden dat zijn datalists ondertussen verouderd kunnen zijn.
+    [Parameter] public EventCallback OnCatalogChanged { get; set; }
+
+    private ElementReference _dialogRef;
+    private string _query = "";
+    private string _message = "";
+
+    public async Task OpenAsync()
+    {
+        _message = "";
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private List<SavedQuote> Filtered()
+    {
+        var terms = _query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (terms.Length == 0)
+        {
+            return Repo.Items;
+        }
+
+        return Repo.Items.Where(r =>
+        {
+            var q = r.Quote;
+            var hay = string.Join(' ', q.Number, q.CustomerName, q.City, q.PostalCode, q.Street, q.Subject, q.Phone, q.Email).ToLowerInvariant();
+            return terms.All(t => hay.Contains(t));
+        }).ToList();
+    }
+
+    private static decimal Net(SavedQuote r) => QuoteCalculations.ComputeTotals(r.Quote).NetExclVat;
+
+    private static string Money(decimal n)
+    {
+        var neg = n < 0;
+        var s = Math.Abs(n).ToString("#,0.##", CultureInfo.GetCultureInfo("nl-BE"));
+        return $"{(neg ? "- " : "")}€ {s}";
+    }
+
+    private static string DateStr(string iso)
+    {
+        return DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? d.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("nl-BE"))
+            : "";
+    }
+
+    private static string SavedAtStr(string iso)
+    {
+        return DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d)
+            ? d.ToLocalTime().ToString("d MMM, HH:mm", CultureInfo.GetCultureInfo("nl-BE"))
+            : "";
+    }
+
+    private async Task<bool> ConfirmLeave()
+    {
+        if (!QuoteIsDirty)
+        {
+            return true;
+        }
+
+        return await Confirm("De offerte op het scherm heeft niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?");
+    }
+
+    private async Task OpenQuote(SavedQuote r)
+    {
+        if (!await ConfirmLeave())
+        {
+            return;
+        }
+
+        await Close();
+        await OnOpenQuote.InvokeAsync(r);
+    }
+
+    private async Task Duplicate(SavedQuote r)
+    {
+        if (!await ConfirmLeave())
+        {
+            return;
+        }
+
+        await Close();
+        await OnDuplicateQuote.InvokeAsync(r);
+    }
+
+    private async Task Remove(SavedQuote r)
+    {
+        var name = string.IsNullOrWhiteSpace(r.Quote.CustomerName) ? "zonder naam" : r.Quote.CustomerName;
+        var number = string.IsNullOrWhiteSpace(r.Quote.Number) ? "zonder nummer" : r.Quote.Number;
+        if (await Confirm($"Ben je zeker dat je de offerte van \"{name}\" ({number}) definitief wilt verwijderen?"))
+        {
+            await Repo.RemoveAsync(r.Id);
+            await OnQuoteDeleted.InvokeAsync(r);
+        }
+    }
+
+    // ---- back-up: nodig om offertes van het ene toestel naar het andere te brengen ----
+    private async Task ExportAll()
+    {
+        var backup = new QuoteBackup
+        {
+            ExportedAt = DateTime.UtcNow.ToString("o"),
+            Quotes = Repo.Items,
+            GroupCatalog = Catalog.GroupCatalog,
+            BrandCatalog = Catalog.BrandCatalog,
+        };
+        var json = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
+        var day = DateTime.Now.ToString("yyyyMMdd");
+
+        try
+        {
+            await JS.InvokeVoidAsync("libraryInterop.downloadJson", $"aldente-offertes-{day}.json", json);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te downloaden.
+        }
+
+        _message = $"{backup.Quotes.Count} offertes geëxporteerd.";
+    }
+
+    private async Task ImportFile(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var stream = e.File.OpenReadStream(maxAllowedSize: 20_000_000);
+            using var reader = new StreamReader(stream);
+            var text = await reader.ReadToEndAsync();
+            var data = JsonSerializer.Deserialize<QuoteBackup>(text);
+            if (data is null || data.App != QuoteBackup.AppId)
+            {
+                throw new InvalidOperationException("Dit is geen back-upbestand van Aldente Offertes.");
+            }
+
+            var (added, updated) = await Repo.MergeAsync(data.Quotes);
+            if (data.GroupCatalog.Count > 0)
+            {
+                await Catalog.MergeGroupCatalogAsync(data.GroupCatalog);
+            }
+
+            if (data.BrandCatalog.Count > 0)
+            {
+                await Catalog.MergeBrandsAsync(data.BrandCatalog);
+            }
+
+            if (data.GroupCatalog.Count > 0 || data.BrandCatalog.Count > 0)
+            {
+                await OnCatalogChanged.InvokeAsync();
+            }
+
+            _message = $"Back-up ingelezen: {added} nieuwe offertes, {updated} bijgewerkt.";
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            _message = ex.Message;
+        }
+    }
+
+    private async Task<bool> Confirm(string message)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", message);
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+}

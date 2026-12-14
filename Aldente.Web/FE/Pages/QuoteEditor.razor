@@ -4,6 +4,7 @@
 @inject IJSRuntime JS
 @inject PrintSettingsStore SettingsStore
 @inject CatalogStore Catalog
+@inject QuoteRepository Repo
 
 <PageTitle>Aldente - Offertes</PageTitle>
 
@@ -34,6 +35,10 @@
 
 <QuoteCheckDialog @ref="_checkDialog" />
 
+<QuoteLibraryDialog @ref="_libraryDialog" QuoteIsDirty="IsDirty" CurrentQuoteId="_quote.Id"
+                     OnOpenQuote="OpenSavedQuote" OnDuplicateQuote="DuplicateSavedQuote" OnQuoteDeleted="HandleQuoteDeleted"
+                     OnCatalogChanged="StateHasChanged" />
+
 @* Verborgen, volledige weergave (blanco papier + achterzijde) voor de PDF-export: de PDF is altijd volledig,
    ongeacht de gekozen afdrukmodus/achterzijde-optie hierboven (zie README §4 "Afdrukken"). *@
 <div class="export-stage" aria-hidden="true">
@@ -44,8 +49,24 @@
     <div class="form-pane">
         <form autocomplete="off" @oninput="OnFormChanged" @onchange="OnFormCommitted" @onsubmit:preventDefault>
             <div class="actions">
+                <button type="button" class="save" @onclick="SaveQuote" title="Offerte opslaan">Opslaan</button>
+                <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
                 <button type="button" @onclick="ConfirmNew">Nieuwe offerte</button>
                 <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
+                <span class="state @(IsDirty ? "dirty" : "")" role="status">
+                    @if (_notice.Length > 0)
+                    {
+                        @_notice
+                    }
+                    else if (IsDirty)
+                    {
+                        @:● Niet opgeslagen
+                    }
+                    else if (_quote.Id is not null)
+                    {
+                        @:✓ Opgeslagen
+                    }
+                </span>
             </div>
 
             <!-- ===== Klant ===== -->
@@ -296,10 +317,19 @@
     private bool _showBack = true;
     private PrintSettingsDialog? _printSettingsDialog;
     private QuoteCheckDialog? _checkDialog;
+    private QuoteLibraryDialog? _libraryDialog;
     private string _selectedGroupToAdd = "";
     private string _newCatalogName = "";
     private string _newBrandName = "";
     private readonly Dictionary<string, string> _newItemByBrand = new();
+
+    /// Toestand van de offerte zoals ze laatst opgeslagen (of geopend) is, om niet-opgeslagen wijzigingen te
+    /// herkennen (zie "Mijn offertes"). Vergeleken als JSON, net als in de Angular-legacy.
+    private string _baseline = "";
+    private string _notice = "";
+    private CancellationTokenSource? _noticeCts;
+
+    private bool IsDirty => JsonSerializer.Serialize(_quote) != _baseline;
 
     protected override async Task OnInitializedAsync()
     {
@@ -311,6 +341,15 @@
 
         await SettingsStore.EnsureLoadedAsync();
         await Catalog.EnsureLoadedAsync();
+        await Repo.EnsureLoadedAsync();
+
+        _baseline = InitialBaseline();
+    }
+
+    private string InitialBaseline()
+    {
+        var saved = _quote.Id is null ? null : Repo.Items.FirstOrDefault(r => r.Id == _quote.Id);
+        return JsonSerializer.Serialize(saved is not null ? saved.Quote : QuoteFactory.EmptyQuote());
     }
 
     private async Task OpenPrintSettings()
@@ -340,7 +379,107 @@
     {
         _quote.Number = QuoteCalculations.BuildQuoteNumber(_quote.Date, _quote.CustomerName);
         _ = SaveDraftAsync();
+
+        // Een wijziging maakt de melding "Opgeslagen om ..." achterhaald.
+        if (_notice.Length > 0)
+        {
+            Notify("");
+        }
     }
+
+    /// Toont een melding onder de actieknoppen (bv. "Opgeslagen om 14:32"); verdwijnt na 6 seconden vanzelf.
+    private void Notify(string message)
+    {
+        _noticeCts?.Cancel();
+        _notice = message;
+        if (message.Length == 0)
+        {
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _noticeCts = cts;
+        _ = ClearNoticeAfterDelay(cts.Token);
+    }
+
+    private async Task ClearNoticeAfterDelay(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(6000, token);
+            _notice = "";
+            StateHasChanged();
+        }
+        catch (TaskCanceledException)
+        {
+            // Een nieuwere melding heeft deze al vervangen: niets te doen.
+        }
+    }
+
+    /// Bewaart de offerte in "Mijn offertes".
+    private async Task SaveQuote()
+    {
+        if (string.IsNullOrWhiteSpace(_quote.CustomerName))
+        {
+            Notify("Vul eerst de naam van de klant in: die is nodig voor het offertenummer.");
+            return;
+        }
+
+        try
+        {
+            Touch();
+            var record = await Repo.SaveAsync(_quote);
+            _quote.Id = record.Id;
+            await SaveDraftAsync();
+            _baseline = JsonSerializer.Serialize(_quote);
+            var savedAt = DateTime.Parse(record.SavedAt, null, DateTimeStyles.RoundtripKind);
+            Notify($"Opgeslagen om {savedAt.ToLocalTime():HH:mm}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Notify(ex.Message);
+        }
+    }
+
+    private async Task OpenLibrary()
+    {
+        if (_libraryDialog is not null)
+        {
+            await _libraryDialog.OpenAsync();
+        }
+    }
+
+    private void OpenSavedQuote(SavedQuote rec)
+    {
+        _quote = CloneQuote(rec.Quote);
+        _quote.Id = rec.Id;
+        _collapsed.Clear();
+        Touch();
+        _baseline = JsonSerializer.Serialize(_quote);
+        Notify("");
+    }
+
+    private async Task DuplicateSavedQuote(SavedQuote rec)
+    {
+        var copy = CloneQuote(rec.Quote);
+        copy.Id = null;
+        copy.Date = QuoteFactory.EmptyQuote().Date;
+        _quote = copy;
+        _collapsed.Clear();
+        await SaveQuote();
+    }
+
+    private void HandleQuoteDeleted(SavedQuote rec)
+    {
+        if (_quote.Id == rec.Id)
+        {
+            _quote.Id = null;
+            Touch();
+        }
+    }
+
+    private static Quote CloneQuote(Quote quote) =>
+        JsonSerializer.Deserialize<Quote>(JsonSerializer.Serialize(quote))!;
 
     private async Task SaveDraftAsync()
     {
@@ -650,21 +789,23 @@
 
     private async Task ConfirmNew()
     {
-        if (await Confirm("De offerte heeft mogelijk niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
+        if (!IsDirty || await Confirm("De offerte heeft niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
         {
             _quote = QuoteFactory.EmptyQuote();
             _collapsed.Clear();
             Touch();
+            _baseline = JsonSerializer.Serialize(_quote);
         }
     }
 
     private async Task ConfirmSample()
     {
-        if (await Confirm("De offerte heeft mogelijk niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
+        if (!IsDirty || await Confirm("De offerte heeft niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
         {
             _quote = QuoteFactory.SampleQuote();
             _collapsed.Clear();
             Touch();
+            _baseline = JsonSerializer.Serialize(QuoteFactory.EmptyQuote());
         }
     }
 

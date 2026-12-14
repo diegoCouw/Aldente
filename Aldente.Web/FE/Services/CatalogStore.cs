@@ -181,6 +181,45 @@ public sealed class CatalogStore
         return changed ? SaveBrandsAsync() : Task.CompletedTask;
     }
 
+    /// Voegt groepen uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up inlezen).
+    public Task MergeGroupCatalogAsync(IEnumerable<string> other)
+    {
+        var known = new HashSet<string>(GroupCatalog.Select(g => g.ToLowerInvariant()));
+        foreach (var name in other)
+        {
+            if (known.Add(name.ToLowerInvariant()))
+            {
+                GroupCatalog.Add(name);
+            }
+        }
+
+        return SaveGroupsAsync();
+    }
+
+    /// Voegt merken/meubels uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up inlezen).
+    public Task MergeBrandsAsync(Dictionary<string, List<string>> other)
+    {
+        foreach (var (brand, items) in other)
+        {
+            var key = FindBrandKey(brand) ?? brand;
+            if (!BrandCatalog.ContainsKey(key))
+            {
+                BrandCatalog[key] = [];
+            }
+
+            var known = new HashSet<string>(BrandCatalog[key].Select(i => i.ToLowerInvariant()));
+            foreach (var item in items)
+            {
+                if (known.Add(item.ToLowerInvariant()))
+                {
+                    BrandCatalog[key].Add(item);
+                }
+            }
+        }
+
+        return SaveBrandsAsync();
+    }
+
     private string? FindBrandKey(string brand)
     {
         var trimmed = brand.Trim();

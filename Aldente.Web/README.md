@@ -228,20 +228,75 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       `@oninput:stopPropagation="true"` / `@onchange:stopPropagation="true"`, zodat die gebeurtenissen het
       `@oninput`/`@onchange` van het formulier (en dus `Touch()`) nooit bereiken; concrete mutaties (groep toevoegen
       via de keuzelijst) roepen `Touch()` zelf rechtstreeks aan, net als overal elders in `QuoteEditor`.
-    21 nieuwe unit tests (`CatalogStoreTests.cs`, zelfde neppe-`IJSRuntime`-patroon als `PrintSettingsStoreTests`):
+    23 nieuwe unit tests (`CatalogStoreTests.cs`, zelfde neppe-`IJSRuntime`-patroon als `PrintSettingsStoreTests`):
     laden zonder opgeslagen data houdt de standaardlijsten, toevoegen/verwijderen/herladen in een nieuwe
     store-instantie rondt correct af, een naam/merk/meubel die al bestaat (ongeacht hoofdletters) of leeg is
     wordt genegeerd, een onbekend merk wordt genegeerd bij het toevoegen van een meubel, terugzetten naar
     standaard werkt voor beide lijsten, `ItemsFor` is hoofdletterongevoelig en geeft een lege lijst voor een
     onbekend/leeg merk, `LearnFromQuoteAsync` onthoudt nieuwe merken/meubels, hergebruikt een bestaand merk
     ongeacht hoofdletters i.p.v. een dubbel aan te maken, voegt geen dubbel meubel toe, slaat regels zonder merk
-    over, en bewaart het geleerde voor een volgende paginalading — in totaal **61 tests**, `dotnet test` is groen.
+    over, bewaart het geleerde voor een volgende paginalading, en de twee merge-methodes (voor het inlezen van
+    een back-up, zie §4 punt 13) voegen enkel de nog onbekende namen toe zonder dubbels.
     Getest via headless Edge (met een spion op `localStorage.setItem('aldente.draft', …)` om te tellen hóe vaak
     het concept bewaard wordt, want de inhoud zelf verandert toevallig niet bij een naam-loze `Touch()`): een
     groep/merk toevoegen of een meubel verwijderen via het lijstbeheer bewaart het concept **nul keer** (de
     stopPropagation werkt dus), terwijl een echte klantnaam-wijziging en een groep toevoegen via de keuzelijst
     het concept elk **wél** één keer bewaren; de meubel-suggesties bij een regel wisselen correct mee met het
     ingetypte merk; de HERSTEL-reset verwijdert het net toegevoegde merk weer.
+13. **Mijn offertes** (derde en laatste deel van roadmap-stap 8, overgezet uit `App/src/app/quote-library/*` en
+    `App/src/app/services/quote-repository.ts`): offertes opslaan, terugvinden, dupliceren en een back-up
+    maken/inlezen.
+    - `FE/Services/QuoteRepository.cs`: bewaart `SavedQuote` records (`Id`, `SavedAt`, `Quote`) onder
+      localStorage-sleutel `aldente.quotes`, laatst-opgeslagen eerst. `SaveAsync` kent een `Id` toe als de
+      offerte er nog geen heeft en bewaart een **kopie** (latere wijzigingen aan de offerte op het scherm
+      raken de opgeslagen versie niet), `RemoveAsync`, en `MergeAsync` voor het inlezen van een back-up
+      (bij dezelfde id wint de recentste `SavedAt`). Bewust asynchroon, zodat hier later een .NET API
+      (gedeeld tussen pc's en gsm's, roadmap-stap 10) achter kan. Een volle/niet-beschikbare opslag geeft een
+      duidelijke `InvalidOperationException` i.p.v. stil te falen (enige afwijking van het stille-fallback-
+      patroon van `PrintSettingsStore`/`CatalogStore`, omdat "Mijn offertes" met veel/grote offertes de
+      opslaglimiet realistisch kan raken).
+    - `FE/Components/QuoteLibraryDialog.razor`: dialoog met zoekveld (klant/nummer/gemeente/onderwerp/straat/
+      postcode/telefoon/e-mail), per offerte Openen/Dupliceren/✕, en Back-up maken/inlezen. "Openen" en
+      "Dupliceren" vragen eerst bevestiging als de offerte op het scherm niet-opgeslagen wijzigingen heeft
+      (`QuoteIsDirty`-parameter); de dialoog zelf mutateert de offerte op het scherm niet, maar meldt het via
+      `EventCallback`-parameters (`OnOpenQuote`/`OnDuplicateQuote`/`OnQuoteDeleted`) aan `QuoteEditor`, dat als
+      enige `_quote` bezit (zelfde scheiding als `QuoteCheckDialog`). Back-up inlezen gebruikt Blazor's
+      ingebouwde `<InputFile>` (geen JS-interop nodig om het bestand te lezen); back-up maken downloadt via
+      `wwwroot/js/libraryInterop.js` (een tijdelijke onzichtbare `<a download>`, zelfde aanpak als de
+      legacy `downloadBlob`-helper). Het back-upbestand (`FE/Models/QuoteBackup.cs`) gebruikt dit project zijn
+      eigen JSON-vorm (PascalCase, zoals de rest van de Blazor-opslag) i.p.v. de camelCase-vorm van de
+      Angular-legacy: enkel bedoeld om offertes tussen toestellen met **deze** (nieuwe) app te verplaatsen,
+      niet voor uitwisseling met de oude Angular-versie.
+    - **Niet-opgeslagen wijzigingen herkennen** (`IsDirty` in `QuoteEditor`): een `_baseline` (JSON van de
+      offerte zoals ze laatst geopend/opgeslagen is) wordt vergeleken met de huidige offerte, net als de
+      Angular-legacy zijn `dirty`-computed. Bij een nieuwe offerte of het openen van een opgeslagen offerte
+      wordt de baseline gelijk aan de nieuwe toestand gezet (dus niet dirty); bij "Voorbeeld laden" wordt de
+      baseline bewust op een **lege** offerte gezet (dus wel dirty, want de voorbeeldofferte is proefdata die
+      niet per ongeluk als "opgeslagen" moet aanvoelen) — zelfde onderscheid als de legacy `newQuote()` versus
+      `loadSample()`. "Nieuwe offerte"/"Voorbeeld laden" vragen nu enkel nog bevestiging als er écht
+      niet-opgeslagen wijzigingen zijn (voordien altijd, bij gebrek aan een dirty-toestand).
+    - De actierij toont "Opslaan", "Mijn offertes (N)" en een statusveld ("● Niet opgeslagen" / "✓ Opgeslagen" /
+      "Opgeslagen om HH:mm" na het klikken op "Opslaan", verdwijnt na 6 seconden vanzelf — zelfde gedrag als de
+      legacy `notice`).
+    - **Cross-component verversing**: het inlezen van een back-up wijzigt de groepen-/merkencatalogus
+      vanuit de dialoog, maar `QuoteEditor`s eigen datalists verversen daar niet automatisch door (Blazor
+      rendert een component niet opnieuw omdat een *andere* component een gedeelde service muteert) — opgelost
+      met een `OnCatalogChanged`-`EventCallback` die `QuoteEditor.StateHasChanged()` rechtstreeks aanroept.
+      Eerst **gevonden als echte bug** via headless Edge (de geïmporteerde groep stond niet in de datalist
+      ondanks dat de catalogus zelf wel degelijk was bijgewerkt) en nadien bevestigd opgelost.
+    10 nieuwe unit tests (`QuoteRepositoryTests.cs`, zelfde neppe-`IJSRuntime`-patroon): laden zonder data,
+    opslaan kent een id toe, opslaan met een bestaand id overschrijft i.p.v. te verdubbelen, opslaan bewaart
+    een kopie (latere wijzigingen aan de offerte raken de opgeslagen versie niet), opslaan + herladen in een
+    nieuwe instantie geeft de bewaarde offerte terug, de lijst staat laatst-opgeslagen eerst, verwijderen,
+    samenvoegen voegt een nieuwe offerte toe, samenvoegen laat bij dezelfde id de recentste winnen, en een
+    volle opslag geeft de verwachte foutmelding zonder de lijst te wijzigen — in totaal **73 tests**,
+    `dotnet test` is groen.
+    Getest via headless Edge: klantnaam invullen + opslaan toont "Opgeslagen om HH:mm" en "Mijn offertes (1)";
+    de dialoog toont de juiste naam/aantal en de zoekfilter werkt; dupliceren maakt een extra record; "✕"
+    verwijdert een record; "Back-up maken" levert de juiste JSON-vorm (app/aantal offertes/catalogi
+    onderschept i.p.v. echt gedownload); "Back-up inlezen" (een `File`/`DataTransfer`-object gesimuleerd,
+    geen bestand op disk nodig) voegt een nieuwe offerte toe en de geïmporteerde groep verschijnt na de
+    `OnCatalogChanged`-fix meteen in de datalist van het formulier.
 
 ## 5. Techniek
 
@@ -275,7 +330,8 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 7. ~~**Mailen**~~ — op vraag van Diego **geschrapt**: de app mailt niet meer vanuit zichzelf (de klant mailt de
    PDF/afdruk zelf na het downloaden/afdrukken, buiten de app om).
 8. ~~**Controle vóór verzenden**~~ — klaar (zie §4 punt 11). ~~**Lijstbeheer**~~ (groepen/merken/meubels) — klaar
-   (zie §4 punt 12). Nog te doen: **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
+   (zie §4 punt 12). ~~**Mijn offertes**~~ (opslaan/terugvinden/dupliceren/back-up) — klaar (zie §4 punt 13).
+   Stap 8 is hiermee volledig afgerond.
 9. **PWA**: manifest, service worker, installeerbaar.
 10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 

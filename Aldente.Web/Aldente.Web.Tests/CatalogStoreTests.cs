@@ -301,6 +301,35 @@ public class CatalogStoreTests
     }
 
     [Fact]
+    public async Task MergeGroupCatalogAsync_voegt_enkel_de_nog_onbekende_namen_toe_ongeacht_hoofdletters()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        var before = store.GroupCatalog.Count;
+
+        await store.MergeGroupCatalogAsync(["tafel", "Zetel"]); // "Tafel" bestaat al
+
+        Assert.Equal(before + 1, store.GroupCatalog.Count);
+        Assert.Contains("Zetel", store.GroupCatalog);
+    }
+
+    [Fact]
+    public async Task MergeBrandsAsync_voegt_een_nieuw_merk_toe_en_vult_een_bestaand_merk_aan_zonder_dubbels()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.MergeBrandsAsync(new Dictionary<string, List<string>>
+        {
+            ["Vitra"] = ["Eames chair"],
+            ["zeus"] = ["tavolo", "Nieuwe tafel"], // "Zeus"/"Tavolo" bestaan al (ongeacht hoofdletters)
+        });
+
+        Assert.Contains("Eames chair", store.BrandCatalog["Vitra"]);
+        Assert.Equal(["Tavolo", "Nieuwe tafel"], store.BrandCatalog["Zeus"]);
+    }
+
+    [Fact]
     public async Task EnsureLoadedAsync_laadt_maar_één_keer()
     {
         var js = new FakeLocalStorageJsRuntime();
