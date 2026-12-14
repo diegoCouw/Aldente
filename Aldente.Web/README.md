@@ -54,6 +54,11 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
 
 1. Project-skelet: lege, bouwbare Blazor WebAssembly-app (`dotnet new blazorwasm`), geverifieerd met `dotnet build` en
    `dotnet run` (homepage antwoordt 200 op `http://localhost:5280`). Nog geen eigen functionaliteit.
+2. **Opgeruimd naar een clean basis:** de template-demo's (Counter, Weather + voorbeelddata) en de zijbalk-navigatie
+   (`NavMenu`) zijn verwijderd; de layout toont enkel nog `@Body`. **Bootstrap** is volledig weggehaald (CSS/JS-bestanden en de
+   `<link>` in `index.html`) — net als de Angular-app werkt dit project met **eigen CSS**, geen UI-library. `app.css` bevat
+   nog enkel wat Blazor zelf nodig heeft (laad-/foutscherm, formuliervalidatie-klassen). De Home-pagina is een kale placeholder
+   ("Aldente - Offertes" / "In opbouw"). Build en `dotnet run` opnieuw geverifieerd na de opkuis.
 
 ## 5. Techniek
 
@@ -71,7 +76,7 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
 
 Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commit per commit**:
 
-1. ~~Project-skelet (leeg, bouwbaar)~~ — klaar.
+1. ~~Project-skelet (leeg, bouwbaar) + opkuis naar een clean basis (geen Bootstrap, geen demo-pagina's/navmenu)~~ — klaar.
 2. **Datamodel** in C#: `Quote`, `QuoteGroup`, `QuoteLine`, totaalberekening, offertenummer-generatie, `FormatPhone`,
    `FormatDimensions` — eventueel met unit tests (xUnit), iets wat in de Angular-versie nog ontbrak.
 3. **A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component.
