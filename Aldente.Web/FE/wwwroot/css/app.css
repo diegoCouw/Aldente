@@ -11,6 +11,11 @@ html, body {
     margin: 0;
 }
 
+/* De kalibratie-testpagina (afdrukinstellingen) is enkel zichtbaar als ze afgedrukt wordt. */
+.testpage {
+    display: none;
+}
+
 @media print {
     html, body {
         background: #fff;
@@ -19,6 +24,25 @@ html, body {
     * {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+    }
+
+    .toolbar, .form-pane {
+        display: none !important;
+    }
+
+    .preview-pane {
+        display: block !important;
+        overflow: visible;
+        padding: 0;
+    }
+
+    body.printing-test .toolbar,
+    body.printing-test .layout {
+        display: none !important;
+    }
+
+    body.printing-test .testpage {
+        display: block !important;
     }
 }
 

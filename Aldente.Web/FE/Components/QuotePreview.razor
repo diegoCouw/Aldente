@@ -3,9 +3,12 @@
    een onzichtbare meetcontainer (".measure") meet de echte hoogte van elk blok, en op basis daarvan worden de
    blokken verdeeld over zo veel bladen als nodig - groepen blijven zo veel mogelijk samen op één blad. *@
 @using System.Globalization
+@implements IDisposable
 @inject IJSRuntime JS
+@inject PrintSettingsStore SettingsStore
 
-<div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBack ? "" : "no-back")">
+<div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBack ? "" : "no-back")"
+     style="--body-top: @(SettingsStore.Current.Top)mm; --body-bottom: @(SettingsStore.Current.Bottom)mm; --body-side: @(SettingsStore.Current.Side)mm; --front-x: @(SettingsStore.Current.FrontX)mm; --front-y: @(SettingsStore.Current.FrontY)mm; --back-x: @(SettingsStore.Current.BackX)mm; --back-y: @(SettingsStore.Current.BackY)mm;">
 
     <div class="measure body" @ref="_measureRef" aria-hidden="true">
         @foreach (var b in _blocks)
@@ -320,6 +323,11 @@
 
     private static readonly CultureInfo NlBe = CultureInfo.GetCultureInfo("nl-BE");
 
+    protected override void OnInitialized()
+    {
+        SettingsStore.Changed += OnSettingsChanged;
+    }
+
     protected override void OnParametersSet()
     {
         _blocks = QuotePreviewPagination.BuildBlocks(Quote);
@@ -328,6 +336,15 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await Paginate();
+    }
+
+    /// De marges/kalibratie zijn gewijzigd (afdrukinstellingen): herpagineren, want het beschikbare tekstvlak
+    /// is mee veranderd.
+    private void OnSettingsChanged() => StateHasChanged();
+
+    public void Dispose()
+    {
+        SettingsStore.Changed -= OnSettingsChanged;
     }
 
     /// Meet de echte hoogte van elk blok (via JS-interop) en verdeelt ze over bladen met <see cref="QuotePreviewPagination.Paginate"/>.

@@ -1,0 +1,173 @@
+@* Dialoog met de afdrukinstellingen (marges + verschuiving) en de afdrukbare kalibratie-testpagina.
+   Overgezet uit App/src/app/print-settings/*. *@
+@inject IJSRuntime JS
+@inject PrintSettingsStore Store
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Afdrukinstellingen</h2>
+
+        <section>
+            <h3>
+                Tekstvlak op de pagina
+                <button type="button" class="link" @onclick="ResetMargins">Standaard</button>
+            </h3>
+            <p class="hint">
+                Waar de offertetekst staat. Zet het onder het logo en boven de voettekst van het voorgedrukte papier.
+                De paginering past zich meteen aan.
+            </p>
+            <div class="fields">
+                <label>Boven (mm) <input type="number" step="0.5" min="0" @bind="Store.Current.Top" @bind:event="oninput" @bind:after="Save" /></label>
+                <label>Onder (mm) <input type="number" step="0.5" min="0" @bind="Store.Current.Bottom" @bind:event="oninput" @bind:after="Save" /></label>
+                <label>Zijkanten (mm) <input type="number" step="0.5" min="0" @bind="Store.Current.Side" @bind:event="oninput" @bind:after="Save" /></label>
+            </div>
+        </section>
+
+        <section>
+            <h3>
+                Verschuiving bij het afdrukken
+                <button type="button" class="link" @onclick="ResetCalibration">Standaard</button>
+            </h3>
+            <p class="hint">
+                Corrigeert de afwijking van de printer. Positief = naar rechts (X) of naar onder (Y).
+                Voorzijde en achterzijde apart, want bij dubbelzijdig afdrukken wijkt de printer vaak anders af.
+            </p>
+            <div class="fields">
+                <label>Voorzijde X (mm) <input type="number" step="0.1" @bind="Store.Current.FrontX" @bind:event="oninput" @bind:after="Save" /></label>
+                <label>Voorzijde Y (mm) <input type="number" step="0.1" @bind="Store.Current.FrontY" @bind:event="oninput" @bind:after="Save" /></label>
+                <label>Achterzijde X (mm) <input type="number" step="0.1" @bind="Store.Current.BackX" @bind:event="oninput" @bind:after="Save" /></label>
+                <label>Achterzijde Y (mm) <input type="number" step="0.1" @bind="Store.Current.BackY" @bind:event="oninput" @bind:after="Save" /></label>
+            </div>
+        </section>
+
+        <section>
+            <h3>Testpagina</h3>
+            <p class="hint">
+                Druk de testpagina af op een voorgedrukt blad (schaal 100%, niet "aanpassen aan pagina"). Je ziet een raster van 10 mm,
+                kruisen op 10 mm van elke rand en het tekstvlak (stippellijn) met de verschuiving. Meet hoe ver de kruisen van de rand
+                staan en hoe het tekstvlak tegenover het logo en de voettekst ligt. Pas daarna de waarden hierboven aan.
+            </p>
+            <button type="button" @onclick="PrintTest">Testpagina afdrukken</button>
+        </section>
+
+        <div class="buttons">
+            <button type="button" @onclick="ResetAll">Alles terug naar standaard</button>
+            <button type="button" class="primary" @onclick="Close">Sluiten</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- Enkel zichtbaar bij het afdrukken van de testpagina (zie wwwroot/css/app.css) -->
+<section class="testpage" aria-hidden="true">
+    <div class="grid"></div>
+    @foreach (var x in Xs)
+    {
+        <span class="lbl lbl-x" style="left: @(x)mm">@x</span>
+    }
+    @foreach (var y in Ys)
+    {
+        <span class="lbl lbl-y" style="top: @(y)mm">@y</span>
+    }
+    <span class="cross" style="left: 10mm; top: 10mm"></span>
+    <span class="cross" style="left: 200mm; top: 10mm"></span>
+    <span class="cross" style="left: 10mm; top: 287mm"></span>
+    <span class="cross" style="left: 200mm; top: 287mm"></span>
+
+    <div class="region" style="top: @(Store.Current.Top)mm; bottom: @(Store.Current.Bottom)mm; left: @(Store.Current.Side)mm; right: @(Store.Current.Side)mm; transform: translate(@(Store.Current.FrontX)mm, @(Store.Current.FrontY)mm);">
+        <span>
+            Tekstvlak: boven @(Store.Current.Top) mm, onder @(Store.Current.Bottom) mm, zijkanten @(Store.Current.Side) mm
+            (verschuiving X @(Store.Current.FrontX) / Y @(Store.Current.FrontY) mm)
+        </span>
+    </div>
+
+    <div class="info">
+        Testpagina Aldente Offertes · raster 10 mm · kruisen op 10 mm van de rand · 210 x 297 mm
+    </div>
+</section>
+
+@code {
+    private static readonly int[] Xs = [20, 40, 60, 80, 100, 120, 140, 160, 180];
+    private static readonly int[] Ys = [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280];
+
+    private ElementReference _dialogRef;
+
+    public async Task OpenAsync()
+    {
+        await Store.EnsureLoadedAsync();
+        // Deze component heeft geen parameters vanuit QuoteEditor, dus wordt ze niet automatisch
+        // herrenderd zodra de instellingen (hierboven) asynchroon geladen zijn: zonder dit zou de
+        // dialoog bij de eerste keer openen na een herladen van de pagina nog de standaardwaarden tonen.
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task PrintTest()
+    {
+        await Close();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.printTestPage");
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer af te drukken.
+        }
+    }
+
+    private Task Save() => Store.SaveAsync();
+
+    private async Task ResetMargins()
+    {
+        if (await Confirm("deze instellingen"))
+        {
+            await Store.ResetMarginsAsync();
+        }
+    }
+
+    private async Task ResetCalibration()
+    {
+        if (await Confirm("deze instellingen"))
+        {
+            await Store.ResetCalibrationAsync();
+        }
+    }
+
+    private async Task ResetAll()
+    {
+        if (await Confirm("alle afdrukinstellingen"))
+        {
+            await Store.ResetAllAsync();
+        }
+    }
+
+    private async Task<bool> Confirm(string what)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", $"Ben je zeker dat je {what} wilt terugzetten naar de standaardwaarden?");
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+}

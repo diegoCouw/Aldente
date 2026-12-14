@@ -1,0 +1,91 @@
+using System.Text.Json;
+using Aldente.Web.Models;
+using Microsoft.JSInterop;
+
+namespace Aldente.Web.Services;
+
+/// Bewaart de afdrukinstellingen (marges + kalibratie) in de browseropslag. Enkel lokaal per toestel,
+/// zoals het concept van de offerte zelf (zie QuoteEditor): geen sync tussen toestellen.
+public sealed class PrintSettingsStore
+{
+    private const string Key = "aldente.print";
+    private readonly IJSRuntime _js;
+    private bool _loaded;
+
+    public PrintSettingsStore(IJSRuntime js)
+    {
+        _js = js;
+    }
+
+    public PrintSettingsData Current { get; private set; } = new();
+
+    /// Na elke bewaarde wijziging, zodat bv. de offerteweergave opnieuw kan pagineren.
+    public event Action? Changed;
+
+    public async Task EnsureLoadedAsync()
+    {
+        if (_loaded)
+        {
+            return;
+        }
+
+        _loaded = true;
+
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                var data = JsonSerializer.Deserialize<PrintSettingsData>(json);
+                if (data is not null)
+                {
+                    Current = data;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+            // Opslag niet beschikbaar, of verouderde/corrupte data erin: bij de standaardwaarden blijven.
+        }
+    }
+
+    /// Aanroepen na elke wijziging aan <see cref="Current"/>: bewaart en verwittigt abonnees.
+    public async Task SaveAsync()
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(Current);
+            await _js.InvokeVoidAsync("localStorage.setItem", Key, json);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te bewaren.
+        }
+
+        Changed?.Invoke();
+    }
+
+    public Task ResetMarginsAsync()
+    {
+        var defaults = new PrintSettingsData();
+        Current.Top = defaults.Top;
+        Current.Bottom = defaults.Bottom;
+        Current.Side = defaults.Side;
+        return SaveAsync();
+    }
+
+    public Task ResetCalibrationAsync()
+    {
+        Current.FrontX = 0;
+        Current.FrontY = 0;
+        Current.BackX = 0;
+        Current.BackY = 0;
+        return SaveAsync();
+    }
+
+    public Task ResetAllAsync()
+    {
+        Current = new PrintSettingsData();
+        return SaveAsync();
+    }
+}

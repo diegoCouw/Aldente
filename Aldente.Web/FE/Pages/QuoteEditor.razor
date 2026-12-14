@@ -2,8 +2,32 @@
 @using System.Globalization
 @using System.Text.Json
 @inject IJSRuntime JS
+@inject PrintSettingsStore SettingsStore
 
 <PageTitle>Aldente - Offertes</PageTitle>
+
+<header class="toolbar">
+    <strong class="brand">Aldente Offertes</strong>
+
+    <label class="mode">
+        Afdrukken op
+        <select @bind="_mode" @bind:event="oninput">
+            <option value="@PrintMode.Blank">Blanco papier (met logo, voettekst, voorwaarden)</option>
+            <option value="@PrintMode.Preprinted">Voorgedrukt papier (enkel offertetekst)</option>
+        </select>
+    </label>
+
+    <label class="back-toggle" title="Voorwaarden op de achterzijde tonen en afdrukken">
+        <input type="checkbox" @bind="_showBack" @bind:event="oninput" />
+        Achterzijde (voorwaarden)
+    </label>
+
+    <button type="button" title="Marges en verschuiving voor het afdrukken" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
+
+    <button type="button" class="print" @onclick="PrintQuote">Afdrukken</button>
+</header>
+
+<PrintSettingsDialog @ref="_printSettingsDialog" />
 
 <div class="layout">
     <div class="form-pane">
@@ -153,7 +177,7 @@
     </div>
 
     <div class="preview-pane">
-        <QuotePreview Quote="_quote" />
+        <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack" />
     </div>
 </div>
 
@@ -164,6 +188,9 @@
 
     private Quote _quote = QuoteFactory.EmptyQuote();
     private readonly HashSet<QuoteGroup> _collapsed = new();
+    private PrintMode _mode = PrintMode.Blank;
+    private bool _showBack = true;
+    private PrintSettingsDialog? _printSettingsDialog;
 
     protected override async Task OnInitializedAsync()
     {
@@ -171,6 +198,16 @@
         if (draft is not null)
         {
             _quote = draft;
+        }
+
+        await SettingsStore.EnsureLoadedAsync();
+    }
+
+    private async Task OpenPrintSettings()
+    {
+        if (_printSettingsDialog is not null)
+        {
+            await _printSettingsDialog.OpenAsync();
         }
     }
 
@@ -205,6 +242,18 @@
         catch (JSDisconnectedException)
         {
             // Pagina is ondertussen weg (navigatie weg van de component): niets meer te bewaren.
+        }
+    }
+
+    private async Task PrintQuote()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("printInterop.printWithTitle", _quote.Number);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te doen.
         }
     }
 

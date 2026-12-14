@@ -1,5 +1,48 @@
-/* Overgezet uit App/src/app/quote-form/quote-form.scss en de form-pane-regel uit App/src/app/app.scss.
-   Paginering van de live-voorbeeldzijde komt in een volgende stap. */
+/* Overgezet uit App/src/app/quote-form/quote-form.scss, App/src/app/app.scss (form-pane, toolbar) en
+   App/src/styles.scss (afdrukregels voor .toolbar/.form-pane, zie ook wwwroot/css/app.css voor de
+   regels die over componenten heen gelden, zoals de testpagina). */
+
+.toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 8px 16px;
+    background: #1a1a1a;
+    color: #fff;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14px;
+}
+
+.toolbar select, .toolbar button {
+    font: inherit;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid #555;
+    background: #2b2b2b;
+    color: #fff;
+    cursor: pointer;
+}
+
+.toolbar .mode, .toolbar .back-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar .back-toggle {
+    cursor: pointer;
+}
+
+.toolbar .print {
+    margin-left: auto;
+    background: #fff;
+    color: #1a1a1a;
+    font-weight: 600;
+}
 
 .layout {
     display: flex;

@@ -130,6 +130,39 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    `QuotePreviewPaginationTests.cs`: kop/regels/totalen-volgorde, alles op één blad, groep die in zijn geheel
    verhuist, groep die zelf langer is dan een blad, totalen op een eigen blad, aparte groepen blijven aparte
    eenheden) — in totaal 23 tests, `dotnet test` is groen.
+9. **Afdrukken** (`FE/Pages/QuoteEditor.razor`, `FE/Components/PrintSettingsDialog.razor`): een vaste werkbalk
+   bovenaan met de afdrukmodus (blanco papier / voorgedrukt papier — stuurt de `preprinted`-klasse op de
+   A4-weergave, zoals voorheen), een achterzijde-checkbox (toont/verbergt de voorwaarden, ook bij het afdrukken),
+   een knop "Afdrukinstellingen" en de afdrukknop zelf (`wwwroot/js/printInterop.js`: zet tijdelijk de
+   documenttitel op het offertenummer vóór `window.print()`, zodat "Opslaan als PDF" een bruikbare bestandsnaam
+   voorstelt; zet de titel nadien terug via het `afterprint`-event).
+   **Afdrukinstellingen** (overgezet uit `App/src/app/services/print-settings.ts` en `App/src/app/print-settings/*`):
+   een dialoog (`<dialog>` via JS-interop `showModal()`/`close()`, `wwwroot/js/dialogInterop.js`) met de marges van
+   het tekstvlak (boven/onder/zijkanten) en de kalibratie bij het afdrukken (verschuiving X/Y, apart voor voor- en
+   achterzijde, want de printer wijkt bij dubbelzijdig afdrukken vaak anders af), elk met een eigen "Standaard"-
+   reset (bevestiging via `confirm()`), plus een afdrukbare **testpagina** (raster van 10 mm, kruisen op 10 mm van
+   elke rand, een stippellijn-kader dat het tekstvlak + de verschuiving toont) om de instellingen op te meten tegen
+   een echt afgedrukt voorgedrukt blad. De instellingen zelf staan in `FE/Models/PrintSettingsData.cs` en worden
+   bewaard in `localStorage` (sleutel `aldente.print`) via `FE/Services/PrintSettingsStore.cs` — zelfde
+   lokaal-per-toestel-opzet als de concept-opslag (punt 8), met een `Changed`-event zodat de A4-weergave
+   (`QuotePreview`) automatisch herpagineert als de marges wijzigen (het beschikbare tekstvlak verandert mee).
+   De CSS-variabelen (`--body-top/bottom/side`, `--front-x/y`, `--back-x/y`) die het tekstvlak en de
+   afdrukverschuiving sturen, komen nu dus écht uit deze instellingen (als inline `style` op `.preview`) in plaats
+   van de vaste fallbackwaarden in `QuotePreview.razor.css`.
+   Getest via headless Edge (CDP): modus-wissel en achterzijde-checkbox passen de A4-weergave meteen aan, de
+   afdrukknop roept `printInterop.printWithTitle` zonder fouten aan, de testpagina toont het juiste raster/kruisen/
+   labels en sluit eerst de dialoog voor ze afdrukt. Daarbij een echte bug gevonden en opgelost:
+   - `PrintSettingsDialog` krijgt **geen parameters** van `QuoteEditor` (`<PrintSettingsDialog @ref="..." />`), dus
+     herrendert Blazor die component **niet automatisch** wanneer de instellingen pas na haar eerste render
+     asynchroon ingeladen zijn (bv. bij het heropenen van de pagina met al bewaarde, niet-standaard instellingen):
+     de dialoog bleef dan de standaardwaarden tonen, ook al klopten de werkelijk gebruikte waarden (in de
+     A4-weergave) wel. Opgelost door in `OpenAsync()` expliciet `StateHasChanged()` aan te roepen na het laden,
+     zodat de dialoog bij elke keer openen gegarandeerd de actuele, bewaarde instellingen toont.
+   `PrintSettingsStore` heeft 8 nieuwe unit tests (`PrintSettingsStoreTests.cs`, met een neppe `IJSRuntime` i.p.v.
+   een echte browser-opslag): laden zonder opgeslagen data, bewaren + laden in een nieuwe store-instantie (simuleert
+   een paginaherlading), corrupte data valt terug op de standaardwaarden, laadt maar één keer, de drie reset-
+   varianten raken enkel hun eigen velden, en `Changed` wordt effectief opgeroepen na het bewaren — in totaal
+   **31 tests**, `dotnet test` is groen.
 
 ## 5. Techniek
 
@@ -158,9 +191,10 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 3. ~~**A4-weergave**: sjabloon + offerte + voorwaarden (logo, voettekst, twee kolommen) als Blazor-component~~ — klaar.
 4. ~~**Formulier + live voorbeeld**: klant, groepen/regels via `@bind`~~ — klaar. ~~Automatisch pagineren~~ — klaar.
    ~~Concept bewaren (browser-opslag via JS-interop naar localStorage)~~ — klaar. Stap 4 is hiermee volledig afgerond.
-5. **Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina.
+5. ~~**Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina~~ — klaar.
 6. **PDF-export**: keuze van PDF-library (zie §2), download.
-7. **Mailen**: `navigator.share` via JS-interop waar beschikbaar, anders `mailto:` + download.
+7. ~~**Mailen**~~ — op vraag van Diego **geschrapt**: de app mailt niet meer vanuit zichzelf (de klant mailt de
+   PDF/afdruk zelf na het downloaden/afdrukken, buiten de app om).
 8. **Controle vóór verzenden**, **lijstbeheer** (groepen/merken/meubels), **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).
 9. **PWA**: manifest, service worker, installeerbaar.
 10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
