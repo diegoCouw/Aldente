@@ -26,7 +26,7 @@ html, body {
         print-color-adjust: exact;
     }
 
-    .toolbar, .form-pane {
+    .toolbar, .form-pane, .export-stage {
         display: none !important;
     }
 
@@ -43,6 +43,20 @@ html, body {
 
     body.printing-test .testpage {
         display: block !important;
+    }
+
+    /* PDF-export: toont enkel de verborgen, altijd-volledige weergave (export-stage), ongeacht de gekozen
+       afdrukmodus/achterzijde-optie in de werkbalk. */
+    body.exporting-pdf .toolbar,
+    body.exporting-pdf .layout {
+        display: none !important;
+    }
+
+    body.exporting-pdf .export-stage {
+        display: block !important;
+        position: static !important;
+        left: auto !important;
+        width: auto !important;
     }
 }
 

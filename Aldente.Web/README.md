@@ -39,10 +39,9 @@ tot deze versie dezelfde functies heeft.
   - `Aldente.Web.Tests/` — unit tests (xUnit), met een projectverwijzing naar `FE/`.
 - **PWA:** nog niet ingeschakeld bij het scaffolden (bewust, om de eerste commit minimaal te houden); dit wordt een latere, eigen stap
   (mirror van App/README.md §6.4) via de `--pwa`-optie van de Blazor-template.
-- **PDF-generatie:** nog niet gekozen. Opties om af te wegen wanneer we bij die stap komen: een echte .NET PDF-library met
-  selecteerbare tekst (bv. PdfSharp/MigraDoc — volledig gratis/MIT, of QuestPDF — gratis tot een omzetdrempel, nadien betalend:
-  moet expliciet afgetoetst worden) in plaats van de huidige html2canvas-afbeeldingenaanpak. Dit kan meteen een bestaand open punt
-  oplossen (App/README.md §6: "PDF met selecteerbare tekst").
+- **PDF-generatie:** **geen aparte PDF-library** (zie §4 punt 10) — de browser's eigen "Opslaan als PDF" (`window.print()`)
+  wordt hergebruikt op een verborgen, altijd-volledige weergave. Geeft een PDF met selecteerbare tekst (beter dan de
+  huidige Angular-aanpak met html2canvas, een bestaand open punt uit App/README.md §6) zonder enige licentie-afweging.
 - **Packages:** enkel gratis/open source, zoals in de Angular-app. Bij .NET-libraries met een omzetdrempel (zoals QuestPDF) dit
   vooraf expliciet melden en laten bevestigen.
 - Nog **geen release** (RELEASES.md) voor deze herschrijving: dat komt pas wanneer de Blazor-app functioneel gelijk is aan (of de
@@ -163,6 +162,23 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    een paginaherlading), corrupte data valt terug op de standaardwaarden, laadt maar één keer, de drie reset-
    varianten raken enkel hun eigen velden, en `Changed` wordt effectief opgeroepen na het bewaren — in totaal
    **31 tests**, `dotnet test` is groen.
+10. **PDF-export** (`FE/Pages/QuoteEditor.razor`): **geen aparte PDF-library** gekozen (zie de afweging in §2) —
+    in plaats daarvan hergebruikt de "PDF"-knop de browser's eigen "Opslaan als PDF" (`window.print()`, via
+    `printInterop.printExport` in `wwwroot/js/printInterop.js`), wat een PDF met **selecteerbare tekst** geeft
+    zonder enige licentie-afweging. De PDF is altijd **volledig** (blanco papier + achterzijde), ongeacht de
+    gekozen afdrukmodus/achterzijde-optie in de werkbalk: daarvoor staat een verborgen, altijd-op-die-manier-
+    gerenderde tweede `<QuotePreview Mode="PrintMode.Blank" ShowBack="true" />` ("export-stage", buiten beeld
+    via CSS i.p.v. `display:none`, want ze moet net als de echte weergave kunnen pagineren) permanent naast de
+    zichtbare weergave. Bij het klikken op "PDF" zet een klasse op `<body>` (`exporting-pdf`) via de globale
+    afdrukregels (`wwwroot/css/app.css`) enkel die verborgen weergave zichtbaar tijdens het afdrukken (werkbalk,
+    formulier en de normale voorbeeldweergave worden dan verborgen) — hetzelfde patroon als de kalibratie-
+    testpagina (`printing-test`) en het gewoon afdrukken (zonder klasse: enkel de zichtbare voorbeeldweergave).
+    Getest via headless Edge: met de werkbalk op "voorgedrukt papier" + achterzijde uit toont de zichtbare
+    weergave dat correct, terwijl de verborgen export-stage altijd blanco + achterzijde blijft tonen; de drie
+    afdrukscenario's (gewoon afdrukken, testpagina, PDF-export) tonen elk exact het juiste onderdeel en niets
+    anders (gecontroleerd met `@media print` geëmuleerd en de effectieve weergave, niet enkel de CSS-waarde
+    `display`, want een niet-weergegeven ouder (`.layout { display: none }`) maakt een kind ook onzichtbaar
+    ondanks een eigen `display: block` op dat kind).
 
 ## 5. Techniek
 
@@ -192,7 +208,7 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 4. ~~**Formulier + live voorbeeld**: klant, groepen/regels via `@bind`~~ — klaar. ~~Automatisch pagineren~~ — klaar.
    ~~Concept bewaren (browser-opslag via JS-interop naar localStorage)~~ — klaar. Stap 4 is hiermee volledig afgerond.
 5. ~~**Afdrukken**: afdrukmodi (blanco/voorgedrukt), achterzijde-checkbox, afdrukinstellingen + testpagina~~ — klaar.
-6. **PDF-export**: keuze van PDF-library (zie §2), download.
+6. ~~**PDF-export**: hergebruik van de browser's "Opslaan als PDF" op een verborgen, altijd-volledige weergave~~ — klaar.
 7. ~~**Mailen**~~ — op vraag van Diego **geschrapt**: de app mailt niet meer vanuit zichzelf (de klant mailt de
    PDF/afdruk zelf na het downloaden/afdrukken, buiten de app om).
 8. **Controle vóór verzenden**, **lijstbeheer** (groepen/merken/meubels), **Mijn offertes** (opslaan/terugvinden/dupliceren/back-up).

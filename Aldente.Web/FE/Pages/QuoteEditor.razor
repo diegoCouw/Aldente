@@ -24,10 +24,18 @@
 
     <button type="button" title="Marges en verschuiving voor het afdrukken" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
 
+    <button type="button" title="Offerte als PDF opslaan (volledig, ongeacht de afdrukopties hierboven)" @onclick="ExportPdf">PDF</button>
+
     <button type="button" class="print" @onclick="PrintQuote">Afdrukken</button>
 </header>
 
 <PrintSettingsDialog @ref="_printSettingsDialog" />
+
+@* Verborgen, volledige weergave (blanco papier + achterzijde) voor de PDF-export: de PDF is altijd volledig,
+   ongeacht de gekozen afdrukmodus/achterzijde-optie hierboven (zie README §4 "Afdrukken"). *@
+<div class="export-stage" aria-hidden="true">
+    <QuotePreview Quote="_quote" Mode="PrintMode.Blank" ShowBack="true" />
+</div>
 
 <div class="layout">
     <div class="form-pane">
@@ -250,6 +258,20 @@
         try
         {
             await JS.InvokeVoidAsync("printInterop.printWithTitle", _quote.Number);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te doen.
+        }
+    }
+
+    /// Drukt de verborgen, altijd-volledige weergave af ("export-stage" hierboven) via de browser's eigen
+    /// "Opslaan als PDF"; zo blijft de tekst selecteerbaar, zonder een aparte PDF-library nodig te hebben.
+    private async Task ExportPdf()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("printInterop.printExport", _quote.Number);
         }
         catch (JSDisconnectedException)
         {

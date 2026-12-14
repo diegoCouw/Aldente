@@ -44,6 +44,16 @@
     font-weight: 600;
 }
 
+/* Verborgen, altijd-volledige weergave voor de PDF-export (zie wwwroot/css/app.css voor de afdrukregels die
+   ze zichtbaar maken). Buiten beeld i.p.v. display:none, want de A4-weergave moet gewoon kunnen pagineren. */
+.export-stage {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    width: 900px;
+    pointer-events: none;
+}
+
 .layout {
     display: flex;
     align-items: flex-start;
