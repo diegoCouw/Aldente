@@ -5,42 +5,76 @@
 @using System.Globalization
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <h2>Diensten</h2>
-        <p class="hint">Los van de meubel-groepen; telt wel mee in het totaal.</p>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="list" /></span>
+            <div>
+                <h2>Diensten</h2>
+                <p class="d-sub">Los van de meubel-groepen; telt wel mee in het totaal.</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
 
+    <div class="d-body">
         @for (var si = 0; si < _services.Count; si++)
         {
             var s = _services[si];
             var serviceIndex = si;
-            <div class="line">
-                <div class="line-main">
-                    <input class="grow" @bind="s.Description" @bind:event="oninput" placeholder="Omschrijving dienst" aria-label="Omschrijving dienst" />
-                    <select class="unit" @bind="s.PriceKind" @bind:event="oninput" aria-label="Soort prijs">
-                        <option value="@ServicePriceKind.Flat">Vast bedrag</option>
-                        <option value="@ServicePriceKind.Hourly">Per uur</option>
-                    </select>
+            <section class="d-section">
+                <div class="d-stitle">
+                    <span class="d-ico"><Icon Name="list" /></span>
+                    <div class="d-line-head" style="flex:1">
+                        <span class="d-line-title">Dienst @(serviceIndex + 1)</span>
+                        <div class="d-line-actions">
+                            <button type="button" class="d-ghost-btn danger" title="Verwijderen" @onclick="() => RemoveService(serviceIndex)"><Icon Name="trash" /></button>
+                        </div>
+                    </div>
                 </div>
-                <div class="line-main">
-                    <input class="price" type="number" step="0.01" @bind="s.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="@(s.PriceKind == ServicePriceKind.Hourly ? "Prijs/uur" : "Prijs")" aria-label="Prijs" />
-                    @if (s.PriceKind == ServicePriceKind.Hourly)
-                    {
-                        <span class="x">x</span>
-                        <input class="dim" type="number" min="0" step="any" @bind="s.Hours" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Uren" aria-label="Aantal uur" />
-                    }
-                    <span class="line-total">@(s.Price is null ? "" : Money(QuoteCalculations.ServiceLineTotal(s)))</span>
-                    <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveService(serviceIndex)">✕</button>
+                <div class="d-content">
+                    <div class="d-grid">
+                        <div class="d-field s8">
+                            <label>Omschrijving
+                                <input @bind="s.Description" @bind:event="oninput" placeholder="Omschrijving dienst" />
+                            </label>
+                        </div>
+                        <div class="d-field s4">
+                            <label>Soort prijs
+                                <select @bind="s.PriceKind" @bind:event="oninput">
+                                    <option value="@ServicePriceKind.Flat">Vast bedrag</option>
+                                    <option value="@ServicePriceKind.Hourly">Per uur</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="d-field s4">
+                            <label>@(s.PriceKind == ServicePriceKind.Hourly ? "Prijs per uur" : "Prijs")
+                                <input type="number" step="0.01" @bind="s.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" />
+                            </label>
+                        </div>
+                        @if (s.PriceKind == ServicePriceKind.Hourly)
+                        {
+                            <div class="d-field s4">
+                                <label>Aantal uur
+                                    <input type="number" min="0" step="any" @bind="s.Hours" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" />
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <p class="d-hint">@(s.Price is null ? "Nog geen prijs ingevuld." : $"Totaal: {Money(QuoteCalculations.ServiceLineTotal(s))}")</p>
                 </div>
-            </div>
+            </section>
         }
-        <button type="button" class="add" @onclick="AddService">+ Dienst toevoegen</button>
-
-        <div class="buttons">
-            <button type="button" @onclick="Close">Annuleren</button>
-            <button type="button" class="primary" @onclick="Save">Opslaan</button>
-        </div>
+        <button type="button" class="d-add" @onclick="AddService">+ Dienst toevoegen</button>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

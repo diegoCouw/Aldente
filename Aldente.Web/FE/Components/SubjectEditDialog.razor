@@ -2,16 +2,36 @@
    (roadmap-stap 16, tweede onderdeel). Zelfde opzet als CustomerEditDialog. *@
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <h2>Betreft</h2>
-        <label>Betreft <input @bind="_subject" @bind:event="oninput" @onkeydown="OnKeyDown" /></label>
-
-        <div class="buttons">
-            <button type="button" @onclick="Close">Annuleren</button>
-            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="text" /></span>
+            <div>
+                <h2>Betreft</h2>
+                <p class="d-sub">Waarover deze offerte gaat.</p>
+            </div>
         </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="text" /></span>Betreft</div>
+            <div class="d-content">
+                <label>Betreft
+                    <input @bind="_subject" @bind:event="oninput" @onkeydown="OnKeyDown" />
+                </label>
+            </div>
+        </section>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

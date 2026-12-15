@@ -2,20 +2,48 @@
    blok op de A4-weergave te klikken (roadmap-stap 16, onderdeel "Voorwaarden"). *@
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <h2>Voorwaarden</h2>
-        <label>Betalingsvoorwaarden (één per regel)
-            <textarea rows="3" @bind="_paymentTerms" @bind:event="oninput"></textarea>
-        </label>
-        <label>Geldigheid <input @bind="_validity" @bind:event="oninput" /></label>
-        <label>Leveringstermijn <input @bind="_deliveryTerm" @bind:event="oninput" placeholder="bv. 12 werkweken" /></label>
-
-        <div class="buttons">
-            <button type="button" @onclick="Close">Annuleren</button>
-            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="note" /></span>
+            <div>
+                <h2>Voorwaarden</h2>
+                <p class="d-sub">Betaling, geldigheid en leveringstermijn op de slotpagina.</p>
+            </div>
         </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="note" /></span>Voorwaarden</div>
+            <div class="d-content">
+                <label>Betalingsvoorwaarden <span class="optional">(één per regel)</span>
+                    <textarea rows="3" @bind="_paymentTerms" @bind:event="oninput"></textarea>
+                </label>
+                <div class="d-grid">
+                    <div class="d-field s6">
+                        <label>Geldigheid
+                            <input @bind="_validity" @bind:event="oninput" />
+                        </label>
+                    </div>
+                    <div class="d-field s6">
+                        <label>Leveringstermijn
+                            <input @bind="_deliveryTerm" @bind:event="oninput" placeholder="bv. 12 werkweken" />
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

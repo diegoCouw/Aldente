@@ -7,57 +7,105 @@
 @inject IJSRuntime JS
 @inject ClientStore Clients
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <h2>Klant</h2>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="user" /></span>
+            <div>
+                <h2>Klant</h2>
+                <p class="d-sub">Vul de gegevens van de klant in.</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
 
+    <div class="d-body">
         @if (Clients.Clients.Count > 0)
         {
-            <label>
-                Bestaande klant
-                <select @bind="_selectedClientId" @bind:event="onchange" @bind:after="ApplySelectedClient">
-                    <option value="">Kies een klant…</option>
-                    @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                    {
-                        <option value="@c.Id">@c.Name</option>
-                    }
-                </select>
-            </label>
+            <section class="d-section">
+                <div class="d-stitle"><span class="d-ico"><Icon Name="list" /></span>Bestaande klant</div>
+                <div class="d-content">
+                    <label>Kies een klant uit het klantenbestand
+                        <select @bind="_selectedClientId" @bind:event="onchange" @bind:after="ApplySelectedClient">
+                            <option value="">Kies een klant…</option>
+                            @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+            </section>
         }
 
-        <div class="row-head">
-            <label class="grow">Naam <input @bind="_name" @bind:event="oninput" /></label>
-            <button type="button" title="Klantgegevens bewaren/bijwerken in het klantenbestand" @onclick="SaveAsClient">★</button>
-        </div>
-        <label>Straat en nummer <input @bind="_street" @bind:event="oninput" /></label>
-        <div class="row">
-            <label class="narrow">Postcode <input @bind="_postalCode" @bind:event="oninput" inputmode="numeric" /></label>
-            <label>Gemeente <input @bind="_city" @bind:event="oninput" /></label>
-        </div>
-        <label>Telefoon <input @bind="_phone" @bind:event="oninput" inputmode="tel" /></label>
-        <label>E-mail (om de offerte te mailen) <input type="email" @bind="_email" @bind:event="oninput" inputmode="email" /></label>
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="user" /></span>Gegevens</div>
+            <div class="d-content">
+                <div class="d-grid">
+                    <div class="d-field s12" style="flex-direction:row; align-items:flex-end; gap:8px">
+                        <label style="flex:1">Naam
+                            <input @bind="_name" @bind:event="oninput" />
+                        </label>
+                        <button type="button" class="d-ghost-btn" style="margin-bottom:0" title="Klantgegevens bewaren/bijwerken in het klantenbestand" @onclick="SaveAsClient"><Icon Name="star" /></button>
+                    </div>
+                    <div class="d-field s12">
+                        <label>Straat en nummer
+                            <input @bind="_street" @bind:event="oninput" />
+                        </label>
+                    </div>
+                    <div class="d-field s4">
+                        <label>Postcode
+                            <input @bind="_postalCode" @bind:event="oninput" inputmode="numeric" />
+                        </label>
+                    </div>
+                    <div class="d-field s6">
+                        <label>Gemeente
+                            <input @bind="_city" @bind:event="oninput" />
+                        </label>
+                    </div>
+                    <div class="d-field s6">
+                        <label>Telefoon
+                            <input @bind="_phone" @bind:event="oninput" inputmode="tel" />
+                        </label>
+                    </div>
+                    <div class="d-field s6">
+                        <label>E-mail <span class="optional">(om de offerte te mailen)</span>
+                            <input type="email" @bind="_email" @bind:event="oninput" inputmode="email" />
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         @if (Clients.Clients.Count > 0)
         {
             <details>
-                <summary>Klantenbestand beheren (@Clients.Clients.Count)</summary>
-                <ul class="catalog">
-                    @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                    {
-                        <li>
-                            <span>@c.Name</span>
-                            <button type="button" class="danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)">✕</button>
-                        </li>
-                    }
-                </ul>
+                <summary>
+                    <span>Klantenbestand beheren<span class="d-minor">@Clients.Clients.Count klant(en)</span></span>
+                    <Icon Name="chevron-down" />
+                </summary>
+                <div class="d-content">
+                    <ul class="catalog">
+                        @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                        {
+                            <li>
+                                <span>@c.Name</span>
+                                <button type="button" class="d-ghost-btn danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)"><Icon Name="x" /></button>
+                            </li>
+                        }
+                    </ul>
+                </div>
             </details>
         }
-
-        <div class="buttons">
-            <button type="button" @onclick="Close">Annuleren</button>
-            <button type="button" class="primary" @onclick="Save">Opslaan</button>
-        </div>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

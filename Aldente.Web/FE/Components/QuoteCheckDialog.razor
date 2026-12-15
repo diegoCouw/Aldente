@@ -2,20 +2,37 @@
    Overgezet uit App/src/app/app.html (de "check"-dialoog). *@
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="check">
-    <div class="check-body">
-        <h2>Nog niet alles is ingevuld</h2>
-        <p>Vul de volgende punten aan voor je @_action:</p>
-        <ul>
-            @foreach (var issue in _issues)
-            {
-                <li><strong>@issue.Where:</strong> @issue.Message</li>
-            }
-        </ul>
-        <div class="check-buttons">
-            <button type="button" @onclick="Close">Terug naar de offerte</button>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="info" /></span>
+            <div>
+                <h2>Nog niet alles is ingevuld</h2>
+                <p class="d-sub">Vul de volgende punten aan voor je @_action.</p>
+            </div>
         </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <section class="d-section">
+            <div class="d-content">
+                <ul class="issues">
+                    @foreach (var issue in _issues)
+                    {
+                        <li><strong>@issue.Where:</strong> @issue.Message</li>
+                    }
+                </ul>
+            </div>
+        </section>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn primary" @onclick="Close">Terug naar de offerte</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

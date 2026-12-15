@@ -3,27 +3,59 @@
 @using System.Globalization
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <h2>Extra regels</h2>
-        <p class="hint">Een negatief bedrag is een korting.</p>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="tag" /></span>
+            <div>
+                <h2>Extra regels</h2>
+                <p class="d-sub">Een negatief bedrag is een korting.</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
         @for (var ei = 0; ei < _lines.Count; ei++)
         {
             var e = _lines[ei];
             var extraIndex = ei;
-            <div class="line">
-                <input class="grow" @bind="e.Label" @bind:event="oninput" placeholder="Omschrijving" />
-                <input class="price" type="number" step="0.01" @bind="e.Amount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Bedrag" />
-                <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveLine(extraIndex)">✕</button>
-            </div>
+            <section class="d-section">
+                <div class="d-stitle">
+                    <span class="d-ico"><Icon Name="tag" /></span>
+                    <div class="d-line-head" style="flex:1">
+                        <span class="d-line-title">Regel @(extraIndex + 1)</span>
+                        <div class="d-line-actions">
+                            <button type="button" class="d-ghost-btn danger" title="Verwijderen" @onclick="() => RemoveLine(extraIndex)"><Icon Name="trash" /></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-content">
+                    <div class="d-grid">
+                        <div class="d-field s8">
+                            <label>Omschrijving
+                                <input @bind="e.Label" @bind:event="oninput" placeholder="Omschrijving" />
+                            </label>
+                        </div>
+                        <div class="d-field s4">
+                            <label>Bedrag (€)
+                                <input type="number" step="0.01" @bind="e.Amount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" />
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
         }
-        <button type="button" class="add" @onclick="AddLine">+ Extra regel</button>
-
-        <div class="buttons">
-            <button type="button" @onclick="Close">Annuleren</button>
-            <button type="button" class="primary" @onclick="Save">Opslaan</button>
-        </div>
+        <button type="button" class="d-add" @onclick="AddLine">+ Extra regel</button>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

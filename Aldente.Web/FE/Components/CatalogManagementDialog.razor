@@ -6,91 +6,122 @@
 @inject CatalogStore Catalog
 @inject ClientStore Clients
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <h2>Lijsten beheren</h2>
-
-        <details open>
-            <summary>Groepen (@Catalog.GroupCatalog.Count)</summary>
-            <ul class="catalog">
-                @foreach (var name in Catalog.GroupCatalog)
-                {
-                    <li>
-                        <span>@name</span>
-                        <button type="button" class="danger" title="Uit de lijst verwijderen" @onclick="() => RemoveGroup(name)">✕</button>
-                    </li>
-                }
-            </ul>
-            <div class="group-head">
-                <input class="grow" @bind="_newGroupName" @bind:event="oninput" placeholder="Nieuwe groep, bv. Zetel" @onkeydown="OnGroupNameKeyDown" />
-                <button type="button" @onclick="AddGroup">Toevoegen</button>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="list" /></span>
+            <div>
+                <h2>Lijsten beheren</h2>
+                <p class="d-sub">Groepen, merken/meubels en het klantenbestand.</p>
             </div>
-            <details class="advanced">
-                <summary>Geavanceerd</summary>
-                <button type="button" class="reset" @onclick="ResetGroupCatalog">Standaardlijst herstellen…</button>
-            </details>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <details open>
+            <summary>
+                <span>Groepen<span class="d-minor">@Catalog.GroupCatalog.Count in de lijst</span></span>
+                <Icon Name="chevron-down" />
+            </summary>
+            <div class="d-content">
+                <ul class="catalog">
+                    @foreach (var name in Catalog.GroupCatalog)
+                    {
+                        <li>
+                            <span>@name</span>
+                            <button type="button" class="d-ghost-btn danger" title="Uit de lijst verwijderen" @onclick="() => RemoveGroup(name)"><Icon Name="x" /></button>
+                        </li>
+                    }
+                </ul>
+                <div class="group-head">
+                    <input class="grow" @bind="_newGroupName" @bind:event="oninput" placeholder="Nieuwe groep, bv. Zetel" @onkeydown="OnGroupNameKeyDown" />
+                    <button type="button" class="d-btn" @onclick="AddGroup">Toevoegen</button>
+                </div>
+                <details class="advanced">
+                    <summary><span>Geavanceerd</span><Icon Name="chevron-down" /></summary>
+                    <div class="d-content">
+                        <button type="button" class="d-danger-action" @onclick="ResetGroupCatalog"><Icon Name="trash" /> Standaardlijst herstellen…</button>
+                    </div>
+                </details>
+            </div>
         </details>
 
         <details>
-            <summary>Merken en meubels (@Catalog.BrandCatalog.Count)</summary>
-            <p class="hint">
-                Voeg merken en meubels toe of verwijder ze. Nieuwe merken en meubels die je op een offerte invult, worden ook onthouden.
-            </p>
-            <div class="group-head">
-                <input class="grow" @bind="_newBrandName" @bind:event="oninput" placeholder="Nieuw merk, bv. Vitra" @onkeydown="OnBrandNameKeyDown" />
-                <button type="button" @onclick="AddBrand">Merk toevoegen</button>
+            <summary>
+                <span>Merken en meubels<span class="d-minor">@Catalog.BrandCatalog.Count merk(en)</span></span>
+                <Icon Name="chevron-down" />
+            </summary>
+            <div class="d-content">
+                <p class="d-hint">
+                    Voeg merken en meubels toe of verwijder ze. Nieuwe merken en meubels die je op een offerte invult, worden ook onthouden.
+                </p>
+                <div class="group-head">
+                    <input class="grow" @bind="_newBrandName" @bind:event="oninput" placeholder="Nieuw merk, bv. Vitra" @onkeydown="OnBrandNameKeyDown" />
+                    <button type="button" class="d-btn" @onclick="AddBrand">Merk toevoegen</button>
+                </div>
+                <ul class="brands">
+                    @foreach (var brand in BrandNames())
+                    {
+                        <li>
+                            <div class="brand-head">
+                                <strong>@brand</strong>
+                                <button type="button" class="d-ghost-btn danger" title="Merk verwijderen" @onclick="() => RemoveBrand(brand)"><Icon Name="trash" /></button>
+                            </div>
+                            <ul class="catalog">
+                                @foreach (var item in Catalog.BrandCatalog[brand])
+                                {
+                                    <li>
+                                        <span>@item</span>
+                                        <button type="button" class="d-ghost-btn danger" title="Meubel verwijderen" @onclick="() => RemoveBrandItem(brand, item)"><Icon Name="x" /></button>
+                                    </li>
+                                }
+                            </ul>
+                            <div class="group-head">
+                                <input class="grow" value="@NewItem(brand)" @oninput="e => SetNewItem(brand, e.Value?.ToString() ?? string.Empty)" placeholder="@($"Nieuw meubel bij {brand}")" @onkeydown="e => OnBrandItemKeyDown(e, brand)" />
+                                <button type="button" class="d-btn" @onclick="() => AddBrandItem(brand)">Toevoegen</button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <details class="advanced">
+                    <summary><span>Geavanceerd</span><Icon Name="chevron-down" /></summary>
+                    <div class="d-content">
+                        <button type="button" class="d-danger-action" @onclick="ResetBrandCatalog"><Icon Name="trash" /> Standaardlijst herstellen…</button>
+                    </div>
+                </details>
             </div>
-            <ul class="brands">
-                @foreach (var brand in BrandNames())
-                {
-                    <li>
-                        <div class="brand-head">
-                            <strong>@brand</strong>
-                            <button type="button" class="danger" title="Merk verwijderen" @onclick="() => RemoveBrand(brand)">✕</button>
-                        </div>
-                        <ul class="catalog">
-                            @foreach (var item in Catalog.BrandCatalog[brand])
-                            {
-                                <li>
-                                    <span>@item</span>
-                                    <button type="button" class="danger" title="Meubel verwijderen" @onclick="() => RemoveBrandItem(brand, item)">✕</button>
-                                </li>
-                            }
-                        </ul>
-                        <div class="group-head">
-                            <input class="grow" value="@NewItem(brand)" @oninput="e => SetNewItem(brand, e.Value?.ToString() ?? string.Empty)" placeholder="@($"Nieuw meubel bij {brand}")" @onkeydown="e => OnBrandItemKeyDown(e, brand)" />
-                            <button type="button" @onclick="() => AddBrandItem(brand)">Toevoegen</button>
-                        </div>
-                    </li>
-                }
-            </ul>
-            <details class="advanced">
-                <summary>Geavanceerd</summary>
-                <button type="button" class="reset" @onclick="ResetBrandCatalog">Standaardlijst herstellen…</button>
-            </details>
         </details>
 
         @if (Clients.Clients.Count > 0)
         {
             <details>
-                <summary>Klantenbestand (@Clients.Clients.Count)</summary>
-                <p class="hint">Een klant bewaren doe je via de klantdialoog op de offerte zelf (★).</p>
-                <ul class="catalog">
-                    @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                    {
-                        <li>
-                            <span>@c.Name</span>
-                            <button type="button" class="danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)">✕</button>
-                        </li>
-                    }
-                </ul>
+                <summary>
+                    <span>Klantenbestand<span class="d-minor">@Clients.Clients.Count klant(en)</span></span>
+                    <Icon Name="chevron-down" />
+                </summary>
+                <div class="d-content">
+                    <p class="d-hint">Een klant bewaren doe je via de klantdialoog op de offerte zelf (★).</p>
+                    <ul class="catalog">
+                        @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                        {
+                            <li>
+                                <span>@c.Name</span>
+                                <button type="button" class="d-ghost-btn danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)"><Icon Name="x" /></button>
+                            </li>
+                        }
+                    </ul>
+                </div>
             </details>
         }
-
-        <div class="buttons">
-            <button type="button" class="primary" @onclick="Close">Sluiten</button>
-        </div>
     </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn primary" @onclick="Close">Sluiten</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

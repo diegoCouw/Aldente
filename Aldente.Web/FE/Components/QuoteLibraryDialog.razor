@@ -6,16 +6,23 @@
 @inject CatalogStore Catalog
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="dlg">
-    <div class="dlg-body">
-        <header>
-            <h2>Mijn offertes</h2>
-            <button type="button" @onclick="Close" aria-label="Sluiten">✕</button>
-        </header>
+<dialog @ref="_dialogRef" class="d-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="folder" /></span>
+            <div>
+                <h2>Mijn offertes</h2>
+                <p class="d-sub">@Filtered().Count van @Repo.Items.Count offertes</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
 
-        <input type="search" class="search" placeholder="Zoek op klant, offertenummer, gemeente of onderwerp…"
-               value="@_query" @oninput="e => _query = e.Value?.ToString() ?? string.Empty" aria-label="Zoeken" />
-        <p class="count">@Filtered().Count van @Repo.Items.Count offertes</p>
+    <div class="d-body">
+        <label>Zoeken
+            <input type="search" placeholder="Zoek op klant, offertenummer, gemeente of onderwerp…"
+                   value="@_query" @oninput="e => _query = e.Value?.ToString() ?? string.Empty" />
+        </label>
 
         <ul class="list">
             @{ var filtered = Filtered(); }
@@ -46,29 +53,32 @@
                         </div>
                         <div class="amount">@Money(Net(r))</div>
                         <div class="btns">
-                            <button type="button" class="primary" @onclick="() => OpenQuote(r)">Openen</button>
-                            <button type="button" @onclick="() => Duplicate(r)" title="Nieuwe offerte maken op basis van deze">Dupliceren</button>
-                            <button type="button" class="danger" @onclick="() => Remove(r)" title="Verwijderen">✕</button>
+                            <button type="button" class="d-btn primary" @onclick="() => OpenQuote(r)">Openen</button>
+                            <button type="button" class="d-btn" @onclick="() => Duplicate(r)" title="Nieuwe offerte maken op basis van deze">Dupliceren</button>
+                            <button type="button" class="d-ghost-btn danger" @onclick="() => Remove(r)" title="Verwijderen"><Icon Name="trash" /></button>
                         </div>
                     </li>
                 }
             }
         </ul>
+    </div>
 
-        <footer>
-            <div class="backup">
-                <button type="button" @onclick="ExportAll" disabled="@(Repo.Items.Count == 0)" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
-                <label class="file-button" title="Offertes van een ander toestel inlezen">
-                    Back-up inlezen
-                    <InputFile OnChange="ImportFile" accept=".json,application/json" />
-                </label>
-            </div>
+    <footer class="d-footer">
+        <div class="backup">
+            <button type="button" class="d-btn" @onclick="ExportAll" disabled="@(Repo.Items.Count == 0)" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
+            <label class="file-button d-btn" title="Offertes van een ander toestel inlezen">
+                Back-up inlezen
+                <InputFile OnChange="ImportFile" accept=".json,application/json" />
+            </label>
             @if (_message.Length > 0)
             {
                 <span class="msg" role="status">@_message</span>
             }
-        </footer>
-    </div>
+        </div>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Close">Sluiten</button>
+        </div>
+    </footer>
 </dialog>
 
 @code {

@@ -1,107 +1,9 @@
-/* Zelfde opzet als PrintSettingsDialog.razor.css. */
-
-.dlg {
-    width: min(420px, calc(100vw - 24px));
-    max-height: calc(100vh - 24px);
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    color: #1a1a1a;
-    font-family: 'Jost', 'Century Gothic', sans-serif;
-    box-shadow: 0 8px 40px rgb(0 0 0 / 0.35);
-}
-
-.dlg::backdrop {
-    background: rgb(0 0 0 / 0.45);
-}
-
-.dlg-body {
-    padding: 16px 20px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-h2 {
-    margin: 0 0 4px;
-    font-size: 18px;
-}
-
-label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 12px;
-    color: #555;
-}
-
-.row, .row-head {
-    display: flex;
-    gap: 8px;
-}
-
-.row-head {
-    align-items: center;
-}
-
-label.narrow {
-    flex: 0 0 90px;
-}
-
-.row > label:not(.narrow) {
-    flex: 1;
-}
-
-.grow {
-    flex: 1;
-    min-width: 0;
-}
-
-input, select, button {
-    font: inherit;
-    padding: 6px 8px;
-    border: 1px solid #c9c5bf;
-    border-radius: 4px;
-    background: #fff;
-    color: inherit;
-    box-sizing: border-box;
-    min-width: 0;
-}
-
-button {
-    cursor: pointer;
-    background: #f6f4f1;
-}
-
-button:hover:not(:disabled) {
-    background: #ebe8e3;
-}
-
-button.primary {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-}
-
-button.primary:hover:not(:disabled) {
-    background: var(--accent-dark);
-    border-color: var(--accent-dark);
-}
-
-button.danger:hover:not(:disabled) {
-    background: #f6d6d3;
-}
-
-summary {
-    cursor: pointer;
-    margin-top: 2px;
-    font-size: 12px;
-    color: #555;
-}
+/* Dialoogstructuur komt uit het gedeelde dialog-designsysteem in wwwroot/css/app.css (.d-*-klassen).
+   Hier enkel wat echt eigen is aan deze dialoog: de "chips" van het klantenbestand. */
 
 .catalog {
     list-style: none;
-    margin: 8px 0 0;
+    margin: 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
@@ -112,21 +14,8 @@ summary {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 4px 2px 10px;
+    padding: 4px 4px 4px 12px;
     background: #f1efec;
     border-radius: 999px;
     font-size: 12px;
-}
-
-.catalog button {
-    padding: 0 6px;
-    border: 0;
-    background: transparent;
-}
-
-.buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 4px;
 }

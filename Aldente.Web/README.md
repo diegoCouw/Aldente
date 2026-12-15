@@ -690,6 +690,39 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       volledig zichtbaar en invulbaar, scrollen naar onder toont de laatste regel en de voettekst correct, en
       150 muiswiel-stappen ver voorbij het einde laten de achterliggende pagina nog steeds ongemoeid.
 
+29. **Dialog-designsysteem toegepast op alle overige dialogen** (vervolg op stap 28: "Groep bewerken" was de
+    eerste, hier volgen de rest). `CustomerEditDialog`, `PlaceDateEditDialog`, `SubjectEditDialog`,
+    `ServicesEditDialog`, `ExtraLinesEditDialog`, `TermsEditDialog`, `PrintSettingsDialog`,
+    `CatalogManagementDialog`, `QuoteLibraryDialog` en `QuoteCheckDialog` gebruiken nu allemaal dezelfde
+    `.d-*`-klassen uit `wwwroot/css/app.css`: header met icoon/titel/ondertitel/sluitknop, secties met
+    icoon-badge, een 12-koloms grid voor velden (nieuwe span-klassen `s8`/`s9` toegevoegd naast de bestaande),
+    en een vaste voettekst. Per dialoog, wat eigen bleef aan het onderwerp zelf (niet aan de opmaak):
+    - `ServicesEditDialog`/`ExtraLinesEditDialog`: elke dienst/extra regel is nu een eigen sectie met
+      regelnummer en een verwijder-icoonknop in de kop, in plaats van een compacte rij.
+    - `CatalogManagementDialog`: de bestaande geneste `<details>` (Groepen/Merken en meubels/Klantenbestand,
+      en daarbinnen "Geavanceerd") hergebruiken gewoon de generieke `.d-dialog details`-stijl.
+    - `QuoteLibraryDialog`: de offertelijst zelf (zoekveld, rijen, back-up-knoppen) bleef inhoudelijk
+      ongewijzigd, enkel in de nieuwe schaal; **bijkomende correctie hierbij gevonden**: de "Back-up
+      inlezen"-knop toonde de natieve bestandskiezer gewoon zichtbaar naast de eigen knoptekst, in plaats
+      van volledig verborgen. Oorzaak: `<InputFile>` is een Blazor-frameworkcomponent, geen platte HTML in
+      dit bestand zelf, dus CSS-isolatie bereikt zijn `<input type="file">` niet zonder `::deep`. Opgelost
+      met `.file-button ::deep input[type="file"]`.
+    - `PrintSettingsDialog`: de sectie-eigen "Standaard"-herstelknoppen (Tekstvlak/Verschuiving) staan nu
+      rechts in de sectiekop; "Alles terug naar standaard" staat linksonder in de voettekst, als
+      `d-danger-action` (rood), naast Sluiten rechts.
+    Geen enkele bestaande functionaliteit, databinding, validatie of berekening is gewijzigd - enkel de opmaak.
+    Getest via headless Edge: alle acht overige dialogen geopend en gecontroleerd (titel, `.d-dialog`-klasse,
+    voettekst, sluitknop aanwezig, geen console-fouten), schermafbeeldingen van elk nagekeken, en de
+    scroll-fix (stap 28) herbevestigd op de Diensten-dialoog met 10 toegevoegde regels (voettekst blijft
+    zichtbaar, lijst scrolt volledig) - **97 tests**, `dotnet build` 0/0.
+    - **Correctie: een gesloten dialoog bleef zichtbaar staan** (op vraag van Diego, met screenshot: na
+      Annuleren bleef tekst van de dialoog nog zichtbaar achter de offerte). Oorzaak: `.d-dialog { display:
+      flex; ... }` (stap 28) stond onvoorwaardelijk op de klasse, en auteur-CSS wint altijd van de
+      ingebouwde browserstijl die een niet-open `<dialog>` verbergt (`dialog:not([open]) { display: none }`)
+      - ongeacht specificiteit, want de bron (auteur vs. user-agent) weegt in de CSS-cascade zwaarder door dan
+      specificiteit. Opgelost door de `display: flex`-regel enkel nog te laten gelden op `.d-dialog[open]`.
+      Getest via headless Edge: een echte klik (niet via JS) op "Annuleren" laat geen enkele `<dialog>` meer
+      zichtbaar of met hoogte > 0 achter.
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
