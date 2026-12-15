@@ -35,9 +35,13 @@ label {
     color: #555;
 }
 
-.row {
+.row, .row-head {
     display: flex;
     gap: 8px;
+}
+
+.row-head {
+    align-items: center;
 }
 
 label.narrow {
@@ -48,7 +52,12 @@ label.narrow {
     flex: 1;
 }
 
-input, button {
+.grow {
+    flex: 1;
+    min-width: 0;
+}
+
+input, select, button {
     font: inherit;
     padding: 6px 8px;
     border: 1px solid #c9c5bf;
@@ -56,6 +65,7 @@ input, button {
     background: #fff;
     color: inherit;
     box-sizing: border-box;
+    min-width: 0;
 }
 
 button {
@@ -63,10 +73,50 @@ button {
     background: #f6f4f1;
 }
 
+button:hover:not(:disabled) {
+    background: #ebe8e3;
+}
+
 button.primary {
     background: #1a1a1a;
     color: #fff;
     border-color: #1a1a1a;
+}
+
+button.danger:hover:not(:disabled) {
+    background: #f6d6d3;
+}
+
+summary {
+    cursor: pointer;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #555;
+}
+
+.catalog {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.catalog li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 10px;
+    background: #f1efec;
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+.catalog button {
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
 }
 
 .buttons {

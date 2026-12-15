@@ -1,0 +1,211 @@
+@* Dialoog om een hele meubel-groep (naam + al zijn regels samen) te bewerken: geopend door op die groep op de
+   A4-weergave te klikken (roadmap-stap 16, onderdeel "Groepen/regels"; per groep, met de regels samen in één
+   dialoog, zoals gekozen). Werkt op een eigen kopie van de groep; QuoteEditor past ze pas toe via OnSave. *@
+@using System.Globalization
+@inject IJSRuntime JS
+@inject CatalogStore Catalog
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Groep</h2>
+        <label>Naam van de groep <input @bind="_name" @bind:event="oninput" placeholder="bv. Tafel" list="groepen-catalogus-dlg" /></label>
+        <datalist id="groepen-catalogus-dlg">
+            @foreach (var name in Catalog.GroupCatalog)
+            {
+                <option value="@name"></option>
+            }
+        </datalist>
+
+        @for (var li = 0; li < _lines.Count; li++)
+        {
+            var l = _lines[li];
+            var lineIndex = li;
+            <div class="line @(l.IsVariant ? "variant" : "")">
+                <div class="line-main">
+                    <input class="qty" type="number" min="0" step="1" @bind="l.Qty" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Aantal" />
+                    <label class="variant-check" title="Variant: telt niet mee in het totaal, komt wel duidelijk gemarkeerd op de offerte te staan">
+                        <input type="checkbox" @bind="l.IsVariant" />
+                        Variant
+                    </label>
+                    <input class="grow" @bind="l.Brand" @bind:event="oninput" placeholder="Merk" aria-label="Merk" list="merken-catalogus-dlg" />
+                    <input class="grow" @bind="l.Description" @bind:event="oninput" placeholder="Meubel / omschrijving" aria-label="Meubel" list="@($"meubels-dlg-{lineIndex}")" />
+                    <datalist id="@($"meubels-dlg-{lineIndex}")">
+                        @foreach (var item in Catalog.ItemsFor(l.Brand))
+                        {
+                            <option value="@item"></option>
+                        }
+                    </datalist>
+                </div>
+
+                <div class="line-main dims">
+                    <span class="dims-label">Afmeting</span>
+                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[0]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Eerste maat" />
+                    <span class="x">x</span>
+                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[1]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Tweede maat" />
+                    <span class="x">x</span>
+                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[2]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Derde maat" />
+                    <select class="unit" @bind="l.DimUnit" @bind:event="oninput" aria-label="Eenheid">
+                        <option value="@DimUnit.Mm">mm</option>
+                        <option value="@DimUnit.Cm">cm</option>
+                        <option value="@DimUnit.M">m</option>
+                    </select>
+                </div>
+
+                <div class="line-main">
+                    <input class="grow" @bind="l.Finish" @bind:event="oninput" placeholder="Afwerking (optioneel), bv. wit gelakt staal" aria-label="Afwerking" />
+                </div>
+
+                <div class="line-main">
+                    <input class="price" type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Prijs/stuk" aria-label="Prijs per stuk" />
+                    <span class="line-total">@(l.UnitPrice is null ? "" : Money(QuoteCalculations.LineTotal(l)))</span>
+                    <input class="grow" @bind="l.PriceNote" @bind:event="oninput" placeholder="Tekst onder de prijs, bv. in afwachting" />
+                </div>
+
+                <div class="line-main">
+                    <span class="dims-label">Korting/stuk</span>
+                    <input class="price" type="number" step="0.01" min="0" @bind="l.Discount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" aria-label="Korting per stuk" />
+                    <select class="unit" @bind="l.DiscountKind" @bind:event="oninput" aria-label="Soort korting">
+                        <option value="@PercentOrAmount.Percentage">%</option>
+                        <option value="@PercentOrAmount.Amount">€</option>
+                    </select>
+                </div>
+
+                <textarea rows="2" @bind="l.Details" @bind:event="oninput" placeholder="Details / opmerkingen (optioneel) - één per regel"></textarea>
+
+                <details class="internal">
+                    <summary>Intern: kostprijs &amp; marge (niet op de offerte)</summary>
+                    <div class="line-main">
+                        <span class="dims-label">Btw</span>
+                        <input class="price" type="number" step="0.01" min="0" @bind="l.VatPercent" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="%" aria-label="Btw-percentage" />
+                        <span class="dims-label">→ incl. btw: @(QuoteCalculations.PriceInclVat(l) is decimal incl ? Money(incl) : "-")</span>
+                    </div>
+                    <div class="line-main">
+                        <span class="dims-label">Marge</span>
+                        <input class="price" type="number" step="0.01" @bind="l.Margin" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" aria-label="Marge" />
+                        <select class="unit" @bind="l.MarginKind" @bind:event="oninput" aria-label="Soort marge">
+                            <option value="@PercentOrAmount.Percentage">%</option>
+                            <option value="@PercentOrAmount.Amount">€</option>
+                        </select>
+                        <span class="dims-label">→ kostprijs: @(QuoteCalculations.CostPrice(l) is decimal cost ? Money(cost) : "-")</span>
+                    </div>
+                </details>
+
+                <div class="line-extra">
+                    <button type="button" title="Omhoog" disabled="@(lineIndex == 0)" @onclick="() => MoveLine(lineIndex, -1)">↑</button>
+                    <button type="button" title="Omlaag" disabled="@(lineIndex == _lines.Count - 1)" @onclick="() => MoveLine(lineIndex, 1)">↓</button>
+                    <button type="button" class="danger" title="Regel verwijderen" @onclick="() => RemoveLine(lineIndex)">✕</button>
+                </div>
+            </div>
+        }
+        <button type="button" class="add" @onclick="AddLine">+ Regel toevoegen</button>
+
+        <div class="buttons">
+            @if (_isExisting)
+            {
+                <button type="button" class="danger" @onclick="Delete">Groep verwijderen</button>
+            }
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private string _name = "";
+    private List<QuoteLine> _lines = [];
+    private bool _isExisting;
+
+    [Parameter] public EventCallback<QuoteGroup> OnSave { get; set; }
+
+    /// Enkel aangeroepen vanuit "Groep verwijderen" (dus enkel bij een bestaande groep, niet bij "+ Groep toevoegen").
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    public async Task OpenAsync(QuoteGroup group, bool isExisting)
+    {
+        _name = group.Name;
+        _lines = group.Lines.Select(Clone).ToList();
+        _isExisting = isExisting;
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private static QuoteLine Clone(QuoteLine l) => new()
+    {
+        Qty = l.Qty,
+        Brand = l.Brand,
+        Description = l.Description,
+        Dim = [.. l.Dim],
+        DimUnit = l.DimUnit,
+        Finish = l.Finish,
+        Details = l.Details,
+        UnitPrice = l.UnitPrice,
+        PriceNote = l.PriceNote,
+        Discount = l.Discount,
+        DiscountKind = l.DiscountKind,
+        VatPercent = l.VatPercent,
+        Margin = l.Margin,
+        MarginKind = l.MarginKind,
+        IsVariant = l.IsVariant,
+    };
+
+    private void AddLine() => _lines.Add(QuoteFactory.NewLine());
+
+    private void RemoveLine(int index) => _lines.RemoveAt(index);
+
+    private void MoveLine(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= _lines.Count) return;
+        (_lines[index], _lines[target]) = (_lines[target], _lines[index]);
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(new QuoteGroup { Name = _name, Lines = _lines });
+        await Close();
+    }
+
+    private async Task Delete()
+    {
+        var naam = string.IsNullOrWhiteSpace(_name) ? "zonder naam" : _name;
+        bool confirmed;
+        try
+        {
+            confirmed = await JS.InvokeAsync<bool>("confirm", $"Ben je zeker dat je de groep \"{naam}\" met alle regels wilt verwijderen?");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await OnDelete.InvokeAsync();
+        await Close();
+    }
+
+    private static string Money(decimal value) => value.ToString("C0", CultureInfo.GetCultureInfo("nl-BE"));
+}

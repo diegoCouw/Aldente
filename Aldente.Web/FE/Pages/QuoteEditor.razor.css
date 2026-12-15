@@ -1,6 +1,7 @@
-/* Overgezet uit App/src/app/quote-form/quote-form.scss, App/src/app/app.scss (form-pane, toolbar) en
-   App/src/styles.scss (afdrukregels voor .toolbar/.form-pane, zie ook wwwroot/css/app.css voor de
-   regels die over componenten heen gelden, zoals de testpagina). */
+/* Overgezet uit App/src/app/app.scss (toolbar) en App/src/styles.scss (afdrukregels voor .toolbar, zie ook
+   wwwroot/css/app.css voor de regels die over componenten heen gelden, zoals de testpagina). Sinds
+   roadmap-stap 16 (alle onderdelen) is er geen zijformulier meer: alle offertevelden worden rechtstreeks op
+   de A4-weergave bewerkt (zie README §4), dus staan hier enkel nog de werkbalk en de weergave-omkadering. */
 
 .toolbar {
     position: sticky;
@@ -27,6 +28,10 @@
     cursor: pointer;
 }
 
+.toolbar button:hover {
+    background: #3a3a3a;
+}
+
 .toolbar .mode, .toolbar .back-toggle {
     display: flex;
     align-items: center;
@@ -44,6 +49,25 @@
     font-weight: 600;
 }
 
+button.save {
+    background: #fff;
+    color: #1a1a1a;
+    font-weight: 600;
+}
+
+button.save:hover {
+    background: #eee;
+}
+
+.state {
+    font-size: 12px;
+    color: #ccc;
+}
+
+.state.dirty {
+    color: #ffb673;
+}
+
 /* Verborgen, altijd-volledige weergave voor de PDF-export (zie wwwroot/css/app.css voor de afdrukregels die
    ze zichtbaar maken). Buiten beeld i.p.v. display:none, want de A4-weergave moet gewoon kunnen pagineren. */
 .export-stage {
@@ -54,362 +78,8 @@
     pointer-events: none;
 }
 
-.layout {
-    display: flex;
-    align-items: flex-start;
-    min-height: 100vh;
-}
-
-.form-pane {
-    width: 480px;
-    flex: none;
-    max-height: 100vh;
-    overflow-y: auto;
-    background: #efede9;
-    border-right: 1px solid #d8d5d0;
-    box-sizing: border-box;
-}
-
 .preview-pane {
-    flex: 1;
+    min-height: calc(100vh - 49px);
     overflow-x: auto;
     padding: 16px 0;
-}
-
-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 12px;
-    font-family: 'Jost', 'Century Gothic', sans-serif;
-    font-size: 14px;
-    color: #1a1a1a;
-}
-
-.actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-button.save {
-    background: #1a1a1a;
-    color: #fff;
-    border-color: #1a1a1a;
-}
-
-button.save:hover:not(:disabled) {
-    background: #333;
-}
-
-.state {
-    font-size: 12px;
-    color: #555;
-}
-
-.state.dirty {
-    color: #b25b00;
-}
-
-fieldset {
-    margin: 0;
-    padding: 10px 12px 12px;
-    background: #fff;
-    border: 1px solid #d8d5d0;
-    border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-}
-
-legend {
-    font-weight: 600;
-    padding: 0 6px;
-}
-
-label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 12px;
-    color: #555;
-    flex: 1;
-    min-width: 0;
-}
-
-input, textarea, select, button {
-    font: inherit;
-    color: inherit;
-    box-sizing: border-box;
-    padding: 6px 8px;
-    border: 1px solid #c9c5bf;
-    border-radius: 4px;
-    background: #fff;
-    min-width: 0;
-}
-
-textarea {
-    resize: vertical;
-    width: 100%;
-}
-
-input[readonly] {
-    background: #f1efec;
-    color: #666;
-}
-
-button {
-    cursor: pointer;
-    background: #f6f4f1;
-}
-
-button:hover:not(:disabled) {
-    background: #ebe8e3;
-}
-
-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-button.danger:hover:not(:disabled) {
-    background: #f6d6d3;
-}
-
-button.add {
-    align-self: flex-start;
-}
-
-.row {
-    display: flex;
-    gap: 8px;
-}
-
-label.narrow {
-    flex: 0 0 90px;
-}
-
-.grow {
-    flex: 1;
-    min-width: 0;
-}
-
-.group-head {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.collapse-all {
-    display: flex;
-    gap: 8px;
-}
-
-.collapse-all button {
-    font-size: 12px;
-    padding: 3px 8px;
-}
-
-button.toggle {
-    width: 32px;
-    padding: 6px 0;
-}
-
-button.collapsed-summary {
-    text-align: left;
-    background: #faf9f7;
-    color: #555;
-    font-size: 13px;
-}
-
-.line {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px;
-    background: #faf9f7;
-    border: 1px solid #e6e3de;
-    border-radius: 4px;
-}
-
-.line-main, .line-extra {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.qty {
-    width: 56px;
-}
-
-.variant-check {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    flex: none;
-    white-space: nowrap;
-    font-size: 12px;
-    color: #555;
-}
-
-.variant-check input {
-    width: auto;
-    padding: 0;
-}
-
-.line.variant {
-    background: #fdf6ea;
-    border-color: #e7d9b2;
-}
-
-.price {
-    width: 96px;
-}
-
-.line-total {
-    min-width: 56px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: #555;
-}
-
-.dims {
-    gap: 4px;
-}
-
-.dims-label {
-    font-size: 12px;
-    color: #555;
-    margin-right: 2px;
-}
-
-.dim {
-    width: 64px;
-}
-
-.x {
-    color: #888;
-}
-
-select.unit {
-    width: 64px;
-}
-
-.line-extra {
-    justify-content: flex-end;
-}
-
-.hint {
-    margin: 0;
-    font-size: 12px;
-    color: #777;
-}
-
-/* Lijstbeheer (groepen, merken/meubels), overgezet uit App/src/app/quote-form/quote-form.scss. */
-
-summary {
-    cursor: pointer;
-    margin-top: 4px;
-    color: #555;
-}
-
-details.advanced {
-    margin-top: 10px;
-    font-size: 12px;
-}
-
-details.advanced summary {
-    color: #999;
-}
-
-details.internal {
-    font-size: 12px;
-}
-
-details.internal summary {
-    color: #b25b00;
-}
-
-button.reset {
-    margin-top: 8px;
-}
-
-.catalog {
-    list-style: none;
-    margin: 8px 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.catalog li {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 4px 2px 10px;
-    background: #f1efec;
-    border-radius: 999px;
-}
-
-.catalog button {
-    padding: 0 6px;
-    border: 0;
-    background: transparent;
-}
-
-.brands {
-    list-style: none;
-    margin: 8px 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.brands > li {
-    padding: 6px 8px;
-    background: #faf9f7;
-    border: 1px solid #e6e3de;
-    border-radius: 4px;
-}
-
-.brands .group-head {
-    margin-top: 6px;
-}
-
-.brands .catalog {
-    margin: 4px 0 0;
-}
-
-.brand-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.brand-head button {
-    padding: 0 6px;
-    border: 0;
-    background: transparent;
-}
-
-.summary {
-    padding: 10px 12px;
-    background: #1a1a1a;
-    color: #fff;
-    border-radius: 6px;
-}
-
-.summary div {
-    display: flex;
-    justify-content: space-between;
-    padding: 2px 0;
-}
-
-.summary .net {
-    font-weight: 600;
 }

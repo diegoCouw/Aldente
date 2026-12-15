@@ -1,12 +1,33 @@
-@* Dialoog om de klantgegevens (naam/adres/telefoon/e-mail) in te vullen: geopend door op het adresblok op de
-   A4-weergave zelf te klikken (roadmap-stap 16, eerste onderdeel: "Klant"). Bewerkt een eigen kopie van de
-   velden; QuoteEditor past ze pas toe via OnSave, net als QuoteLibraryDialog dat doet met een SavedQuote. *@
+@* Dialoog om de klantgegevens (naam/adres/telefoon/e-mail/plaats/datum) in te vullen: geopend door op het
+   adresblok op de A4-weergave zelf te klikken (roadmap-stap 16, eerste onderdeel: "Klant"). Bewerkt een eigen
+   kopie van de velden; QuoteEditor past ze pas toe via OnSave, net als QuoteLibraryDialog dat doet met een
+   SavedQuote. Bevat ook "Bestaande klant" (uit het klantenbestand) en "Bewaar als klant", zoals voorheen in
+   het zijformulier (roadmap-stap 15). *@
 @inject IJSRuntime JS
+@inject ClientStore Clients
 
 <dialog @ref="_dialogRef" class="dlg">
     <div class="dlg-body">
         <h2>Klant</h2>
-        <label>Naam <input @bind="_name" @bind:event="oninput" /></label>
+
+        @if (Clients.Clients.Count > 0)
+        {
+            <label>
+                Bestaande klant
+                <select @bind="_selectedClientId" @bind:event="onchange" @bind:after="ApplySelectedClient">
+                    <option value="">Kies een klant…</option>
+                    @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </label>
+        }
+
+        <div class="row-head">
+            <label class="grow">Naam <input @bind="_name" @bind:event="oninput" /></label>
+            <button type="button" title="Klantgegevens bewaren/bijwerken in het klantenbestand" @onclick="SaveAsClient">★</button>
+        </div>
         <label>Straat en nummer <input @bind="_street" @bind:event="oninput" /></label>
         <div class="row">
             <label class="narrow">Postcode <input @bind="_postalCode" @bind:event="oninput" inputmode="numeric" /></label>
@@ -14,6 +35,26 @@
         </div>
         <label>Telefoon <input @bind="_phone" @bind:event="oninput" inputmode="tel" /></label>
         <label>E-mail (om de offerte te mailen) <input type="email" @bind="_email" @bind:event="oninput" inputmode="email" /></label>
+        <div class="row">
+            <label>Datum <input type="date" value="@_date" @oninput="e => _date = e.Value?.ToString() ?? string.Empty" /></label>
+            <label>Plaats (op de offerte) <input @bind="_place" @bind:event="oninput" /></label>
+        </div>
+
+        @if (Clients.Clients.Count > 0)
+        {
+            <details>
+                <summary>Klantenbestand beheren (@Clients.Clients.Count)</summary>
+                <ul class="catalog">
+                    @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                    {
+                        <li>
+                            <span>@c.Name</span>
+                            <button type="button" class="danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)">✕</button>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
 
         <div class="buttons">
             <button type="button" @onclick="Close">Annuleren</button>
@@ -30,6 +71,9 @@
     private string _city = "";
     private string _phone = "";
     private string _email = "";
+    private string _place = "";
+    private string _date = "";
+    private string _selectedClientId = "";
 
     [Parameter] public EventCallback<CustomerEdit> OnSave { get; set; }
 
@@ -41,6 +85,9 @@
         _city = quote.City;
         _phone = quote.Phone ?? "";
         _email = quote.Email ?? "";
+        _place = quote.Place;
+        _date = quote.Date;
+        _selectedClientId = "";
         StateHasChanged();
         try
         {
@@ -51,6 +98,32 @@
             // Pagina is ondertussen weg: niets meer te openen.
         }
     }
+
+    private void ApplySelectedClient()
+    {
+        if (string.IsNullOrEmpty(_selectedClientId))
+        {
+            return;
+        }
+
+        var client = Clients.Clients.FirstOrDefault(c => c.Id == _selectedClientId);
+        if (client is not null)
+        {
+            _name = client.Name;
+            _street = client.Street;
+            _postalCode = client.PostalCode;
+            _city = client.City;
+            _phone = client.Phone ?? "";
+            _email = client.Email ?? "";
+        }
+
+        _selectedClientId = "";
+    }
+
+    private Task SaveAsClient() =>
+        string.IsNullOrWhiteSpace(_name) ? Task.CompletedTask : Clients.SaveFieldsAsync(_name, _street, _postalCode, _city, _phone, _email);
+
+    private Task RemoveClient(string id) => Clients.RemoveAsync(id);
 
     private async Task Close()
     {
@@ -66,7 +139,7 @@
 
     private async Task Save()
     {
-        await OnSave.InvokeAsync(new CustomerEdit(_name, _street, _postalCode, _city, _phone, _email));
+        await OnSave.InvokeAsync(new CustomerEdit(_name, _street, _postalCode, _city, _phone, _email, _place, _date));
         await Close();
     }
 }

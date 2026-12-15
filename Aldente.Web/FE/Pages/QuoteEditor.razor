@@ -12,6 +12,25 @@
 <header class="toolbar">
     <strong class="brand">Aldente Offertes</strong>
 
+    <button type="button" class="save" @onclick="SaveQuote" title="Offerte opslaan">Opslaan</button>
+    <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
+    <button type="button" @onclick="ConfirmNew">Nieuwe offerte</button>
+    <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
+    <span class="state @(IsDirty ? "dirty" : "")" role="status">
+        @if (_notice.Length > 0)
+        {
+            @_notice
+        }
+        else if (IsDirty)
+        {
+            @:● Niet opgeslagen
+        }
+        else if (_quote.Id is not null)
+        {
+            @:✓ Opgeslagen
+        }
+    </span>
+
     <label class="mode">
         Afdrukken op
         <select @bind="_mode" @bind:event="oninput">
@@ -26,6 +45,8 @@
     </label>
 
     <button type="button" title="Marges en verschuiving voor het afdrukken" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
+
+    <button type="button" title="Groepen, merken/meubels en klantenbestand beheren" @onclick="OpenCatalogManagement">Lijsten beheren</button>
 
     <button type="button" title="Offerte als PDF opslaan (volledig, ongeacht de afdrukopties hierboven)" @onclick="ExportPdf">PDF</button>
 
@@ -42,6 +63,14 @@
 
 <ServicesEditDialog @ref="_servicesDialog" OnSave="ApplyServicesEdit" />
 
+<GroupEditDialog @ref="_groupDialog" OnSave="ApplyGroupEdit" OnDelete="DeleteEditingGroup" />
+
+<ExtraLinesEditDialog @ref="_extraLinesDialog" OnSave="ApplyExtraLinesEdit" />
+
+<TermsEditDialog @ref="_termsDialog" OnSave="ApplyTermsEdit" />
+
+<CatalogManagementDialog @ref="_catalogDialog" />
+
 <QuoteLibraryDialog @ref="_libraryDialog" QuoteIsDirty="IsDirty" CurrentQuoteId="_quote.Id"
                      OnOpenQuote="OpenSavedQuote" OnDuplicateQuote="DuplicateSavedQuote" OnQuoteDeleted="HandleQuoteDeleted"
                      OnCatalogChanged="StateHasChanged" />
@@ -52,358 +81,10 @@
     <QuotePreview Quote="_quote" Mode="PrintMode.Blank" ShowBack="true" />
 </div>
 
-<div class="layout">
-    <div class="form-pane">
-        <form autocomplete="off" @oninput="OnFormChanged" @onchange="OnFormCommitted" @onsubmit:preventDefault>
-            <div class="actions">
-                <button type="button" class="save" @onclick="SaveQuote" title="Offerte opslaan">Opslaan</button>
-                <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
-                <button type="button" @onclick="ConfirmNew">Nieuwe offerte</button>
-                <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
-                <span class="state @(IsDirty ? "dirty" : "")" role="status">
-                    @if (_notice.Length > 0)
-                    {
-                        @_notice
-                    }
-                    else if (IsDirty)
-                    {
-                        @:● Niet opgeslagen
-                    }
-                    else if (_quote.Id is not null)
-                    {
-                        @:✓ Opgeslagen
-                    }
-                </span>
-            </div>
-
-            <!-- ===== Klant ===== -->
-            <fieldset>
-                <legend>Klant</legend>
-                @if (Clients.Clients.Count > 0)
-                {
-                    <label>
-                        Bestaande klant
-                        <select aria-label="Bestaande klant" @bind="_selectedClientId" @bind:event="onchange" @bind:after="ApplySelectedClient">
-                            <option value="">Kies een klant…</option>
-                            @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                            {
-                                <option value="@c.Id">@c.Name</option>
-                            }
-                        </select>
-                    </label>
-                }
-                <div class="group-head">
-                    <label class="grow">Naam <input @bind="_quote.CustomerName" @bind:event="oninput" /></label>
-                    <button type="button" title="Klantgegevens bewaren/bijwerken in het klantenbestand" @onclick="SaveCurrentAsClient">★</button>
-                </div>
-                <label>Straat en nummer <input @bind="_quote.Street" @bind:event="oninput" /></label>
-                <div class="row">
-                    <label class="narrow">Postcode <input @bind="_quote.PostalCode" @bind:event="oninput" inputmode="numeric" /></label>
-                    <label>Gemeente <input @bind="_quote.City" @bind:event="oninput" /></label>
-                </div>
-                <label>E-mail (om de offerte te mailen) <input type="email" @bind="_quote.Email" @bind:event="oninput" inputmode="email" /></label>
-                <div class="row">
-                    <label>Telefoon <input value="@_quote.Phone" @oninput="OnPhoneInput" inputmode="tel" placeholder="04 87/87 87 27" /></label>
-                    <label>Plaats (op de offerte) <input @bind="_quote.Place" @bind:event="oninput" /></label>
-                </div>
-                <div class="row">
-                    <label>Datum <input type="date" value="@_quote.Date" @oninput="e => _quote.Date = e.Value?.ToString() ?? string.Empty" /></label>
-                    <label>Offertenummer <input value="@_quote.Number" readonly tabindex="-1" /></label>
-                </div>
-                <label>Betreft <input @bind="_quote.Subject" @bind:event="oninput" /></label>
-                @if (Clients.Clients.Count > 0)
-                {
-                    <details @oninput:stopPropagation="true" @onchange:stopPropagation="true">
-                        <summary>Klantenbestand beheren (@Clients.Clients.Count)</summary>
-                        <ul class="catalog">
-                            @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                            {
-                                <li>
-                                    <span>@c.Name</span>
-                                    <button type="button" class="danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)">✕</button>
-                                </li>
-                            }
-                        </ul>
-                    </details>
-                }
-            </fieldset>
-
-            <!-- ===== Diensten ===== -->
-            <fieldset>
-                <legend>Diensten (opmeting, plaatsing, advies, ...)</legend>
-                <p class="hint">Los van de meubel-groepen hieronder; telt wel mee in het totaal.</p>
-                @for (var si = 0; si < _quote.Services.Count; si++)
-                {
-                    var s = _quote.Services[si];
-                    var serviceIndex = si;
-                    <div class="line">
-                        <div class="line-main">
-                            <input class="grow" @bind="s.Description" @bind:event="oninput" placeholder="Omschrijving dienst" aria-label="Omschrijving dienst" />
-                            <select class="unit" @bind="s.PriceKind" @bind:event="oninput" aria-label="Soort prijs">
-                                <option value="@ServicePriceKind.Flat">Vast bedrag</option>
-                                <option value="@ServicePriceKind.Hourly">Per uur</option>
-                            </select>
-                        </div>
-                        <div class="line-main">
-                            <input class="price" type="number" step="0.01" @bind="s.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="@(s.PriceKind == ServicePriceKind.Hourly ? "Prijs/uur" : "Prijs")" aria-label="Prijs" />
-                            @if (s.PriceKind == ServicePriceKind.Hourly)
-                            {
-                                <span class="x">x</span>
-                                <input class="dim" type="number" min="0" step="any" @bind="s.Hours" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Uren" aria-label="Aantal uur" />
-                            }
-                            <span class="line-total">@(s.Price is null ? "" : Money(QuoteCalculations.ServiceLineTotal(s)))</span>
-                            <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveService(serviceIndex)">✕</button>
-                        </div>
-                    </div>
-                }
-                <button type="button" class="add" @onclick="AddService">+ Dienst toevoegen</button>
-            </fieldset>
-
-            <!-- ===== Groepen ===== -->
-            @if (_quote.Groups.Count > 1)
-            {
-                <div class="collapse-all">
-                    <button type="button" @onclick="() => CollapseAll(true)">Alles inklappen</button>
-                    <button type="button" @onclick="() => CollapseAll(false)">Alles uitklappen</button>
-                </div>
-            }
-            @for (var gi = 0; gi < _quote.Groups.Count; gi++)
-            {
-                var g = _quote.Groups[gi];
-                var groupIndex = gi;
-                <fieldset class="group">
-                    <legend>Groep @(groupIndex + 1)</legend>
-                    <div class="group-head">
-                        <button type="button" class="toggle" @onclick="() => Toggle(g)" title="@(IsCollapsed(g) ? "Groep uitklappen" : "Groep inklappen")">@(IsCollapsed(g) ? "▸" : "▾")</button>
-                        <input class="grow" @bind="g.Name" @bind:event="oninput" placeholder="Naam van de groep, bv. Tafel" list="groepen-catalogus" />
-                        <button type="button" title="Naam bewaren in de lijst" @onclick="() => AddGroupToCatalog(g)">★</button>
-                        <button type="button" title="Omhoog" disabled="@(groupIndex == 0)" @onclick="() => MoveGroup(groupIndex, -1)">↑</button>
-                        <button type="button" title="Omlaag" disabled="@(groupIndex == _quote.Groups.Count - 1)" @onclick="() => MoveGroup(groupIndex, 1)">↓</button>
-                        <button type="button" class="danger" title="Groep verwijderen" @onclick="() => RemoveGroup(groupIndex)">✕</button>
-                    </div>
-
-                    @if (IsCollapsed(g))
-                    {
-                        <button type="button" class="collapsed-summary" @onclick="() => Toggle(g)">
-                            @(g.Lines.Count) @(g.Lines.Count == 1 ? "regel" : "regels") · @Money(GroupTotal(g))
-                        </button>
-                    }
-                    else
-                    {
-                        @for (var li = 0; li < g.Lines.Count; li++)
-                        {
-                            var l = g.Lines[li];
-                            var lineIndex = li;
-                            <div class="line @(l.IsVariant ? "variant" : "")">
-                                <div class="line-main">
-                                    <input class="qty" type="number" min="0" step="1" @bind="l.Qty" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Aantal" />
-                                    <label class="variant-check" title="Variant: telt niet mee in het totaal, komt wel duidelijk gemarkeerd op de offerte te staan">
-                                        <input type="checkbox" @bind="l.IsVariant" />
-                                        Variant
-                                    </label>
-                                    <input class="grow" @bind="l.Brand" @bind:event="oninput" placeholder="Merk" aria-label="Merk" list="merken-catalogus" />
-                                    <input class="grow" @bind="l.Description" @bind:event="oninput" placeholder="Meubel / omschrijving" aria-label="Meubel" list="@($"meubels-{groupIndex}-{lineIndex}")" />
-                                    <datalist id="@($"meubels-{groupIndex}-{lineIndex}")">
-                                        @foreach (var item in Catalog.ItemsFor(l.Brand))
-                                        {
-                                            <option value="@item"></option>
-                                        }
-                                    </datalist>
-                                </div>
-
-                                <div class="line-main dims">
-                                    <span class="dims-label">Afmeting</span>
-                                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[0]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Eerste maat" />
-                                    <span class="x">x</span>
-                                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[1]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Tweede maat" />
-                                    <span class="x">x</span>
-                                    <input class="dim" type="number" min="0" step="any" @bind="l.Dim[2]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Derde maat" />
-                                    <select class="unit" @bind="l.DimUnit" @bind:event="oninput" aria-label="Eenheid">
-                                        <option value="@DimUnit.Mm">mm</option>
-                                        <option value="@DimUnit.Cm">cm</option>
-                                        <option value="@DimUnit.M">m</option>
-                                    </select>
-                                </div>
-
-                                <div class="line-main">
-                                    <input class="grow" @bind="l.Finish" @bind:event="oninput" placeholder="Afwerking (optioneel), bv. wit gelakt staal" aria-label="Afwerking" />
-                                </div>
-
-                                <div class="line-main">
-                                    <input class="price" type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Prijs/stuk" aria-label="Prijs per stuk" />
-                                    <span class="line-total">@(l.UnitPrice is null ? "" : Money(QuoteCalculations.LineTotal(l)))</span>
-                                    <input class="grow" @bind="l.PriceNote" @bind:event="oninput" placeholder="Tekst onder de prijs, bv. in afwachting" />
-                                </div>
-
-                                <div class="line-main">
-                                    <span class="dims-label">Korting/stuk</span>
-                                    <input class="price" type="number" step="0.01" min="0" @bind="l.Discount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" aria-label="Korting per stuk" />
-                                    <select class="unit" @bind="l.DiscountKind" @bind:event="oninput" aria-label="Soort korting">
-                                        <option value="@PercentOrAmount.Percentage">%</option>
-                                        <option value="@PercentOrAmount.Amount">€</option>
-                                    </select>
-                                </div>
-
-                                <textarea rows="2" @bind="l.Details" @bind:event="oninput" placeholder="Details / opmerkingen (optioneel) - één per regel"></textarea>
-
-                                <details class="internal">
-                                    <summary>Intern: kostprijs &amp; marge (niet op de offerte)</summary>
-                                    <div class="line-main">
-                                        <span class="dims-label">Btw</span>
-                                        <input class="price" type="number" step="0.01" min="0" @bind="l.VatPercent" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="%" aria-label="Btw-percentage" />
-                                        <span class="dims-label">→ incl. btw: @(QuoteCalculations.PriceInclVat(l) is decimal incl ? Money(incl) : "-")</span>
-                                    </div>
-                                    <div class="line-main">
-                                        <span class="dims-label">Marge</span>
-                                        <input class="price" type="number" step="0.01" @bind="l.Margin" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" aria-label="Marge" />
-                                        <select class="unit" @bind="l.MarginKind" @bind:event="oninput" aria-label="Soort marge">
-                                            <option value="@PercentOrAmount.Percentage">%</option>
-                                            <option value="@PercentOrAmount.Amount">€</option>
-                                        </select>
-                                        <span class="dims-label">→ kostprijs: @(QuoteCalculations.CostPrice(l) is decimal cost ? Money(cost) : "-")</span>
-                                    </div>
-                                </details>
-
-                                <div class="line-extra">
-                                    <button type="button" title="Omhoog" disabled="@(lineIndex == 0)" @onclick="() => MoveLine(g, lineIndex, -1)">↑</button>
-                                    <button type="button" title="Omlaag" disabled="@(lineIndex == g.Lines.Count - 1)" @onclick="() => MoveLine(g, lineIndex, 1)">↓</button>
-                                    <button type="button" class="danger" title="Regel verwijderen" @onclick="() => RemoveLine(g, lineIndex)">✕</button>
-                                </div>
-                            </div>
-                        }
-                        <button type="button" class="add" @onclick="() => AddLine(g)">+ Regel toevoegen</button>
-                    }
-                </fieldset>
-            }
-
-            @* Typen/klikken hier telt niet als wijziging aan de offerte (zie README §4): de stopPropagation
-               hieronder houdt dit los van het @oninput/@onchange van het formulier hierboven (Touch()).
-               Het toevoegen van een groep via de dropdown mutateert de offerte wel degelijk en roept
-               Touch() daarom rechtstreeks zelf aan. *@
-            <fieldset class="add-group" data-catalog @oninput:stopPropagation="true" @onchange:stopPropagation="true">
-                <legend>Groep toevoegen</legend>
-
-                <button type="button" class="add" @onclick="AddGroup">+ Nieuwe groep (zonder naam)</button>
-
-                <datalist id="groepen-catalogus">
-                    @foreach (var name in Catalog.GroupCatalog)
-                    {
-                        <option value="@name"></option>
-                    }
-                </datalist>
-                <datalist id="merken-catalogus">
-                    @foreach (var brand in BrandNames())
-                    {
-                        <option value="@brand"></option>
-                    }
-                </datalist>
-
-                <select aria-label="Groep toevoegen" @bind="_selectedGroupToAdd" @bind:event="onchange" @bind:after="AddSelectedGroup">
-                    <option value="">Kies een groep…</option>
-                    @foreach (var name in Catalog.GroupCatalog)
-                    {
-                        <option value="@name">@name</option>
-                    }
-                </select>
-
-                <details>
-                    <summary>Lijst met groepen beheren</summary>
-                    <ul class="catalog">
-                        @foreach (var name in Catalog.GroupCatalog)
-                        {
-                            <li>
-                                <span>@name</span>
-                                <button type="button" class="danger" title="Uit de lijst verwijderen" @onclick="() => RemoveCatalogGroup(name)">✕</button>
-                            </li>
-                        }
-                    </ul>
-                    <div class="group-head">
-                        <input class="grow" @bind="_newCatalogName" @bind:event="oninput" placeholder="Nieuwe groep, bv. Zetel" @onkeydown="OnCatalogNameKeyDown" />
-                        <button type="button" @onclick="AddCatalogName">Toevoegen</button>
-                    </div>
-                    <details class="advanced">
-                        <summary>Geavanceerd</summary>
-                        <button type="button" class="reset" @onclick="ResetGroupCatalog">Standaardlijst herstellen…</button>
-                    </details>
-                </details>
-
-                <details>
-                    <summary>Merken en meubels beheren</summary>
-                    <p class="hint">
-                        Voeg merken en meubels toe of verwijder ze. Nieuwe merken en meubels die je op een offerte invult, worden ook onthouden.
-                    </p>
-                    <div class="group-head">
-                        <input class="grow" @bind="_newBrandName" @bind:event="oninput" placeholder="Nieuw merk, bv. Vitra" @onkeydown="OnBrandNameKeyDown" />
-                        <button type="button" @onclick="AddBrand">Merk toevoegen</button>
-                    </div>
-                    <ul class="brands">
-                        @foreach (var brand in BrandNames())
-                        {
-                            <li>
-                                <div class="brand-head">
-                                    <strong>@brand</strong>
-                                    <button type="button" class="danger" title="Merk verwijderen" @onclick="() => RemoveBrand(brand)">✕</button>
-                                </div>
-                                <ul class="catalog">
-                                    @foreach (var item in Catalog.BrandCatalog[brand])
-                                    {
-                                        <li>
-                                            <span>@item</span>
-                                            <button type="button" class="danger" title="Meubel verwijderen" @onclick="() => RemoveBrandItem(brand, item)">✕</button>
-                                        </li>
-                                    }
-                                </ul>
-                                <div class="group-head">
-                                    <input class="grow" value="@NewItem(brand)" @oninput="e => SetNewItem(brand, e.Value?.ToString() ?? string.Empty)" placeholder="@($"Nieuw meubel bij {brand}")" @onkeydown="e => OnBrandItemKeyDown(e, brand)" />
-                                    <button type="button" @onclick="() => AddBrandItem(brand)">Toevoegen</button>
-                                </div>
-                            </li>
-                        }
-                    </ul>
-                    <details class="advanced">
-                        <summary>Geavanceerd</summary>
-                        <button type="button" class="reset" @onclick="ResetBrandCatalog">Standaardlijst herstellen…</button>
-                    </details>
-                </details>
-            </fieldset>
-
-            <!-- ===== Extra regels ===== -->
-            <fieldset>
-                <legend>Extra regels (levering, korting, ...)</legend>
-                <p class="hint">Een negatief bedrag is een korting.</p>
-                @for (var ei = 0; ei < _quote.ExtraLines.Count; ei++)
-                {
-                    var e = _quote.ExtraLines[ei];
-                    var extraIndex = ei;
-                    <div class="group-head">
-                        <input class="grow" @bind="e.Label" @bind:event="oninput" placeholder="Omschrijving" />
-                        <input class="price" type="number" step="0.01" @bind="e.Amount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Bedrag" />
-                        <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveExtraLine(extraIndex)">✕</button>
-                    </div>
-                }
-                <button type="button" class="add" @onclick="AddExtraLine">+ Extra regel</button>
-            </fieldset>
-
-            <!-- ===== Voorwaarden ===== -->
-            <fieldset>
-                <legend>Voorwaarden</legend>
-                <label>Betalingsvoorwaarden (één per regel)
-                    <textarea rows="3" @bind="_quote.PaymentTerms" @bind:event="oninput"></textarea>
-                </label>
-                <label>Geldigheid <input @bind="_quote.Validity" @bind:event="oninput" /></label>
-                <label>Leveringstermijn <input @bind="_quote.DeliveryTerm" @bind:event="oninput" placeholder="bv. 12 werkweken" /></label>
-            </fieldset>
-
-            <div class="summary">
-                <div><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
-                <div class="net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
-            </div>
-        </form>
-    </div>
-
-    <div class="preview-pane">
-        <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack" OnEditCustomer="OpenCustomerDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog" />
-    </div>
+<div class="preview-pane">
+    <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack"
+                  OnEditCustomer="OpenCustomerDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog"
+                  OnEditGroup="OpenGroupDialog" OnEditExtraLines="OpenExtraLinesDialog" OnEditTerms="OpenTermsDialog" />
 </div>
 
 @code {
@@ -412,7 +93,6 @@
     private const string DraftKey = "aldente.draft";
 
     private Quote _quote = QuoteFactory.EmptyQuote();
-    private readonly HashSet<QuoteGroup> _collapsed = new();
     private PrintMode _mode = PrintMode.Blank;
     private bool _showBack = true;
     private PrintSettingsDialog? _printSettingsDialog;
@@ -421,11 +101,14 @@
     private CustomerEditDialog? _customerDialog;
     private SubjectEditDialog? _subjectDialog;
     private ServicesEditDialog? _servicesDialog;
-    private string _selectedGroupToAdd = "";
-    private string _selectedClientId = "";
-    private string _newCatalogName = "";
-    private string _newBrandName = "";
-    private readonly Dictionary<string, string> _newItemByBrand = new();
+    private GroupEditDialog? _groupDialog;
+    private ExtraLinesEditDialog? _extraLinesDialog;
+    private TermsEditDialog? _termsDialog;
+    private CatalogManagementDialog? _catalogDialog;
+
+    /// De groep die nu in _groupDialog bewerkt wordt: null = een nieuwe groep (via "+ Groep toevoegen"),
+    /// anders de bestaande groep (per verwijzing) die bij "Opslaan"/"Groep verwijderen" vervangen/verwijderd wordt.
+    private QuoteGroup? _editingGroup;
 
     /// Toestand van de offerte zoals ze laatst opgeslagen (of geopend) is, om niet-opgeslagen wijzigingen te
     /// herkennen (zie "Mijn offertes"). Vergeleken als JSON, net als in de Angular-legacy.
@@ -465,6 +148,14 @@
         }
     }
 
+    private async Task OpenCatalogManagement()
+    {
+        if (_catalogDialog is not null)
+        {
+            await _catalogDialog.OpenAsync();
+        }
+    }
+
     private async Task OpenCustomerDialog()
     {
         if (_customerDialog is not null)
@@ -481,6 +172,8 @@
         _quote.City = edit.City;
         _quote.Phone = edit.Phone;
         _quote.Email = edit.Email;
+        _quote.Place = edit.Place;
+        _quote.Date = edit.Date;
         Touch();
     }
 
@@ -509,6 +202,79 @@
     private void ApplyServicesEdit(List<ServiceLine> services)
     {
         _quote.Services = services;
+        Touch();
+    }
+
+    // ---- groepen (roadmap-stap 16) ----
+    private async Task OpenGroupDialog(QuoteGroup group)
+    {
+        var isExisting = _quote.Groups.Contains(group);
+        _editingGroup = isExisting ? group : null;
+        if (_groupDialog is not null)
+        {
+            await _groupDialog.OpenAsync(group, isExisting);
+        }
+    }
+
+    private void ApplyGroupEdit(QuoteGroup edited)
+    {
+        if (_editingGroup is not null)
+        {
+            var index = _quote.Groups.IndexOf(_editingGroup);
+            if (index >= 0)
+            {
+                _quote.Groups[index] = edited;
+            }
+        }
+        else
+        {
+            _quote.Groups.Add(edited);
+        }
+
+        _editingGroup = null;
+        Touch();
+        _ = Catalog.LearnFromQuoteAsync(_quote);
+    }
+
+    private void DeleteEditingGroup()
+    {
+        if (_editingGroup is not null)
+        {
+            _quote.Groups.Remove(_editingGroup);
+            _editingGroup = null;
+            Touch();
+        }
+    }
+
+    // ---- extra regels (roadmap-stap 16) ----
+    private async Task OpenExtraLinesDialog()
+    {
+        if (_extraLinesDialog is not null)
+        {
+            await _extraLinesDialog.OpenAsync(_quote);
+        }
+    }
+
+    private void ApplyExtraLinesEdit(List<QuoteExtraLine> lines)
+    {
+        _quote.ExtraLines = lines;
+        Touch();
+    }
+
+    // ---- voorwaarden (roadmap-stap 16) ----
+    private async Task OpenTermsDialog()
+    {
+        if (_termsDialog is not null)
+        {
+            await _termsDialog.OpenAsync(_quote);
+        }
+    }
+
+    private void ApplyTermsEdit(TermsEdit edit)
+    {
+        _quote.PaymentTerms = edit.PaymentTerms;
+        _quote.Validity = edit.Validity;
+        _quote.DeliveryTerm = edit.DeliveryTerm;
         Touch();
     }
 
@@ -605,7 +371,6 @@
     {
         _quote = CloneQuote(rec.Quote);
         _quote.Id = rec.Id;
-        _collapsed.Clear();
         Touch();
         _baseline = JsonSerializer.Serialize(_quote);
         Notify("");
@@ -617,7 +382,6 @@
         copy.Id = null;
         copy.Date = QuoteFactory.EmptyQuote().Date;
         _quote = copy;
-        _collapsed.Clear();
         await SaveQuote();
     }
 
@@ -700,289 +464,11 @@
         return false;
     }
 
-    private QuoteTotals Totals => QuoteCalculations.ComputeTotals(_quote);
-
-    private static string Money(decimal n)
-    {
-        var neg = n < 0;
-        var s = Math.Abs(n).ToString("#,0.##", CultureInfo.GetCultureInfo("nl-BE"));
-        return $"{(neg ? "- " : "")}€ {s}";
-    }
-
-    private static decimal GroupTotal(QuoteGroup g) => g.Lines.Sum(QuoteCalculations.LineTotal);
-
-    private bool IsCollapsed(QuoteGroup g) => _collapsed.Contains(g);
-
-    private void Toggle(QuoteGroup g)
-    {
-        if (!_collapsed.Remove(g)) _collapsed.Add(g);
-    }
-
-    private void CollapseAll(bool collapse)
-    {
-        _collapsed.Clear();
-        if (collapse)
-        {
-            foreach (var g in _quote.Groups) _collapsed.Add(g);
-        }
-    }
-
-    /// Elke wijziging bubbelt hier naartoe (net als in de Angular-versie).
-    private void OnFormChanged() => Touch();
-
-    /// Bij het verlaten van een veld (change, geen input): ook de merken/meubels op de offerte onthouden.
-    private void OnFormCommitted()
-    {
-        Touch();
-        _ = Catalog.LearnFromQuoteAsync(_quote);
-    }
-
-    private void OnPhoneInput(ChangeEventArgs e)
-    {
-        _quote.Phone = QuoteCalculations.FormatPhone(e.Value?.ToString());
-        Touch();
-    }
-
-    private void AddGroup()
-    {
-        _quote.Groups.Add(QuoteFactory.NewGroup(""));
-        Touch();
-    }
-
-    // ---- klantenbestand (roadmap-stap 15) ----
-    private void ApplySelectedClient()
-    {
-        if (string.IsNullOrEmpty(_selectedClientId))
-        {
-            return;
-        }
-
-        var client = Clients.Clients.FirstOrDefault(c => c.Id == _selectedClientId);
-        if (client is not null)
-        {
-            ClientStore.ApplyToQuote(client, _quote);
-        }
-
-        _selectedClientId = "";
-        Touch();
-    }
-
-    private Task SaveCurrentAsClient() =>
-        string.IsNullOrWhiteSpace(_quote.CustomerName) ? Task.CompletedTask : Clients.SaveFromQuoteAsync(_quote);
-
-    private Task RemoveClient(string id) => Clients.RemoveAsync(id);
-
-    // ---- lijstbeheer: groepen (dropdown + "Lijst met groepen beheren") ----
-    private void AddSelectedGroup()
-    {
-        if (string.IsNullOrEmpty(_selectedGroupToAdd))
-        {
-            return;
-        }
-
-        _quote.Groups.Add(QuoteFactory.NewGroup(_selectedGroupToAdd));
-        _selectedGroupToAdd = "";
-        Touch();
-    }
-
-    private Task AddGroupToCatalog(QuoteGroup g) => Catalog.AddGroupAsync(g.Name);
-
-    private Task AddCatalogName()
-    {
-        var task = Catalog.AddGroupAsync(_newCatalogName);
-        _newCatalogName = "";
-        return task;
-    }
-
-    private async Task OnCatalogNameKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await AddCatalogName();
-        }
-    }
-
-    private async Task RemoveCatalogGroup(string name)
-    {
-        if (await Confirm($"Ben je zeker dat je \"{name}\" uit de lijst met groepen wilt verwijderen?"))
-        {
-            await Catalog.RemoveGroupAsync(name);
-        }
-    }
-
-    private async Task ResetGroupCatalog()
-    {
-        var n = Catalog.GroupCatalog.Count;
-        if (await ConfirmReset(
-            "De lijst met groepen terugzetten naar de standaardlijst?",
-            $"Je huidige lijst ({n} groepen) wordt vervangen door de standaardgroepen. Opgeslagen offertes blijven ongewijzigd."))
-        {
-            await Catalog.ResetGroupCatalogAsync();
-        }
-    }
-
-    // ---- lijstbeheer: merken en meubels ----
-    private List<string> BrandNames() => [.. Catalog.BrandCatalog.Keys.OrderBy(b => b, StringComparer.OrdinalIgnoreCase)];
-
-    private string NewItem(string brand) => _newItemByBrand.TryGetValue(brand, out var value) ? value : "";
-
-    private void SetNewItem(string brand, string value) => _newItemByBrand[brand] = value;
-
-    private Task AddBrand()
-    {
-        var task = Catalog.AddBrandAsync(_newBrandName);
-        _newBrandName = "";
-        return task;
-    }
-
-    private async Task OnBrandNameKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await AddBrand();
-        }
-    }
-
-    private Task AddBrandItem(string brand)
-    {
-        var task = Catalog.AddBrandItemAsync(brand, NewItem(brand));
-        SetNewItem(brand, "");
-        return task;
-    }
-
-    private async Task OnBrandItemKeyDown(KeyboardEventArgs e, string brand)
-    {
-        if (e.Key == "Enter")
-        {
-            await AddBrandItem(brand);
-        }
-    }
-
-    private async Task RemoveBrand(string brand)
-    {
-        if (await Confirm($"Ben je zeker dat je het merk \"{brand}\" met al zijn meubels uit de lijst wilt verwijderen?"))
-        {
-            await Catalog.RemoveBrandAsync(brand);
-        }
-    }
-
-    private async Task RemoveBrandItem(string brand, string item)
-    {
-        if (await Confirm($"Ben je zeker dat je \"{item}\" bij {brand} uit de lijst wilt verwijderen?"))
-        {
-            await Catalog.RemoveBrandItemAsync(brand, item);
-        }
-    }
-
-    private async Task ResetBrandCatalog()
-    {
-        var n = Catalog.BrandCatalog.Count;
-        if (await ConfirmReset(
-            "De lijst met merken en meubels terugzetten naar de standaardlijst?",
-            $"Je huidige lijst ({n} merken met hun meubels) wordt vervangen door de standaardmerken. Opgeslagen offertes blijven ongewijzigd."))
-        {
-            await Catalog.ResetBrandCatalogAsync();
-        }
-    }
-
-    /// Dubbele bevestiging voor het terugzetten van een lijst: eerst een bevestiging met wat er verloren gaat,
-    /// daarna moet het woord HERSTEL getypt worden. Zo gebeurt dit nooit per ongeluk (zie README §4).
-    private async Task<bool> ConfirmReset(string what, string consequence)
-    {
-        if (!await Confirm($"{what}\n\n{consequence}\n\nDit kan niet ongedaan gemaakt worden. Doorgaan?"))
-        {
-            return false;
-        }
-
-        try
-        {
-            var typed = await JS.InvokeAsync<string?>("prompt", "Typ HERSTEL (in hoofdletters) om te bevestigen:");
-            return (typed ?? "").Trim() == "HERSTEL";
-        }
-        catch (JSDisconnectedException)
-        {
-            return false;
-        }
-    }
-
-    private async Task RemoveGroup(int gi)
-    {
-        var g = _quote.Groups[gi];
-        var naam = string.IsNullOrWhiteSpace(g.Name) ? "zonder naam" : g.Name;
-        if (await Confirm($"Ben je zeker dat je de groep \"{naam}\" met alle regels wilt verwijderen?"))
-        {
-            _quote.Groups.RemoveAt(gi);
-            Touch();
-        }
-    }
-
-    private void MoveGroup(int gi, int delta)
-    {
-        var target = gi + delta;
-        if (target < 0 || target >= _quote.Groups.Count) return;
-        (_quote.Groups[gi], _quote.Groups[target]) = (_quote.Groups[target], _quote.Groups[gi]);
-        Touch();
-    }
-
-    private void AddLine(QuoteGroup g)
-    {
-        g.Lines.Add(QuoteFactory.NewLine());
-        Touch();
-    }
-
-    private async Task RemoveLine(QuoteGroup g, int li)
-    {
-        if (await Confirm("Ben je zeker dat je deze regel wilt verwijderen?"))
-        {
-            g.Lines.RemoveAt(li);
-            Touch();
-        }
-    }
-
-    private void MoveLine(QuoteGroup g, int li, int delta)
-    {
-        var target = li + delta;
-        if (target < 0 || target >= g.Lines.Count) return;
-        (g.Lines[li], g.Lines[target]) = (g.Lines[target], g.Lines[li]);
-        Touch();
-    }
-
-    private void AddService()
-    {
-        _quote.Services.Add(QuoteFactory.NewService());
-        Touch();
-    }
-
-    private async Task RemoveService(int si)
-    {
-        if (await Confirm("Ben je zeker dat je deze dienst wilt verwijderen?"))
-        {
-            _quote.Services.RemoveAt(si);
-            Touch();
-        }
-    }
-
-    private void AddExtraLine()
-    {
-        _quote.ExtraLines.Add(new QuoteExtraLine { Label = "", Amount = 0 });
-        Touch();
-    }
-
-    private async Task RemoveExtraLine(int ei)
-    {
-        if (await Confirm("Ben je zeker dat je deze regel wilt verwijderen?"))
-        {
-            _quote.ExtraLines.RemoveAt(ei);
-            Touch();
-        }
-    }
-
     private async Task ConfirmNew()
     {
         if (!IsDirty || await Confirm("De offerte heeft niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
         {
             _quote = QuoteFactory.EmptyQuote();
-            _collapsed.Clear();
             Touch();
             _baseline = JsonSerializer.Serialize(_quote);
         }
@@ -993,7 +479,6 @@
         if (!IsDirty || await Confirm("De offerte heeft niet-opgeslagen wijzigingen. Die gaan verloren. Doorgaan?"))
         {
             _quote = QuoteFactory.SampleQuote();
-            _collapsed.Clear();
             Touch();
             _baseline = JsonSerializer.Serialize(QuoteFactory.EmptyQuote());
         }

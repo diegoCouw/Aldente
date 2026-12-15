@@ -47,7 +47,7 @@ html, body {
         print-color-adjust: exact;
     }
 
-    .toolbar, .form-pane, .export-stage {
+    .toolbar, .export-stage {
         display: none !important;
     }
 
@@ -58,7 +58,7 @@ html, body {
     }
 
     body.printing-test .toolbar,
-    body.printing-test .layout {
+    body.printing-test .preview-pane {
         display: none !important;
     }
 
@@ -69,7 +69,7 @@ html, body {
     /* PDF-export: toont enkel de verborgen, altijd-volledige weergave (export-stage), ongeacht de gekozen
        afdrukmodus/achterzijde-optie in de werkbalk. */
     body.exporting-pdf .toolbar,
-    body.exporting-pdf .layout {
+    body.exporting-pdf .preview-pane {
         display: none !important;
     }
 

@@ -1,0 +1,70 @@
+@* Dialoog voor de extra regels (levering, korting, ...) onderaan de totalen: geopend door op het totalen-blok
+   op de A4-weergave te klikken (roadmap-stap 16, onderdeel "Extra regels"). *@
+@using System.Globalization
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Extra regels</h2>
+        <p class="hint">Een negatief bedrag is een korting.</p>
+        @for (var ei = 0; ei < _lines.Count; ei++)
+        {
+            var e = _lines[ei];
+            var extraIndex = ei;
+            <div class="line">
+                <input class="grow" @bind="e.Label" @bind:event="oninput" placeholder="Omschrijving" />
+                <input class="price" type="number" step="0.01" @bind="e.Amount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Bedrag" />
+                <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveLine(extraIndex)">✕</button>
+            </div>
+        }
+        <button type="button" class="add" @onclick="AddLine">+ Extra regel</button>
+
+        <div class="buttons">
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private List<QuoteExtraLine> _lines = [];
+
+    [Parameter] public EventCallback<List<QuoteExtraLine>> OnSave { get; set; }
+
+    public async Task OpenAsync(Quote quote)
+    {
+        _lines = quote.ExtraLines.Select(l => new QuoteExtraLine { Label = l.Label, Amount = l.Amount }).ToList();
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private void AddLine() => _lines.Add(new QuoteExtraLine { Label = "", Amount = 0 });
+
+    private void RemoveLine(int index) => _lines.RemoveAt(index);
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(_lines);
+        await Close();
+    }
+}

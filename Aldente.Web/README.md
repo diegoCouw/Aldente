@@ -497,6 +497,57 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     Getest via headless Edge (CDP): een lege offerte toont de "+"-placeholder; klikken opent de dialoog; twee
     diensten toevoegen (Opmeting € 75, Plaatsing € 150) en opslaan toont beide in de A4-weergave mét
     "✎ bewerken", in het zijformulier, én het totaal klopt (€ 225). Screenshot ter controle genomen.
+23. **Interactieve invoer, laatste onderdelen: Groepen/regels, Extra regels, Voorwaarden — en het zijformulier
+    is nu volledig verdwenen** (roadmap-stap 16 helemaal afgerond, in één keer op Diego's vraag). Alle
+    offertevelden staan nu rechtstreeks op de A4-weergave; het zijformulier (`<div class="layout">`/
+    `.form-pane`) bestaat niet meer.
+    - **Groepen/regels**: zoals Diego eerder koos ("per groep, met een lijst-achtige dialoog"), is elke regel
+      van een groep op de A4-weergave klikbaar (dashed vak, "✎ bewerken" op de laatste regel) en opent dat de
+      **hele groep** (naam + alle regels samen) in de nieuwe `FE/Components/GroupEditDialog.razor` - exact
+      dezelfde velden per regel als voorheen in het zijformulier (aantal, variant, merk/meubel + suggesties,
+      afmeting+eenheid, afwerking, prijs+opmerking, korting, details, en het interne kostprijs/marge-blok),
+      plus verplaatsen (↑/↓) en verwijderen van een regel, en onderaan "Groep verwijderen" (enkel bij een
+      bestaande groep, met bevestiging). Een nieuwe groep begin je met **"+ Groep toevoegen"** (enkel op het
+      scherm, nooit afgedrukt, net onder de laatste pagina): dat opent dezelfde dialoog voor een lege, nog niet
+      aan de offerte toegevoegde groep; bij "Opslaan" wordt ze toegevoegd (bij een bestaande groep vervangen,
+      op basis van een referentie-vergelijking die `QuoteEditor` bijhoudt zolang de dialoog open staat).
+    - **Extra regels**: het hele totalenblok (`.totals`) op de A4-weergave is klikbaar en opent
+      `FE/Components/ExtraLinesEditDialog.razor` (omschrijving + bedrag, toevoegen/verwijderen) - zelfde
+      opzet als Diensten: één lijst-dialoog, een kopie van `Quote.ExtraLines` die pas bij "Opslaan" de hele
+      lijst vervangt.
+    - **Voorwaarden**: het voorwaarden-blok op de slotpagina is klikbaar en opent
+      `FE/Components/TermsEditDialog.razor` (betalingsvoorwaarden, geldigheid, leveringstermijn - een nieuw
+      `FE/Models/TermsEdit.cs`-record, zelfde `EventCallback<T>`-patroon als de andere velden).
+    - **Plaats en datum** (stonden tot nu toe nergens als los "Interactieve invoer"-onderdeel genoemd, maar
+      hoorden bij geen enkele van de bovenstaande dialogen) zijn toegevoegd aan `CustomerEditDialog` (met
+      "Klant", in dezelfde dialoog, want het zijn allebei velden rond het adresblok): het `.meta`-blokje
+      (plaats/datum/offertenummer, rechts naast het adresblok) is nu ook klikbaar en opent dezelfde
+      klantdialoog. `CustomerEdit` kreeg er `Place`/`Date` bij.
+    - **"Bestaande klant"-dropdown en "★ bewaar als klant"** (roadmap-stap 15) zijn mee verhuisd naar
+      `CustomerEditDialog` (ze horen inhoudelijk bij het klantgegevens-invullen); `ClientStore` kreeg een
+      `SaveFieldsAsync(...)`-methode (dezelfde logica als `SaveFromQuoteAsync`, maar op losse velden i.p.v.
+      rechtstreeks op `Quote`, want de dialoog werkt met een eigen kopie, niet met `_quote`).
+    - **Lijstbeheer verhuisd naar een eigen dialoog**: groepen-/merken-/meubelslijst en het klantenbestand
+      (verwijderen) horen niet bij één offerte, dus verhuisden ze naar een nieuwe
+      `FE/Components/CatalogManagementDialog.razor`, opgeroepen via een nieuwe werkbalkknop **"Lijsten
+      beheren"**. Zelfde functionaliteit als voorheen (toevoegen/verwijderen/standaardlijst herstellen met
+      dubbele HERSTEL-bevestiging), enkel verplaatst.
+    - **Werkbalk uitgebreid**: "Opslaan", "Mijn offertes (n)", "Nieuwe offerte", "Voorbeeld laden" en de
+      status-melding stonden voorheen boven het zijformulier, en staan nu in de werkbalk bovenaan (naast
+      Afdrukinstellingen/Lijsten beheren/PDF/Afdrukken), want er is geen zijformulier meer om ze boven te
+      zetten.
+    - `QuoteEditor.razor`/`.razor.css` zijn hierdoor fors ingekort: alle sidebar-specifieke velden/methoden
+      (collapse/toggle, move/remove regel of groep via het formulier, lijstbeheer-methoden, enz.) zijn weg;
+      wat overblijft is de werkbalk, de dialogen en de ene, nu volledig brede `<QuotePreview>`.
+    Geen nieuwe unit tests (zuiver UI-laag, geen nieuwe berekeningen) - **97 tests**, `dotnet test` blijft
+    groen. Getest via headless Edge (CDP): een bestaande groep bewerken (naam wijzigen) toont de wijziging
+    meteen op de A4-weergave; "+ Groep toevoegen" opent een lege dialoog zonder "Groep verwijderen"-knop;
+    een extra regel toevoegen via het totalenblok toont ze meteen in de totalen (en het nieuwe totaal klopt);
+    de voorwaarden-dialoog toont de bestaande tekst; het `.meta`-blok opent de klantdialoog met plaats/datum
+    erbij; "Lijsten beheren" toont de groepen-/merken-lijsten. Nergens een onverwerkte fout
+    (`blazor-error-ui` bleef verborgen). Screenshots genomen van de werkbalk, de groepen/totalen op het
+    scherm, én met `Emulation.setEmulatedMedia('print')` ter controle dat alle stippellijn-kaders/
+    "✎ bewerken"-labels bij het afdrukken onzichtbaar blijven (enkel de gewone offertetekst, zoals voorheen).
 
 ## 5. Techniek
 
@@ -548,18 +599,11 @@ plannen):
     diensten (omschrijving + eventueel prijs of prijs per uur), telt mee in het totaal~~ — klaar, zie §4 punt 17.
 15. ~~**Klantenbestand**: tabel met klanten om een nieuwe offerte sneller te starten met bestaande
     klantgegevens~~ — klaar, zie §4 punt 18.
-16. **Interactieve invoer op het voorbeeld zelf** (vervangt het huidige zijformulier volledig, bewust
-    **stap voor stap per sectie** uitgewerkt — klik per meubel-groep op de hele groep, met een lijst-achtige
-    dialoog voor de regels samen, niet per losse regel): in plaats van alle velden links in een formulier,
-    klik je rechtstreeks op de plaats op de offerte waar iets moet komen (bv. de adresregels) om het via een
-    dialoog in te vullen. Een lege plaats toont een duidelijke "+"; een onvolledig ingevulde plaats toont
-    duidelijk welke verplichte velden nog ontbreken; zodra er iets staat, verschijnt een bewerk-knop ernaast
-    om het aan te passen. Werkt zowel op desktop als (vooral) op gsm.
-    - ~~Klant/adresblok~~ — **klaar**, zie §4 punt 19.
-    - ~~Betreft~~ — **klaar**, zie §4 punt 20.
-    - ~~Diensten~~ — **klaar**, zie §4 punt 22.
-    - Nog te doen, elk als eigen commit: Groepen/regels (per groep, met de regels samen in één dialoog),
-      Extra regels, Voorwaarden. Pas als al deze onderdelen gedekt zijn, verdwijnt het huidige zijformulier.
+16. ~~**Interactieve invoer op het voorbeeld zelf**~~ — **volledig klaar**, zie §4 punten 19, 20, 21, 22, 23.
+    Alle offertevelden staan nu rechtstreeks op de A4-weergave (klant/adresblok + plaats/datum, betreft,
+    diensten, groepen/regels per groep in één dialoog, extra regels, voorwaarden); het zijformulier is
+    verdwenen. Lijstbeheer (groepen/merken/meubels/klantenbestand) zit in een eigen dialoog ("Lijsten
+    beheren" in de werkbalk), los van één specifieke offerte.
 17. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 18. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
     raadplegen vanuit de offerte, met de oorspronkelijke aankoopprijs en een `DateOnly`-veld ("in voorraad
@@ -611,10 +655,8 @@ Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóó
   met de persoon in kwestie.
 - ~~**Klantenbestand**~~ (§6-15): tabel met klanten om sneller een nieuwe offerte te starten. **Klaar**, zie
   §4 punt 18.
-- **Interactieve invoer** (§6-16): klik-op-de-plaats-zelf-invullen i.p.v. het huidige zijformulier (zie §6 voor
-  het volledige gedrag: lege plaats toont "+", onvolledige plaats toont wat nog ontbreekt, ingevulde plaats
-  krijgt een bewerk-knop) — **vervangt het zijformulier volledig**, ook bedoeld om de app op een gsm veel
-  makkelijker bedienbaar te maken.
+- ~~**Interactieve invoer**~~ (§6-16): klik-op-de-plaats-zelf-invullen i.p.v. het zijformulier. **Klaar**, zie
+  §4 punten 19-23 (het zijformulier is volledig verdwenen).
 - **Magazijn/stockluik** (§6-18): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
   historiek, raadpleegbaar vanuit de offerte) — expliciet pas **ná** de gedeelde opslag/BE gepland, bewust
   een klein, apart onderdeel, niet de hoofdfunctie van de app.

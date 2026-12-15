@@ -47,7 +47,8 @@
                                     <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                                 }
                             </div>
-                            <div class="meta">
+                            <div class="meta" role="button" tabindex="0" title="Klik om de plaats/datum te bewerken"
+                                 @onclick="EditCustomer" @onkeydown="OnCustomerKeyDown">
                                 <div>@Quote.Place @FormattedDate()</div>
                                 @if (!string.IsNullOrWhiteSpace(Quote.Number))
                                 {
@@ -94,10 +95,12 @@
                     break;
                 case PreviewBlockKind.Line:
                     var measureLine = b.Line!;
-                    <div class="blk line-blk @(b.First ? "gfirst" : "") @(b.Last ? "glast" : "")">
+                    <div class="blk line-blk @(b.First ? "gfirst" : "") @(b.Last ? "glast" : "")"
+                         role="button" tabindex="0" title="Klik om deze groep te bewerken"
+                         @onclick="() => EditGroup(b.Group!)" @onkeydown="e => OnGroupKeyDown(e, b.Group!)">
                         @if (b.First)
                         {
-                            <h3>@b.Group!.Name</h3>
+                            <h3>@b.Group!.Name:</h3>
                         }
                         <div class="line @(measureLine.IsVariant ? "variant" : "")">
                             <div class="desc">
@@ -140,16 +143,22 @@
                                 }
                             </div>
                         </div>
+                        @if (b.Last)
+                        {
+                            <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
+                        }
                     </div>
                     break;
                 case PreviewBlockKind.Totals:
-                    <div class="blk totals">
+                    <div class="blk totals" role="button" tabindex="0" title="Klik om extra regels te bewerken"
+                         @onclick="EditExtraLines" @onkeydown="OnExtraLinesKeyDown">
                         <div class="row"><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
                         @foreach (var extra in Quote.ExtraLines)
                         {
                             <div class="row"><span>@extra.Label</span><span>@Money(extra.Amount)</span></div>
                         }
                         <div class="row net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
+                        <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                     </div>
                     break;
             }
@@ -200,7 +209,8 @@
                                                 <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                                             }
                                         </div>
-                                        <div class="meta">
+                                        <div class="meta" role="button" tabindex="0" title="Klik om de plaats/datum te bewerken"
+                                             @onclick="EditCustomer" @onkeydown="OnCustomerKeyDown">
                                             <div>@Quote.Place @FormattedDate()</div>
                                             @if (!string.IsNullOrWhiteSpace(Quote.Number))
                                             {
@@ -247,10 +257,12 @@
                                 break;
                             case PreviewBlockKind.Line:
                                 var line = b.Line!;
-                                <div class="blk line-blk @(b.First ? "gfirst" : "") @(b.Last ? "glast" : "")">
+                                <div class="blk line-blk @(b.First ? "gfirst" : "") @(b.Last ? "glast" : "")"
+                                     role="button" tabindex="0" title="Klik om deze groep te bewerken"
+                                     @onclick="() => EditGroup(b.Group!)" @onkeydown="e => OnGroupKeyDown(e, b.Group!)">
                                     @if (b.First)
                                     {
-                                        <h3>@b.Group!.Name</h3>
+                                        <h3>@b.Group!.Name:</h3>
                                     }
                                     <div class="line @(line.IsVariant ? "variant" : "")">
                                         <div class="desc">
@@ -293,16 +305,22 @@
                                             }
                                         </div>
                                     </div>
+                                    @if (b.Last)
+                                    {
+                                        <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
+                                    }
                                 </div>
                                 break;
                             case PreviewBlockKind.Totals:
-                                <div class="blk totals">
+                                <div class="blk totals" role="button" tabindex="0" title="Klik om extra regels te bewerken"
+                                     @onclick="EditExtraLines" @onkeydown="OnExtraLinesKeyDown">
                                     <div class="row"><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
                                     @foreach (var extra in Quote.ExtraLines)
                                     {
                                         <div class="row"><span>@extra.Label</span><span>@Money(extra.Amount)</span></div>
                                     }
                                     <div class="row net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
+                                    <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                                 </div>
                                 break;
                         }
@@ -344,12 +362,19 @@
         </div>
     }
 
+    @* Groep toevoegen (roadmap-stap 16): enkel op het scherm, nooit afgedrukt - opent meteen de bewerk-dialoog
+       voor de nieuwe (nog lege) groep, net zoals bij een bestaande groep. *@
+    <div class="add-group-bar">
+        <button type="button" @onclick="AddGroup">+ Groep toevoegen</button>
+    </div>
+
     @* ============ Slotpagina: voorwaarden + handtekening ============ *@
     <div class="spread">
         <section class="sheet">
             <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
             <div class="body">
-                <div class="terms pre">
+                <div class="terms pre" role="button" tabindex="0" title="Klik om de voorwaarden te bewerken"
+                     @onclick="EditTerms" @onkeydown="OnTermsKeyDown">
                     <p><strong>Betalingsvoorwaarden:</strong></p>
                     <p class="pre">@Quote.PaymentTerms</p>
                     <p>@Quote.Validity</p>
@@ -357,6 +382,7 @@
                     {
                         <p><strong>Leveringstermijn:</strong> @Quote.DeliveryTerm</p>
                     }
+                    <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                 </div>
 
                 <p class="sign-title">Handtekening voor akkoord:</p>
@@ -423,6 +449,19 @@
     /// Geklikt op de dienstenlijst (roadmap-stap 16): opent de bewerk-dialoog in QuoteEditor.
     [Parameter]
     public EventCallback OnEditServices { get; set; }
+
+    /// Geklikt op een groep (regels), of op "+ Groep toevoegen" (roadmap-stap 16): opent de bewerk-dialoog
+    /// in QuoteEditor, voor een bestaande of voor een nieuwe (nog niet aan de offerte toegevoegde) groep.
+    [Parameter]
+    public EventCallback<QuoteGroup> OnEditGroup { get; set; }
+
+    /// Geklikt op het totalen-blok (roadmap-stap 16): opent de bewerk-dialoog voor de extra regels.
+    [Parameter]
+    public EventCallback OnEditExtraLines { get; set; }
+
+    /// Geklikt op de voorwaarden op de slotpagina (roadmap-stap 16): opent de bewerk-dialoog.
+    [Parameter]
+    public EventCallback OnEditTerms { get; set; }
 
     private ElementReference _measureRef;
     private List<PreviewBlock> _blocks = [];
@@ -495,6 +534,26 @@
 
     private Task OnServicesKeyDown(KeyboardEventArgs e) =>
         e.Key is "Enter" or " " ? EditServices() : Task.CompletedTask;
+
+    // ---- groepen klikbaar maken (roadmap-stap 16) ----
+    private Task EditGroup(QuoteGroup group) => OnEditGroup.InvokeAsync(group);
+
+    private Task OnGroupKeyDown(KeyboardEventArgs e, QuoteGroup group) =>
+        e.Key is "Enter" or " " ? EditGroup(group) : Task.CompletedTask;
+
+    private Task AddGroup() => EditGroup(QuoteFactory.NewGroup(""));
+
+    // ---- extra regels klikbaar maken (roadmap-stap 16) ----
+    private Task EditExtraLines() => OnEditExtraLines.InvokeAsync();
+
+    private Task OnExtraLinesKeyDown(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? EditExtraLines() : Task.CompletedTask;
+
+    // ---- voorwaarden klikbaar maken (roadmap-stap 16) ----
+    private Task EditTerms() => OnEditTerms.InvokeAsync();
+
+    private Task OnTermsKeyDown(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? EditTerms() : Task.CompletedTask;
 
     public void Dispose()
     {

@@ -48,16 +48,21 @@ public sealed class ClientStore
 
     /// Bewaart de klantgegevens van de offerte als klant: bestaat er al een klant met dezelfde naam
     /// (hoofdletterongevoelig), dan wordt die bijgewerkt i.p.v. verdubbeld.
-    public Task<Client> SaveFromQuoteAsync(Quote quote)
+    public Task<Client> SaveFromQuoteAsync(Quote quote) =>
+        SaveFieldsAsync(quote.CustomerName, quote.Street, quote.PostalCode, quote.City, quote.Phone, quote.Email);
+
+    /// Zelfde als <see cref="SaveFromQuoteAsync"/>, maar vanuit losse velden (bv. vanuit CustomerEditDialog,
+    /// die met een eigen kopie werkt in plaats van rechtstreeks met de offerte).
+    public Task<Client> SaveFieldsAsync(string name, string street, string postalCode, string city, string? phone, string? email)
     {
-        var existing = FindByName(quote.CustomerName);
+        var existing = FindByName(name);
         var client = existing ?? new Client { Id = Guid.NewGuid().ToString("N") };
-        client.Name = quote.CustomerName.Trim();
-        client.Street = quote.Street;
-        client.PostalCode = quote.PostalCode;
-        client.City = quote.City;
-        client.Phone = quote.Phone;
-        client.Email = quote.Email;
+        client.Name = name.Trim();
+        client.Street = street;
+        client.PostalCode = postalCode;
+        client.City = city;
+        client.Phone = phone;
+        client.Email = email;
 
         if (existing is null)
         {

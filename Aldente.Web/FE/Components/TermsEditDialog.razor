@@ -1,0 +1,62 @@
+@* Dialoog voor de voorwaarden (betaling/geldigheid/leveringstermijn) op de slotpagina: geopend door op dat
+   blok op de A4-weergave te klikken (roadmap-stap 16, onderdeel "Voorwaarden"). *@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Voorwaarden</h2>
+        <label>Betalingsvoorwaarden (één per regel)
+            <textarea rows="3" @bind="_paymentTerms" @bind:event="oninput"></textarea>
+        </label>
+        <label>Geldigheid <input @bind="_validity" @bind:event="oninput" /></label>
+        <label>Leveringstermijn <input @bind="_deliveryTerm" @bind:event="oninput" placeholder="bv. 12 werkweken" /></label>
+
+        <div class="buttons">
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private string _paymentTerms = "";
+    private string _validity = "";
+    private string _deliveryTerm = "";
+
+    [Parameter] public EventCallback<TermsEdit> OnSave { get; set; }
+
+    public async Task OpenAsync(Quote quote)
+    {
+        _paymentTerms = quote.PaymentTerms;
+        _validity = quote.Validity;
+        _deliveryTerm = quote.DeliveryTerm;
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(new TermsEdit(_paymentTerms, _validity, _deliveryTerm));
+        await Close();
+    }
+}
