@@ -15,4 +15,16 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- PWA (roadmap-stap 9): bij dotnet publish genereert de SDK hieruit service-worker-assets.js en
+       vervangt ze service-worker.js door service-worker.published.js. Bij dotnet run (ontwikkeling) blijft
+       het no-op-bestand actief, zodat wijzigingen meteen zichtbaar zijn zonder cache. De property hieronder
+       moet gezet zijn, anders importeert de SDK de hele generatie-logica niet (geen service-worker-assets.js). -->
+  <PropertyGroup>
+    <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
+  </ItemGroup>
+
 </Project>

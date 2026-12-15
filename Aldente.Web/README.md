@@ -298,6 +298,35 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     geen bestand op disk nodig) voegt een nieuwe offerte toe en de geïmporteerde groep verschijnt na de
     `OnCatalogChanged`-fix meteen in de datalist van het formulier.
 
+14. **PWA** (roadmap-stap 9): de app is installeerbaar als Progressive Web App, met offline-werking na een eerste
+    bezoek.
+    - `FE/wwwroot/manifest.webmanifest`: naam, beschrijving, kleuren, iconen.
+    - `FE/wwwroot/service-worker.js`: tijdens `dotnet run` (ontwikkeling) een **no-op** (doet niets), zodat
+      wijzigingen meteen zichtbaar blijven zonder cache in de weg. `FE/wwwroot/service-worker.published.js`
+      bevat de echte caching-logica (standaard Microsoft-sjabloon: bij installeren alle bestanden uit de
+      gegenereerde assets-lijst cachen, bij activeren oude caches opruimen, bij elk verzoek eerst de cache
+      proberen en anders het netwerk). Bij `dotnet publish` vervangt de SDK `service-worker.js` automatisch door
+      de inhoud van `service-worker.published.js`.
+    - `Aldente.Web.csproj`: naast de `<ServiceWorker>`-koppeling tussen beide bestanden is een
+      `<ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>`-property **vereist**
+      (zonder die property genereert de SDK bij publish geen `service-worker-assets.js` en gebeurt de vervanging
+      hierboven niet — uitgezocht door de `.targets`-bestanden van de geïnstalleerde SDK zelf na te lezen).
+    - `index.html`: manifest-link, `theme-color`, `apple-touch-icon`, en een (met een `if`-controle beveiligde)
+      registratie van de service worker.
+    - **Iconen** (`FE/wwwroot/icons/icon-192.png`, `icon-512.png`): het merkteken bovenaan `FE/wwwroot/logo.svg`
+      (los van de "aldente"-tekst eronder), donker (`#1a1a1a`) op een lichte achtergrond (`#f5f3ef`, zelfde
+      kleuren als het origineel logo), gecentreerd met 20% marge (Android's maskable-veilige zone). Er was geen
+      SVG-naar-PNG-rasterisatietool
+      beschikbaar op deze pc; opgelost door het pad rechtstreeks in te laden in een `<canvas>` (`Path2D` +
+      `getBBox()` voor het centreren/schalen) via headless Edge en als PNG te exporteren
+      (`scratchpad/extract-icon.mjs`, niet in de repo).
+    Getest: `dotnet build` + `dotnet test` (73 tests, groen) na de wijziging, en een volledige `dotnet publish`
+    gevolgd door controle via headless Edge (CDP) op een lokale server (nodig, want service workers vereisen een
+    secure context — `localhost` telt daarvoor): de manifest-link en -inhoud zijn geldig, de service worker
+    bereikt de staat "activated", de Cache Storage API bevat effectief de gecachte bestanden (63 stuks) na een
+    eerste bezoek, de app zelf blijft normaal werken vanaf de gepubliceerde build, en beide iconen zijn
+    bereikbaar met een niet-leeg bestand.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
@@ -332,7 +361,7 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 8. ~~**Controle vóór verzenden**~~ — klaar (zie §4 punt 11). ~~**Lijstbeheer**~~ (groepen/merken/meubels) — klaar
    (zie §4 punt 12). ~~**Mijn offertes**~~ (opslaan/terugvinden/dupliceren/back-up) — klaar (zie §4 punt 13).
    Stap 8 is hiermee volledig afgerond.
-9. **PWA**: manifest, service worker, installeerbaar.
+9. ~~**PWA**: manifest, service worker, installeerbaar~~ — klaar (zie §4 punt 14).
 10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 
 Elke stap: implementeren → `dotnet build` + controle in de browser → eigen commit → pas dan verder.

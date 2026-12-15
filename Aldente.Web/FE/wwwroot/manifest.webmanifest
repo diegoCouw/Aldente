@@ -1,0 +1,14 @@
+{
+  "name": "Aldente Offertes",
+  "short_name": "Aldente",
+  "description": "Offertes invullen, bekijken, afdrukken en als PDF opslaan voor Aldente Interieur.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#efede9",
+  "theme_color": "#1a1a1a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
