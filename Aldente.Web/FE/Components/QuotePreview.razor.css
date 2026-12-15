@@ -465,6 +465,13 @@
     font-size: 8.2pt;
 }
 
+.discount-tag {
+    display: block;
+    font-size: 8.2pt;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
 .line .note {
     font-style: italic;
     font-size: 8.2pt;

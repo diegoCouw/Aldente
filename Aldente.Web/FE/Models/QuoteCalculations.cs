@@ -7,15 +7,21 @@ namespace Aldente.Web.Models;
 /// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
 public static class QuoteCalculations
 {
+    /// Margebedrag per stuk, bovenop de kostprijs (een opslag, niet een aftrek). Nul zonder kostprijs of marge.
+    public static decimal MarginAmount(QuoteLine line)
+    {
+        if (line.UnitPrice is not decimal cost) return 0;
+        return line.MarginKind == PercentOrAmount.Percentage
+            ? cost * (line.Margin ?? 0) / 100m
+            : (line.Margin ?? 0);
+    }
+
     /// Verkoopprijs excl. btw per stuk, vóór korting: kostprijs (<see cref="QuoteLine.UnitPrice"/>) + marge
-    /// (een opslag bovenop, niet een aftrek). Dit is de prijs die (na korting) op de offerte komt.
+    /// (<see cref="MarginAmount"/>). Dit is de prijs die (na korting) op de offerte komt.
     public static decimal? SalePriceExclVat(QuoteLine line)
     {
         if (line.UnitPrice is not decimal cost) return null;
-        var marginAmount = line.MarginKind == PercentOrAmount.Percentage
-            ? cost * (line.Margin ?? 0) / 100m
-            : (line.Margin ?? 0);
-        return cost + marginAmount;
+        return cost + MarginAmount(line);
     }
 
     /// Of er een korting op deze regel staat (dus of de offerte de doorgestreepte oude prijs moet tonen).
@@ -33,6 +39,33 @@ public static class QuoteCalculations
         return Math.Max(0, reduced);
     }
 
+    /// Kortingsbedrag per stuk: het verschil tussen <see cref="SalePriceExclVat"/> en <see cref="DiscountedUnitPrice"/>
+    /// (dus ook correct als de korting door de ondergrens van nul werd afgetopt). Nul zonder korting.
+    public static decimal DiscountAmount(QuoteLine line) => (SalePriceExclVat(line) ?? 0) - DiscountedUnitPrice(line);
+
+    /// Korting als leesbare tekst voor op de offerte/in de dialoog, bv. "-10%" of "-€ 15" (null zonder korting).
+    /// Een percentage blijft gelijk per stuk of in totaal; <paramref name="total"/> telt een vast kortingsbedrag
+    /// × het aantal stuks op, voor gebruik in een totaal-kolom i.p.v. een eenheidsprijs-kolom.
+    public static string? DiscountLabel(QuoteLine line, Func<decimal, string> formatMoney, bool total = false)
+    {
+        if (!HasDiscount(line)) return null;
+        if (line.DiscountKind == PercentOrAmount.Percentage)
+        {
+            return $"-{line.Discount!.Value.ToString("0.##", CultureInfo.GetCultureInfo("nl-BE"))}%";
+        }
+        var amount = DiscountAmount(line) * (total ? line.Qty : 1);
+        return $"-{formatMoney(amount)}";
+    }
+
+    /// Marge als leesbare tekst, bv. "25%" of "€ 40" (null zonder kostprijs of zonder marge).
+    public static string? MarginLabel(QuoteLine line, Func<decimal, string> formatMoney)
+    {
+        if (line.UnitPrice is null || line.Margin is not decimal m || m == 0) return null;
+        return line.MarginKind == PercentOrAmount.Percentage
+            ? $"{m.ToString("0.##", CultureInfo.GetCultureInfo("nl-BE"))}%"
+            : formatMoney(m);
+    }
+
     public static decimal LineTotal(QuoteLine line) => DiscountedUnitPrice(line) * line.Qty;
 
     /// Verkoopprijs incl. btw per stuk, na korting (enkel zichtbaar voor de gebruiker bij het bewerken van de
@@ -42,6 +75,9 @@ public static class QuoteCalculations
         if (line.UnitPrice is null) return null;
         return DiscountedUnitPrice(line) * (1 + (line.VatPercent ?? 0) / 100m);
     }
+
+    /// Btw-bedrag per stuk, bovenop de prijs na korting (zie <see cref="PriceInclVat"/>). Nul zonder kostprijs.
+    public static decimal VatAmount(QuoteLine line) => (PriceInclVat(line) ?? 0) - DiscountedUnitPrice(line);
 
     /// Prijs van een dienst: het vaste bedrag, of het uurtarief x aantal uur.
     public static decimal ServiceLineTotal(ServiceLine service) =>

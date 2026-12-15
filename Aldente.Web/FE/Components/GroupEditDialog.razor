@@ -153,8 +153,41 @@
                     }
                     else
                     {
-                        <p class="d-hint">Verkoopprijs excl. btw: @(QuoteCalculations.HasDiscount(l) ? $"{Money(QuoteCalculations.SalePriceExclVat(l)!.Value)} → " : "")@Money(QuoteCalculations.DiscountedUnitPrice(l))</p>
-                        <p class="d-hint">Totaal voor deze regel: @Money(QuoteCalculations.LineTotal(l))</p>
+                        <div class="d-calc">
+                            <div class="d-calc-row">
+                                <span>Kostprijs per stuk</span>
+                                <span>@Money(l.UnitPrice.Value)</span>
+                            </div>
+                            @if (QuoteCalculations.MarginLabel(l, Money) is string margeLabel)
+                            {
+                                <div class="d-calc-row">
+                                    <span>Marge (@margeLabel)</span>
+                                    <span>+ @Money(QuoteCalculations.MarginAmount(l))</span>
+                                </div>
+                            }
+                            <div class="d-calc-row">
+                                <span>Verkoopprijs excl. btw</span>
+                                <span>@Money(QuoteCalculations.SalePriceExclVat(l)!.Value)</span>
+                            </div>
+                            @if (QuoteCalculations.DiscountLabel(l, Money) is string kortingLabel)
+                            {
+                                <div class="d-calc-row">
+                                    <span>Korting (@kortingLabel)</span>
+                                    <span>- @Money(QuoteCalculations.DiscountAmount(l))</span>
+                                </div>
+                            }
+                            <div class="d-calc-row total">
+                                <span>Prijs per stuk@(QuoteCalculations.HasDiscount(l) ? " (na korting)" : "")</span>
+                                <span>@Money(QuoteCalculations.DiscountedUnitPrice(l))</span>
+                            </div>
+                            @if (l.Qty > 1)
+                            {
+                                <div class="d-calc-row total">
+                                    <span>Totaal voor deze regel (× @l.Qty)</span>
+                                    <span>@Money(QuoteCalculations.LineTotal(l))</span>
+                                </div>
+                            }
+                        </div>
                     }
                 </div>
 
@@ -177,7 +210,6 @@
                                     <label>Btw
                                         <input type="number" step="0.01" min="0" @bind="l.VatPercent" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="%" />
                                     </label>
-                                    <p class="d-hint">→ incl. btw: @(QuoteCalculations.PriceInclVat(l) is decimal incl ? Money(incl) : "-")</p>
                                 </div>
                                 <div class="d-field s6">
                                     <label>Marge
@@ -189,9 +221,25 @@
                                             </select>
                                         </div>
                                     </label>
-                                    <p class="d-hint">→ verkoopprijs excl. btw: @(QuoteCalculations.SalePriceExclVat(l) is decimal sale ? Money(sale) : "-")</p>
                                 </div>
                             </div>
+                            @if (l.UnitPrice is not null)
+                            {
+                                <div class="d-calc">
+                                    <div class="d-calc-row">
+                                        <span>Prijs excl. btw@(QuoteCalculations.HasDiscount(l) ? " (na korting)" : "")</span>
+                                        <span>@Money(QuoteCalculations.DiscountedUnitPrice(l))</span>
+                                    </div>
+                                    <div class="d-calc-row">
+                                        <span>Btw (@((l.VatPercent ?? 0).ToString("0.##", CultureInfo.GetCultureInfo("nl-BE")))%)</span>
+                                        <span>+ @Money(QuoteCalculations.VatAmount(l))</span>
+                                    </div>
+                                    <div class="d-calc-row total">
+                                        <span>Incl. btw</span>
+                                        <span>@Money(QuoteCalculations.PriceInclVat(l) ?? 0)</span>
+                                    </div>
+                                </div>
+                            }
                         </div>
                     </details>
                 </div>

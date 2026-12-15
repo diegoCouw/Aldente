@@ -750,6 +750,26 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     en btw 21% ingevuld - de dialoog toont correct "Verkoopprijs excl. btw: € 125 → € 113", "→ incl. btw:
     € 136" en "→ verkoopprijs excl. btw: € 125"; de offerte zelf toont enkel "€ 125" doorgestreept naast
     "€ 112,5", zonder enig spoor van btw/marge. `dotnet build` 0/0.
+    - **Aanvulling (op vraag van Diego): het kortingsbedrag zelf ook tonen, en de berekening in de dialoog
+      stap voor stap leesbaar maken.** Op de offerte stond enkel de doorgestreepte oude prijs naast de nieuwe
+      prijs, zonder te tonen hóeveel korting dat was; in de dialoog stonden enkel losse pijl-hints ("→ incl.
+      btw: ..."), niet de volledige keten. Opgelost:
+      - Nieuwe `QuoteCalculations`-helpers: `MarginAmount`, `DiscountAmount`, `VatAmount` (de bedragen achter
+        elke stap, puur rekenkundig), en `DiscountLabel`/`MarginLabel` (leesbare tekst zoals "-10%" of
+        "€ 15", via een meegegeven `formatMoney`-functie zodat de valutanotatie bij elk onderdeel blijft).
+      - **Offerte**: naast de doorgestreepte oude prijs staat nu ook de korting zelf (bv. "-10%" of "-€ 15",
+        in de accentkleur), zowel in de eenheids- als de totaal-kolom (bij een vast kortingsbedrag toont de
+        totaal-kolom het bedrag × aantal, een percentage blijft gelijk).
+      - **Dialoog**: de twee losse hints in "Prijs en korting" zijn vervangen door een volledig uitgeschreven
+        berekenblok (nieuwe gedeelde `.d-calc`/`.d-calc-row`-klassen in `app.css`): Kostprijs per stuk →
+        + Marge (%) → Verkoopprijs excl. btw → - Korting (%) → **Prijs per stuk (na korting)**, en bij
+        aantal > 1 ook **Totaal voor deze regel (× n)**. "Interne gegevens" kreeg een gelijkaardig blokje:
+        Prijs excl. btw (na korting) → + Btw (%) → **Incl. btw**.
+      Getest: nieuwe unit tests voor `DiscountAmount`/`VatAmount`/`DiscountLabel`/`MarginLabel` (108 tests,
+      was 99) en via headless Edge met 3 stuks, kostprijs € 100, marge 25%, korting 10%, btw 21%: de dialoog
+      toont de volledige keten (€ 100 → + € 25 → € 125 → - € 13 → € 113 → totaal € 338 → + btw € 24 → € 136
+      incl. btw), en de offerte toont zowel bij de eenheidsprijs als het totaal "€ 125"/"€ 375" doorgestreept,
+      "-10%" ernaast, en de nieuwe prijs. `dotnet build` 0/0.
 
 ## 5. Techniek
 

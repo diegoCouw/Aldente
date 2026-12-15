@@ -267,4 +267,82 @@ public class QuoteCalculationsTests
 
         Assert.Equal(121m, QuoteCalculations.PriceInclVat(line));
     }
+
+    [Fact]
+    public void VatAmount_is_het_verschil_tussen_incl_en_excl_btw()
+    {
+        var line = new QuoteLine { UnitPrice = 100, VatPercent = 21 };
+
+        Assert.Equal(21m, QuoteCalculations.VatAmount(line));
+    }
+
+    [Fact]
+    public void VatAmount_is_nul_zonder_kostprijs()
+    {
+        var line = new QuoteLine { UnitPrice = null, VatPercent = 21 };
+
+        Assert.Equal(0m, QuoteCalculations.VatAmount(line));
+    }
+
+    [Fact]
+    public void DiscountAmount_is_nul_zonder_korting()
+    {
+        var line = new QuoteLine { UnitPrice = 100 };
+
+        Assert.Equal(0m, QuoteCalculations.DiscountAmount(line));
+    }
+
+    [Fact]
+    public void DiscountAmount_is_het_verschil_tussen_verkoopprijs_en_prijs_na_korting()
+    {
+        var line = new QuoteLine { UnitPrice = 100, Discount = 10, DiscountKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(10m, QuoteCalculations.DiscountAmount(line));
+    }
+
+    [Fact]
+    public void DiscountLabel_is_null_zonder_korting()
+    {
+        var line = new QuoteLine { UnitPrice = 100 };
+
+        Assert.Null(QuoteCalculations.DiscountLabel(line, Money));
+    }
+
+    [Fact]
+    public void DiscountLabel_toont_percentage_ongeacht_total()
+    {
+        var line = new QuoteLine { UnitPrice = 100, Qty = 3, Discount = 10, DiscountKind = PercentOrAmount.Percentage };
+
+        Assert.Equal("-10%", QuoteCalculations.DiscountLabel(line, Money));
+        Assert.Equal("-10%", QuoteCalculations.DiscountLabel(line, Money, total: true));
+    }
+
+    [Fact]
+    public void DiscountLabel_vast_bedrag_telt_op_met_aantal_als_total()
+    {
+        var line = new QuoteLine { UnitPrice = 100, Qty = 3, Discount = 15, DiscountKind = PercentOrAmount.Amount };
+
+        Assert.Equal("-€15", QuoteCalculations.DiscountLabel(line, Money));
+        Assert.Equal("-€45", QuoteCalculations.DiscountLabel(line, Money, total: true));
+    }
+
+    [Fact]
+    public void MarginLabel_is_null_zonder_marge()
+    {
+        var line = new QuoteLine { UnitPrice = 100 };
+
+        Assert.Null(QuoteCalculations.MarginLabel(line, Money));
+    }
+
+    [Fact]
+    public void MarginLabel_toont_percentage_of_bedrag()
+    {
+        var percentLine = new QuoteLine { UnitPrice = 100, Margin = 25, MarginKind = PercentOrAmount.Percentage };
+        var amountLine = new QuoteLine { UnitPrice = 100, Margin = 40, MarginKind = PercentOrAmount.Amount };
+
+        Assert.Equal("25%", QuoteCalculations.MarginLabel(percentLine, Money));
+        Assert.Equal("€40", QuoteCalculations.MarginLabel(amountLine, Money));
+    }
+
+    private static string Money(decimal n) => $"€{n:0.##}";
 }

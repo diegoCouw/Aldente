@@ -132,6 +132,7 @@
                                     @if (QuoteCalculations.HasDiscount(measureLine))
                                     {
                                         <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(measureLine)!.Value)</span>
+                                        <span class="discount-tag">@QuoteCalculations.DiscountLabel(measureLine, Money)</span>
                                     }
                                     @Money(QuoteCalculations.DiscountedUnitPrice(measureLine))
                                 }
@@ -143,6 +144,7 @@
                                         @if (QuoteCalculations.HasDiscount(measureLine))
                                         {
                                             <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(measureLine)!.Value * measureLine.Qty)</span>
+                                            <span class="discount-tag">@QuoteCalculations.DiscountLabel(measureLine, Money, total: true)</span>
                                         }
                                         @Money(QuoteCalculations.LineTotal(measureLine))
                                     </div>
@@ -313,6 +315,7 @@
                                                 @if (QuoteCalculations.HasDiscount(line))
                                                 {
                                                     <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(line)!.Value)</span>
+                                                    <span class="discount-tag">@QuoteCalculations.DiscountLabel(line, Money)</span>
                                                 }
                                                 @Money(QuoteCalculations.DiscountedUnitPrice(line))
                                             }
@@ -324,6 +327,7 @@
                                                     @if (QuoteCalculations.HasDiscount(line))
                                                     {
                                                         <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(line)!.Value * line.Qty)</span>
+                                                        <span class="discount-tag">@QuoteCalculations.DiscountLabel(line, Money, total: true)</span>
                                                     }
                                                     @Money(QuoteCalculations.LineTotal(line))
                                                 </div>
