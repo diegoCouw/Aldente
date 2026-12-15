@@ -1,10 +1,12 @@
-@* Dialoog om de zelf-beheerde lijsten te bekijken/aan te passen: groepen, merken/meubels, klantenbestand.
-   Losgemaakt van het vroegere zijformulier nu alle offertevelden rechtstreeks op de A4-weergave bewerkt
-   worden (roadmap-stap 16): deze lijsten horen niet bij één offerte, dus blijven ze in een eigen dialoog,
-   opgeroepen vanuit de werkbalk ("Lijsten beheren"). *@
+@* Dialoog om de zelf-beheerde lijsten te bekijken/aan te passen: groepen en klantenbestand. De stockdatabank
+   (merken/meubels met categorie/prijs/afmetingen) is een eigen, volledig scherm (/stockdatabank), daarvoor te
+   uitgebreid voor deze dialoog. Losgemaakt van het vroegere zijformulier nu alle offertevelden rechtstreeks op
+   de A4-weergave bewerkt worden (roadmap-stap 16): deze lijsten horen niet bij één offerte, dus blijven ze in
+   een eigen dialoog, opgeroepen vanuit de werkbalk ("Lijsten beheren"). *@
 @inject IJSRuntime JS
 @inject CatalogStore Catalog
 @inject ClientStore Clients
+@inject NavigationManager Nav
 
 <dialog @ref="_dialogRef" class="d-dialog">
     <header class="d-head">
@@ -12,7 +14,7 @@
             <span class="d-mark"><Icon Name="list" /></span>
             <div>
                 <h2>Lijsten beheren</h2>
-                <p class="d-sub">Groepen, merken/meubels en het klantenbestand.</p>
+                <p class="d-sub">Groepen, stockdatabank en het klantenbestand.</p>
             </div>
         </div>
         <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
@@ -47,49 +49,17 @@
             </div>
         </details>
 
-        <details>
+        <details open>
             <summary>
-                <span>Merken en meubels<span class="d-minor">@Catalog.BrandCatalog.Count merk(en)</span></span>
+                <span>Stockdatabank<span class="d-minor">@Catalog.BrandCatalog.Count merk(en), @Catalog.BrandCatalog.Values.Sum(i => i.Count) meubel(s)</span></span>
                 <Icon Name="chevron-down" />
             </summary>
             <div class="d-content">
                 <p class="d-hint">
-                    Voeg merken en meubels toe of verwijder ze. Nieuwe merken en meubels die je op een offerte invult, worden ook onthouden.
+                    Merken en meubels, met categorie, standaardprijs en -afmetingen: een eigen, volledig scherm,
+                    rechtstreeks te raadplegen vanuit een offerteregel.
                 </p>
-                <div class="group-head">
-                    <input class="grow" @bind="_newBrandName" @bind:event="oninput" placeholder="Nieuw merk, bv. Vitra" @onkeydown="OnBrandNameKeyDown" />
-                    <button type="button" class="d-btn" @onclick="AddBrand">Merk toevoegen</button>
-                </div>
-                <ul class="brands">
-                    @foreach (var brand in BrandNames())
-                    {
-                        <li>
-                            <div class="brand-head">
-                                <strong>@brand</strong>
-                                <button type="button" class="d-ghost-btn danger" title="Merk verwijderen" @onclick="() => RemoveBrand(brand)"><Icon Name="trash" /></button>
-                            </div>
-                            <ul class="catalog">
-                                @foreach (var item in Catalog.BrandCatalog[brand])
-                                {
-                                    <li>
-                                        <span>@item</span>
-                                        <button type="button" class="d-ghost-btn danger" title="Meubel verwijderen" @onclick="() => RemoveBrandItem(brand, item)"><Icon Name="x" /></button>
-                                    </li>
-                                }
-                            </ul>
-                            <div class="group-head">
-                                <input class="grow" value="@NewItem(brand)" @oninput="e => SetNewItem(brand, e.Value?.ToString() ?? string.Empty)" placeholder="@($"Nieuw meubel bij {brand}")" @onkeydown="e => OnBrandItemKeyDown(e, brand)" />
-                                <button type="button" class="d-btn" @onclick="() => AddBrandItem(brand)">Toevoegen</button>
-                            </div>
-                        </li>
-                    }
-                </ul>
-                <details class="advanced">
-                    <summary><span>Geavanceerd</span><Icon Name="chevron-down" /></summary>
-                    <div class="d-content">
-                        <button type="button" class="d-danger-action" @onclick="ResetBrandCatalog"><Icon Name="trash" /> Standaardlijst herstellen…</button>
-                    </div>
-                </details>
+                <button type="button" class="d-btn primary" @onclick="OpenStockDatabase">Stockdatabank openen →</button>
             </div>
         </details>
 
@@ -127,8 +97,6 @@
 @code {
     private ElementReference _dialogRef;
     private string _newGroupName = "";
-    private string _newBrandName = "";
-    private readonly Dictionary<string, string> _newItemByBrand = new();
 
     public async Task OpenAsync()
     {
@@ -190,68 +158,11 @@
         }
     }
 
-    // ---- merken en meubels ----
-    private List<string> BrandNames() => [.. Catalog.BrandCatalog.Keys.OrderBy(b => b, StringComparer.OrdinalIgnoreCase)];
-
-    private string NewItem(string brand) => _newItemByBrand.TryGetValue(brand, out var value) ? value : "";
-
-    private void SetNewItem(string brand, string value) => _newItemByBrand[brand] = value;
-
-    private Task AddBrand()
+    // ---- stockdatabank (merken/meubels): eigen scherm, zie CatalogManagementDialog.razor-commentaar ----
+    private async Task OpenStockDatabase()
     {
-        var task = Catalog.AddBrandAsync(_newBrandName);
-        _newBrandName = "";
-        return task;
-    }
-
-    private async Task OnBrandNameKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await AddBrand();
-        }
-    }
-
-    private Task AddBrandItem(string brand)
-    {
-        var task = Catalog.AddBrandItemAsync(brand, NewItem(brand));
-        SetNewItem(brand, "");
-        return task;
-    }
-
-    private async Task OnBrandItemKeyDown(KeyboardEventArgs e, string brand)
-    {
-        if (e.Key == "Enter")
-        {
-            await AddBrandItem(brand);
-        }
-    }
-
-    private async Task RemoveBrand(string brand)
-    {
-        if (await Confirm($"Ben je zeker dat je het merk \"{brand}\" met al zijn meubels uit de lijst wilt verwijderen?"))
-        {
-            await Catalog.RemoveBrandAsync(brand);
-        }
-    }
-
-    private async Task RemoveBrandItem(string brand, string item)
-    {
-        if (await Confirm($"Ben je zeker dat je \"{item}\" bij {brand} uit de lijst wilt verwijderen?"))
-        {
-            await Catalog.RemoveBrandItemAsync(brand, item);
-        }
-    }
-
-    private async Task ResetBrandCatalog()
-    {
-        var n = Catalog.BrandCatalog.Count;
-        if (await ConfirmReset(
-            "De lijst met merken en meubels terugzetten naar de standaardlijst?",
-            $"Je huidige lijst ({n} merken met hun meubels) wordt vervangen door de standaardmerken. Opgeslagen offertes blijven ongewijzigd."))
-        {
-            await Catalog.ResetBrandCatalogAsync();
-        }
+        await Close();
+        Nav.NavigateTo("/stockdatabank");
     }
 
     // ---- klantenbestand ----

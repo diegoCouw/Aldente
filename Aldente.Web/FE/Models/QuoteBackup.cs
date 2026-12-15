@@ -14,5 +14,5 @@ public sealed class QuoteBackup
 
     public List<SavedQuote> Quotes { get; set; } = new();
     public List<string> GroupCatalog { get; set; } = new();
-    public Dictionary<string, List<string>> BrandCatalog { get; set; } = new();
+    public Dictionary<string, List<CatalogItem>> BrandCatalog { get; set; } = new();
 }

@@ -65,14 +65,14 @@ public static class QuoteFactory
         "Kunstwerk",
     ];
 
-    /// Merken met de meubels die er al voor gebruikt zijn (komt later uit de stockdatabank).
-    public static readonly Dictionary<string, string[]> DefaultBrandCatalog = new()
+    /// Merken met de meubels die er al voor gebruikt zijn (stockdatabank, zie <see cref="Services.CatalogStore"/>).
+    public static readonly Dictionary<string, CatalogItem[]> DefaultBrandCatalog = new()
     {
-        ["Zeus"] = ["Tavolo"],
-        ["Rimadesio"] = ["glass drawer unit"],
-        ["Arper"] = ["Catifa 46"],
-        ["B&B Italia"] = ["IU5"],
-        ["Flos"] = ["Kelvin EDGE base"],
+        ["Zeus"] = [new() { Name = "Tavolo" }],
+        ["Rimadesio"] = [new() { Name = "glass drawer unit" }],
+        ["Arper"] = [new() { Name = "Catifa 46" }],
+        ["B&B Italia"] = [new() { Name = "IU5" }],
+        ["Flos"] = [new() { Name = "Kelvin EDGE base" }],
     };
 
     private static QuoteLine Line(Action<QuoteLine> configure)

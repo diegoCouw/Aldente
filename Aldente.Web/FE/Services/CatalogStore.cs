@@ -4,8 +4,8 @@ using Microsoft.JSInterop;
 
 namespace Aldente.Web.Services;
 
-/// Bewaart de zelf-beheerde lijsten (groepsnamen, merken/meubels) in de browseropslag, onder dezelfde
-/// sleutels als de Angular-legacy. Enkel lokaal per toestel, zoals het concept en de afdrukinstellingen.
+/// Bewaart de zelf-beheerde lijsten (groepsnamen, merken/meubels/stockdatabank) in de browseropslag, onder
+/// dezelfde sleutels als de Angular-legacy. Enkel lokaal per toestel, zoals het concept en de afdrukinstellingen.
 public sealed class CatalogStore
 {
     private const string GroupsKey = "aldente.groups";
@@ -20,8 +20,8 @@ public sealed class CatalogStore
 
     public List<string> GroupCatalog { get; private set; } = [.. QuoteFactory.DefaultGroupCatalog];
 
-    /// Merk -> meubels die er al voor gebruikt zijn (voor de meubel-suggesties bij een regel).
-    public Dictionary<string, List<string>> BrandCatalog { get; private set; } = CloneDefaultBrandCatalog();
+    /// Merk -> meubels (met categorie/prijs/afmetingen) die er al voor gebruikt zijn (stockdatabank).
+    public Dictionary<string, List<CatalogItem>> BrandCatalog { get; private set; } = CloneDefaultBrandCatalog();
 
     public async Task EnsureLoadedAsync()
     {
@@ -54,16 +54,38 @@ public sealed class CatalogStore
             var json = await _js.InvokeAsync<string?>("localStorage.getItem", BrandsKey);
             if (!string.IsNullOrWhiteSpace(json))
             {
-                var data = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
-                if (data is not null)
+                try
                 {
-                    BrandCatalog = data;
+                    var data = JsonSerializer.Deserialize<Dictionary<string, List<CatalogItem>>>(json);
+                    if (data is not null)
+                    {
+                        BrandCatalog = data;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Formaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen):
+                    // omzetten en meteen in het nieuwe formaat terugschrijven. Lukt dit ook niet (echt
+                    // corrupte data), dan blijft de standaardlijst gewoon staan.
+                    try
+                    {
+                        var legacy = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
+                        if (legacy is not null)
+                        {
+                            BrandCatalog = ConvertLegacyBrandCatalog(legacy);
+                            await SaveBrandsAsync();
+                        }
+                    }
+                    catch (JsonException)
+                    {
+                        // Verouderde/corrupte data: bij de standaardlijst blijven.
+                    }
                 }
             }
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        catch (JSDisconnectedException)
         {
-            // Opslag niet beschikbaar, of verouderde/corrupte data erin: bij de standaardlijst blijven.
+            // Opslag niet beschikbaar: bij de standaardlijst blijven.
         }
     }
 
@@ -92,7 +114,7 @@ public sealed class CatalogStore
         return SaveGroupsAsync();
     }
 
-    // ---- merken en meubels ----
+    // ---- merken en meubels (stockdatabank) ----
     public Task AddBrandAsync(string name)
     {
         var trimmed = name.Trim();
@@ -111,16 +133,39 @@ public sealed class CatalogStore
         return SaveBrandsAsync();
     }
 
-    public Task AddBrandItemAsync(string brand, string item)
+    /// Hernoemt een merk; mislukt stil als het nieuwe merk al bestaat (dan zou je twee merken moeten samenvoegen,
+    /// wat hier bewust niet automatisch gebeurt).
+    public Task RenameBrandAsync(string oldName, string newName)
     {
-        var key = FindBrandKey(brand);
-        var trimmed = item.Trim();
-        if (key is null || trimmed.Length == 0 || BrandCatalog[key].Any(i => i.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
+        var key = FindBrandKey(oldName);
+        var trimmed = newName.Trim();
+        if (key is null || trimmed.Length == 0)
         {
             return Task.CompletedTask;
         }
 
-        BrandCatalog[key].Add(trimmed);
+        var isSameBrand = key.Equals(trimmed, StringComparison.OrdinalIgnoreCase);
+        if (!isSameBrand && FindBrandKey(trimmed) is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var items = BrandCatalog[key];
+        BrandCatalog.Remove(key);
+        BrandCatalog[trimmed] = items;
+        return SaveBrandsAsync();
+    }
+
+    public Task AddBrandItemAsync(string brand, string item)
+    {
+        var key = FindBrandKey(brand);
+        var trimmed = item.Trim();
+        if (key is null || trimmed.Length == 0 || FindItem(key, trimmed) is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        BrandCatalog[key].Add(new CatalogItem { Name = trimmed });
         return SaveBrandsAsync();
     }
 
@@ -129,9 +174,35 @@ public sealed class CatalogStore
         var key = FindBrandKey(brand);
         if (key is not null)
         {
-            BrandCatalog[key].Remove(item);
+            BrandCatalog[key].RemoveAll(i => i.Name.Equals(item, StringComparison.OrdinalIgnoreCase));
         }
 
+        return SaveBrandsAsync();
+    }
+
+    /// Werkt een bestaand meubel volledig bij (naam, categorie, prijs, afmetingen); mislukt stil als de nieuwe
+    /// naam al bij een ander meubel van hetzelfde merk in gebruik is.
+    public Task UpdateBrandItemAsync(string brand, string oldName, CatalogItem updated)
+    {
+        var key = FindBrandKey(brand);
+        var item = key is null ? null : FindItem(key, oldName);
+        var trimmedName = updated.Name.Trim();
+        if (key is null || item is null || trimmedName.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var isSameItem = trimmedName.Equals(oldName, StringComparison.OrdinalIgnoreCase);
+        if (!isSameItem && FindItem(key, trimmedName) is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        item.Name = trimmedName;
+        item.Category = string.IsNullOrWhiteSpace(updated.Category) ? null : updated.Category.Trim();
+        item.Price = updated.Price;
+        item.Dim = updated.Dim;
+        item.DimUnit = updated.DimUnit;
         return SaveBrandsAsync();
     }
 
@@ -141,8 +212,8 @@ public sealed class CatalogStore
         return SaveBrandsAsync();
     }
 
-    /// Meubels die al eens voor dit merk gebruikt zijn (suggesties bij "Meubel"); onbekend merk = leeg.
-    public IReadOnlyList<string> ItemsFor(string? brand)
+    /// Meubels die al eens voor dit merk gebruikt zijn (suggesties/stockdatabank bij "Meubel"); onbekend merk = leeg.
+    public IReadOnlyList<CatalogItem> ItemsFor(string? brand)
     {
         var key = FindBrandKey(brand ?? "");
         return key is null ? [] : BrandCatalog[key];
@@ -150,7 +221,8 @@ public sealed class CatalogStore
 
     /// Onthoudt de merken en meubels die al op de offerte ingevuld staan (aanroepen na elke wijziging aan
     /// het formulier, net als in de Angular-legacy): zo moet je een merk niet apart "toevoegen" om het later
-    /// als suggestie terug te zien.
+    /// als suggestie terug te zien. Enkel de naam wordt bijgeleerd, zonder categorie/prijs/afmetingen: die vul
+    /// je zelf aan in de stockdatabank als je dat meubel voortaan met standaardwaarden wilt kunnen kiezen.
     public Task LearnFromQuoteAsync(Quote quote)
     {
         var changed = false;
@@ -171,9 +243,9 @@ public sealed class CatalogStore
             }
 
             var item = line.Description?.Trim();
-            if (!string.IsNullOrEmpty(item) && !BrandCatalog[key].Any(i => i.Equals(item, StringComparison.OrdinalIgnoreCase)))
+            if (!string.IsNullOrEmpty(item) && FindItem(key, item) is null)
             {
-                BrandCatalog[key].Add(item);
+                BrandCatalog[key].Add(new CatalogItem { Name = item });
                 changed = true;
             }
         }
@@ -196,8 +268,9 @@ public sealed class CatalogStore
         return SaveGroupsAsync();
     }
 
-    /// Voegt merken/meubels uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up inlezen).
-    public Task MergeBrandsAsync(Dictionary<string, List<string>> other)
+    /// Voegt merken/meubels uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up
+    /// inlezen). Een meubel dat al bestaat (zelfde naam, zelfde merk) wordt niet overschreven.
+    public Task MergeBrandsAsync(Dictionary<string, List<CatalogItem>> other)
     {
         foreach (var (brand, items) in other)
         {
@@ -207,10 +280,9 @@ public sealed class CatalogStore
                 BrandCatalog[key] = [];
             }
 
-            var known = new HashSet<string>(BrandCatalog[key].Select(i => i.ToLowerInvariant()));
             foreach (var item in items)
             {
-                if (known.Add(item.ToLowerInvariant()))
+                if (FindItem(key, item.Name) is null)
                 {
                     BrandCatalog[key].Add(item);
                 }
@@ -219,6 +291,14 @@ public sealed class CatalogStore
 
         return SaveBrandsAsync();
     }
+
+    /// Zet het back-upformaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen) om
+    /// naar het huidige formaat, voor het inlezen van een oude back-up.
+    public static Dictionary<string, List<CatalogItem>> ConvertLegacyBrandCatalog(Dictionary<string, List<string>> legacy) =>
+        legacy.ToDictionary(kv => kv.Key, kv => kv.Value.Select(n => new CatalogItem { Name = n }).ToList());
+
+    private CatalogItem? FindItem(string brandKey, string itemName) =>
+        BrandCatalog[brandKey].FirstOrDefault(i => i.Name.Equals(itemName, StringComparison.OrdinalIgnoreCase));
 
     private string? FindBrandKey(string brand)
     {
@@ -252,6 +332,15 @@ public sealed class CatalogStore
         }
     }
 
-    private static Dictionary<string, List<string>> CloneDefaultBrandCatalog() =>
-        QuoteFactory.DefaultBrandCatalog.ToDictionary(kv => kv.Key, kv => kv.Value.ToList());
+    private static Dictionary<string, List<CatalogItem>> CloneDefaultBrandCatalog() =>
+        QuoteFactory.DefaultBrandCatalog.ToDictionary(
+            kv => kv.Key,
+            kv => kv.Value.Select(i => new CatalogItem
+            {
+                Name = i.Name,
+                Category = i.Category,
+                Price = i.Price,
+                Dim = [.. i.Dim],
+                DimUnit = i.DimUnit,
+            }).ToList());
 }

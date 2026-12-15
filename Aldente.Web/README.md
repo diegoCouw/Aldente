@@ -771,6 +771,49 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       incl. btw), en de offerte toont zowel bij de eenheidsprijs als het totaal "€ 125"/"€ 375" doorgestreept,
       "-10%" ernaast, en de nieuwe prijs. `dotnet build` 0/0.
 
+31. **Stockdatabank: eigen scherm voor merken/meubels, met categorie/standaardprijs/-afmetingen, automatisch
+    ingevuld bij het kiezen van een meubel op een offerte** (op vraag van Diego). De bestaande "merken en
+    meubels"-lijst (enkel namen, als suggestie bij "Meubel") is uitgebreid tot een echte stockdatabank:
+    - **Model**: nieuwe `Models/CatalogItem.cs` (`Name`, optionele `Category`, `Price`, `Dim[3]`/`DimUnit`,
+      hergebruik van de bestaande `DimUnit`-enum). `CatalogStore.BrandCatalog` is omgezet van
+      `Dictionary<string, List<string>>` naar `Dictionary<string, List<CatalogItem>>`.
+    - **`CatalogStore`**: nieuwe `RenameBrandAsync` (merk hernoemen, met behoud van zijn meubels) en
+      `UpdateBrandItemAsync` (naam/categorie/prijs/afmetingen van een meubel in één keer bijwerken); beide
+      falen stil bij een naam die al bestaat (net als de bestaande add-methodes). `ItemsFor` geeft nu
+      `CatalogItem`s terug i.p.v. losse namen. `LearnFromQuoteAsync` (bijleren vanaf de offerte) voegt nog
+      steeds enkel de naam toe, zonder prijs/afmetingen te raden — die vul je zelf aan in de stockdatabank.
+    - **Terugwaartse compatibiliteit**: zowel de browseropslag (`localStorage`) als een oude back-up (.json)
+      kunnen nog in het vroegere formaat (enkel namen) staan. Nieuwe `CatalogStore.ConvertLegacyBrandCatalog`
+      zet dat om; `EnsureLoadedAsync` en `QuoteLibraryDialog`'s back-up-inlezen proberen eerst het nieuwe
+      formaat en vallen bij een `JsonException` terug op het oude, zodat niets verloren gaat.
+    - **Eigen volledig scherm** (`Pages/StockDatabasePage.razor`, route `/stockdatabank`) in plaats van een
+      uitbreiding van de bestaande "Lijsten beheren"-dialoog (te krap voor deze hoeveelheid velden): lijst van
+      merken (elk uitklapbaar), per merk een tabel van zijn meubels (naam/categorie/prijs/afmetingen) met
+      bewerken/verwijderen, een rij om een nieuw meubel toe te voegen, een merk hernoemen/verwijderen, een
+      nieuw merk toevoegen, en de bestaande "Standaardlijst herstellen…"-knop (dubbele bevestiging, HERSTEL
+      typen). Gebruikt dezelfde kleuren/vormtaal als het `.d-*`-ontwerpsysteem (app.css), maar als eigen
+      scherm, niet als `<dialog>` — basisopmaak voor invoervelden/`<details>` is daarom in een eigen
+      `StockDatabasePage.razor.css` herhaald (app.css beperkt die bewust tot `.d-dialog ...`). De oude
+      "Merken en meubels"-sectie in `CatalogManagementDialog` is vervangen door een korte samenvatting
+      (aantal merken/meubels) met een knop naar dit nieuwe scherm.
+    - **Automatisch invullen op de offerte**: in `GroupEditDialog`'s "Meubel / omschrijving"-veld wordt bij
+      elke wijziging gezocht naar een meubel van dat merk met exact die naam in de stockdatabank; vindt hij
+      er een met een prijs of afmeting ingevuld, dan overschrijft dat meteen `UnitPrice`/`Dim`/`DimUnit` van
+      de regel (blijft daarna gewoon verder aanpasbaar), met een hint eronder ("Prijs/afmetingen uit de
+      stockdatabank overgenomen - blijft hieronder aanpasbaar.").
+    Getest: `CatalogStoreTests.cs` volledig herschreven/uitgebreid voor het nieuwe model (rename/update/
+    migratie van oud formaat) — **115 tests**, was 108. Via headless Edge: een meubel met prijs/afmetingen
+    toegevoegd op `/stockdatabank`, en nadien op een offerteregel het merk/meubel gekozen — `UnitPrice` en
+    de drie afmetingen vulden automatisch in. `dotnet build` 0/0.
+    - **Correctie: het scherm was niet vindbaar** (op vraag van Diego: enkel bereikbaar via werkbalk →
+      "Meer opties" → "Lijsten beheren" → een korte samenvatting met knop, dus twee stappen diep). Eerst
+      verplaatst naar een rechtstreekse "Stockdatabank"-knop in "Meer opties", naast "Lijsten beheren" — bleek
+      op vraag van Diego nog steeds niet duidelijk genoeg (zat nog achter een dropdown). Uiteindelijk een
+      eigen, altijd zichtbare knop geworden **rechtstreeks in de werkbalk** (naast "PDF", vóór "Meer opties"),
+      zodat ze in één klik te bereiken is zonder enig menu te openen (`QuoteEditor.razor`).
+      Getest via headless Edge: screenshot van de werkbalk toont de knop rechtstreeks naast Opslaan/Openen/
+      Afdrukken/PDF, klik navigeert naar `/stockdatabank`. `dotnet build` 0/0, 115 tests ongewijzigd.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis

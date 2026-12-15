@@ -140,7 +140,18 @@ public class CatalogStoreTests
 
         await store.AddBrandItemAsync("zeus", "Nieuwe tafel");
 
-        Assert.Contains("Nieuwe tafel", store.BrandCatalog["Zeus"]);
+        Assert.Contains(store.BrandCatalog["Zeus"], i => i.Name == "Nieuwe tafel");
+    }
+
+    [Fact]
+    public async Task AddBrandItemAsync_negeert_een_meubel_dat_al_bestaat_ongeacht_hoofdletters()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.AddBrandItemAsync("Zeus", "tavolo"); // "Tavolo" bestaat al
+
+        Assert.Single(store.BrandCatalog["Zeus"]);
     }
 
     [Fact]
@@ -174,8 +185,65 @@ public class CatalogStoreTests
 
         await store.RemoveBrandItemAsync("Zeus", "Tavolo");
 
-        Assert.DoesNotContain("Tavolo", store.BrandCatalog["Zeus"]);
-        Assert.Contains("Tweede tafel", store.BrandCatalog["Zeus"]);
+        Assert.DoesNotContain(store.BrandCatalog["Zeus"], i => i.Name == "Tavolo");
+        Assert.Contains(store.BrandCatalog["Zeus"], i => i.Name == "Tweede tafel");
+    }
+
+    [Fact]
+    public async Task RenameBrandAsync_hernoemt_het_merk_met_behoud_van_zijn_meubels()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.RenameBrandAsync("Zeus", "Zeus Noto");
+
+        Assert.False(store.BrandCatalog.ContainsKey("Zeus"));
+        Assert.Contains(store.BrandCatalog["Zeus Noto"], i => i.Name == "Tavolo");
+    }
+
+    [Fact]
+    public async Task RenameBrandAsync_doet_niets_als_de_nieuwe_naam_al_een_ander_merk_is()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.RenameBrandAsync("Zeus", "rimadesio"); // bestaat al als "Rimadesio"
+
+        Assert.True(store.BrandCatalog.ContainsKey("Zeus"));
+    }
+
+    [Fact]
+    public async Task UpdateBrandItemAsync_werkt_naam_categorie_prijs_en_afmetingen_bij()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.UpdateBrandItemAsync("Zeus", "Tavolo", new CatalogItem
+        {
+            Name = "Tavolo XL",
+            Category = "Tafels",
+            Price = 450,
+            Dim = [200, 100, null],
+            DimUnit = DimUnit.Cm,
+        });
+
+        var item = Assert.Single(store.BrandCatalog["Zeus"]);
+        Assert.Equal("Tavolo XL", item.Name);
+        Assert.Equal("Tafels", item.Category);
+        Assert.Equal(450m, item.Price);
+        Assert.Equal([200, 100, null], item.Dim);
+    }
+
+    [Fact]
+    public async Task UpdateBrandItemAsync_doet_niets_als_de_nieuwe_naam_al_een_ander_meubel_is()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddBrandItemAsync("Zeus", "Tweede tafel");
+
+        await store.UpdateBrandItemAsync("Zeus", "Tavolo", new CatalogItem { Name = "tweede tafel" });
+
+        Assert.Contains(store.BrandCatalog["Zeus"], i => i.Name == "Tavolo");
     }
 
     [Fact]
@@ -199,7 +267,7 @@ public class CatalogStoreTests
 
         var items = store.ItemsFor("ZEUS");
 
-        Assert.Contains("Tavolo", items);
+        Assert.Contains(items, i => i.Name == "Tavolo");
     }
 
     [Fact]
@@ -225,7 +293,7 @@ public class CatalogStoreTests
 
         await store.LearnFromQuoteAsync(quote);
 
-        Assert.Contains("Eames chair", store.BrandCatalog["Vitra"]);
+        Assert.Contains(store.BrandCatalog["Vitra"], i => i.Name == "Eames chair");
     }
 
     [Fact]
@@ -242,7 +310,7 @@ public class CatalogStoreTests
         await store.LearnFromQuoteAsync(quote);
 
         Assert.False(store.BrandCatalog.ContainsKey("zeus"));
-        Assert.Contains("Tweede tafel", store.BrandCatalog["Zeus"]);
+        Assert.Contains(store.BrandCatalog["Zeus"], i => i.Name == "Tweede tafel");
     }
 
     [Fact]
@@ -283,7 +351,7 @@ public class CatalogStoreTests
         var reloaded = new CatalogStore(js);
         await reloaded.EnsureLoadedAsync();
 
-        Assert.Contains("Eames chair", reloaded.BrandCatalog["Vitra"]);
+        Assert.Contains(reloaded.BrandCatalog["Vitra"], i => i.Name == "Eames chair");
     }
 
     [Fact]
@@ -319,14 +387,42 @@ public class CatalogStoreTests
         var store = new CatalogStore(new FakeLocalStorageJsRuntime());
         await store.EnsureLoadedAsync();
 
-        await store.MergeBrandsAsync(new Dictionary<string, List<string>>
+        await store.MergeBrandsAsync(new Dictionary<string, List<CatalogItem>>
         {
-            ["Vitra"] = ["Eames chair"],
-            ["zeus"] = ["tavolo", "Nieuwe tafel"], // "Zeus"/"Tavolo" bestaan al (ongeacht hoofdletters)
+            ["Vitra"] = [new() { Name = "Eames chair" }],
+            ["zeus"] = [new() { Name = "tavolo" }, new() { Name = "Nieuwe tafel" }], // "Zeus"/"Tavolo" bestaan al
         });
 
-        Assert.Contains("Eames chair", store.BrandCatalog["Vitra"]);
-        Assert.Equal(["Tavolo", "Nieuwe tafel"], store.BrandCatalog["Zeus"]);
+        Assert.Contains(store.BrandCatalog["Vitra"], i => i.Name == "Eames chair");
+        Assert.Equal(["Tavolo", "Nieuwe tafel"], store.BrandCatalog["Zeus"].Select(i => i.Name));
+    }
+
+    [Fact]
+    public void ConvertLegacyBrandCatalog_zet_platte_meubelnamen_om_naar_catalogusitems()
+    {
+        var legacy = new Dictionary<string, List<string>> { ["Vitra"] = ["Eames chair", "Panton chair"] };
+
+        var converted = CatalogStore.ConvertLegacyBrandCatalog(legacy);
+
+        Assert.Equal(["Eames chair", "Panton chair"], converted["Vitra"].Select(i => i.Name));
+        Assert.All(converted["Vitra"], i => Assert.Null(i.Price));
+    }
+
+    [Fact]
+    public async Task EnsureLoadedAsync_zet_een_oude_opslag_van_vóór_de_stockdatabank_automatisch_om()
+    {
+        var js = new FakeLocalStorageJsRuntime();
+        js.Storage["aldente.brands"] = """{"Vitra":["Eames chair"]}""";
+        var store = new CatalogStore(js);
+
+        await store.EnsureLoadedAsync();
+
+        Assert.Contains(store.BrandCatalog["Vitra"], i => i.Name == "Eames chair");
+
+        // Meteen in het nieuwe formaat teruggeschreven: een volgende laadbeurt moet niet opnieuw omzetten.
+        var reloaded = new CatalogStore(js);
+        await reloaded.EnsureLoadedAsync();
+        Assert.Contains(reloaded.BrandCatalog["Vitra"], i => i.Name == "Eames chair");
     }
 
     [Fact]

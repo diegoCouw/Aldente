@@ -1,0 +1,374 @@
+@* Eigen, volledig scherm voor de stockdatabank (merken -> meubels, met categorie/standaardprijs/-afmetingen),
+   bereikbaar via "Lijsten beheren" -> "Stockdatabank openen". Een dialoog was hiervoor te krap (roadmap-stap 16);
+   dit scherm gebruikt daarom het bestaande "d-"-ontwerpsysteem (app.css) rechtstreeks, zonder een <dialog>. *@
+@page "/stockdatabank"
+@using System.Globalization
+@inject CatalogStore Catalog
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<div class="stock-page">
+    <header class="stock-head">
+        <button type="button" class="d-ghost-btn" title="Terug naar de offerte" @onclick="GoBack"><Icon Name="x" /></button>
+        <div class="stock-heading">
+            <span class="d-mark"><Icon Name="box" /></span>
+            <div>
+                <h1>Stockdatabank</h1>
+                <p class="stock-sub">Merken en hun meubels: naam, categorie, standaardprijs en -afmetingen. Kies je zo'n meubel op een offerte, dan vult de prijs/afmeting meteen zelf in.</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="stock-body">
+        <div class="stock-add-brand">
+            <input @bind="_newBrandName" @bind:event="oninput" placeholder="Nieuw merk, bv. Durlet" @onkeydown="OnBrandNameKeyDown" />
+            <button type="button" class="d-btn primary" @onclick="AddBrand">+ Merk toevoegen</button>
+        </div>
+
+        @if (Catalog.BrandCatalog.Count == 0)
+        {
+            <p class="d-hint">Nog geen merken in de stockdatabank. Voeg er hierboven een toe.</p>
+        }
+
+        @foreach (var brand in Catalog.BrandCatalog.Keys.OrderBy(b => b, StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var items = Catalog.BrandCatalog[brand];
+            var categories = items.Select(i => i.Category).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().OrderBy(c => c).ToList();
+
+            <details class="d-section" open>
+                <summary>
+                    @if (_renamingBrand == brand)
+                    {
+                        <span class="rename-row" @onclick:stopPropagation="true">
+                            <input @bind="_renameBrandValue" @bind:event="oninput" @onkeydown="OnRenameBrandKeyDown" />
+                            <button type="button" class="d-ghost-btn" title="Bewaren" @onclick="ConfirmRenameBrand"><Icon Name="check" /></button>
+                            <button type="button" class="d-ghost-btn" title="Annuleren" @onclick="CancelRenameBrand"><Icon Name="x" /></button>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="grow">@brand<span class="d-minor">@items.Count meubel(s)</span></span>
+                        <span class="brand-actions" @onclick:stopPropagation="true">
+                            <button type="button" class="d-ghost-btn" title="Merk hernoemen" @onclick="() => StartRenameBrand(brand)"><Icon Name="text" /></button>
+                            <button type="button" class="d-ghost-btn danger" title="Merk verwijderen" @onclick="() => RemoveBrand(brand)"><Icon Name="trash" /></button>
+                        </span>
+                    }
+                    <Icon Name="chevron-down" />
+                </summary>
+                <div class="d-content">
+                    @if (items.Count > 0)
+                    {
+                        <table class="stock-table">
+                            <thead>
+                                <tr>
+                                    <th>Meubel</th>
+                                    <th>Categorie</th>
+                                    <th>Prijs</th>
+                                    <th>Afmetingen</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in items.OrderBy(i => i.Category).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList())
+                                {
+                                    var key = brand + "␟" + item.Name;
+                                    if (_editingKey == key)
+                                    {
+                                        <tr class="editing">
+                                            <td><input @bind="_editDraft!.Name" @bind:event="oninput" /></td>
+                                            <td>
+                                                <input @bind="_editDraft!.Category" @bind:event="oninput" list="@($"cats-{brand}")" />
+                                            </td>
+                                            <td>
+                                                <input type="number" min="0" step="any" @bind="_editDraft!.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" />
+                                            </td>
+                                            <td>
+                                                <div class="dim-edit">
+                                                    <input type="number" min="0" step="any" @bind="_editDraft!.Dim[0]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="b" />
+                                                    <input type="number" min="0" step="any" @bind="_editDraft!.Dim[1]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="d" />
+                                                    <input type="number" min="0" step="any" @bind="_editDraft!.Dim[2]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="h" />
+                                                    <select @bind="_editDraft!.DimUnit" @bind:event="oninput">
+                                                        <option value="@DimUnit.Mm">mm</option>
+                                                        <option value="@DimUnit.Cm">cm</option>
+                                                        <option value="@DimUnit.M">m</option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                            <td class="stock-row-actions">
+                                                <button type="button" class="d-ghost-btn" title="Bewaren" @onclick="() => ConfirmEditItem(brand, item.Name)"><Icon Name="check" /></button>
+                                                <button type="button" class="d-ghost-btn" title="Annuleren" @onclick="CancelEditItem"><Icon Name="x" /></button>
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td>@item.Name</td>
+                                            <td>@item.Category</td>
+                                            <td>@(item.Price is decimal p ? Money(p) : "")</td>
+                                            <td>@DimText(item)</td>
+                                            <td class="stock-row-actions">
+                                                <button type="button" class="d-ghost-btn" title="Bewerken" @onclick="() => StartEditItem(brand, item)"><Icon Name="text" /></button>
+                                                <button type="button" class="d-ghost-btn danger" title="Verwijderen" @onclick="() => RemoveItem(brand, item.Name)"><Icon Name="trash" /></button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <p class="d-hint">Nog geen meubels voor dit merk.</p>
+                    }
+
+                    <datalist id="@($"cats-{brand}")">
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c"></option>
+                        }
+                    </datalist>
+
+                    <div class="stock-add-item">
+                        @{ var draft = NewItemDraftFor(brand); }
+                        <input @bind="draft.Name" @bind:event="oninput" placeholder="Meubel, bv. Zetel Como" @onkeydown="e => OnNewItemKeyDown(e, brand)" />
+                        <input @bind="draft.Category" @bind:event="oninput" list="@($"cats-{brand}")" placeholder="Categorie (optioneel)" />
+                        <input type="number" min="0" step="any" @bind="draft.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Prijs" />
+                        <input type="number" min="0" step="any" @bind="draft.Dim[0]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="b" />
+                        <input type="number" min="0" step="any" @bind="draft.Dim[1]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="d" />
+                        <input type="number" min="0" step="any" @bind="draft.Dim[2]" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="h" />
+                        <select @bind="draft.DimUnit" @bind:event="oninput">
+                            <option value="@DimUnit.Mm">mm</option>
+                            <option value="@DimUnit.Cm">cm</option>
+                            <option value="@DimUnit.M">m</option>
+                        </select>
+                        <button type="button" class="d-btn" @onclick="() => AddBrandItem(brand)">+ Meubel toevoegen</button>
+                    </div>
+                </div>
+            </details>
+        }
+
+        <details class="advanced">
+            <summary><span>Geavanceerd</span><Icon Name="chevron-down" /></summary>
+            <div class="d-content">
+                <button type="button" class="d-danger-action" @onclick="ResetBrandCatalog"><Icon Name="trash" /> Standaard stockdatabank herstellen…</button>
+            </div>
+        </details>
+    </div>
+</div>
+
+@code {
+    private string _newBrandName = "";
+    private readonly Dictionary<string, ItemDraft> _newItemByBrand = new();
+
+    private string? _renamingBrand;
+    private string _renameBrandValue = "";
+
+    private string? _editingKey;
+    private ItemDraft? _editDraft;
+
+    private sealed class ItemDraft
+    {
+        public string Name = "";
+        public string Category = "";
+        public decimal? Price;
+        public decimal?[] Dim = new decimal?[3];
+        public DimUnit DimUnit = DimUnit.Cm;
+    }
+
+    private ItemDraft NewItemDraftFor(string brand)
+    {
+        if (!_newItemByBrand.TryGetValue(brand, out var draft))
+        {
+            draft = new ItemDraft();
+            _newItemByBrand[brand] = draft;
+        }
+
+        return draft;
+    }
+
+    private void GoBack() => Nav.NavigateTo("/");
+
+    // ---- merken ----
+    private Task AddBrand()
+    {
+        var task = Catalog.AddBrandAsync(_newBrandName);
+        _newBrandName = "";
+        return task;
+    }
+
+    private async Task OnBrandNameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AddBrand();
+        }
+    }
+
+    private async Task RemoveBrand(string brand)
+    {
+        if (await Confirm($"Ben je zeker dat je \"{brand}\" (en al zijn meubels) uit de stockdatabank wilt verwijderen?"))
+        {
+            await Catalog.RemoveBrandAsync(brand);
+        }
+    }
+
+    private void StartRenameBrand(string brand)
+    {
+        _renamingBrand = brand;
+        _renameBrandValue = brand;
+    }
+
+    private void CancelRenameBrand() => _renamingBrand = null;
+
+    private async Task ConfirmRenameBrand()
+    {
+        if (_renamingBrand is not null)
+        {
+            await Catalog.RenameBrandAsync(_renamingBrand, _renameBrandValue);
+        }
+
+        _renamingBrand = null;
+    }
+
+    private async Task OnRenameBrandKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await ConfirmRenameBrand();
+        }
+        else if (e.Key == "Escape")
+        {
+            CancelRenameBrand();
+        }
+    }
+
+    // ---- meubels ----
+    private async Task AddBrandItem(string brand)
+    {
+        var draft = NewItemDraftFor(brand);
+        var name = draft.Name.Trim();
+        if (name.Length == 0)
+        {
+            return;
+        }
+
+        await Catalog.AddBrandItemAsync(brand, name);
+        await Catalog.UpdateBrandItemAsync(brand, name, ToCatalogItem(draft, name));
+        _newItemByBrand.Remove(brand);
+    }
+
+    private async Task OnNewItemKeyDown(KeyboardEventArgs e, string brand)
+    {
+        if (e.Key == "Enter")
+        {
+            await AddBrandItem(brand);
+        }
+    }
+
+    private async Task RemoveItem(string brand, string item)
+    {
+        if (await Confirm($"Ben je zeker dat je \"{item}\" wilt verwijderen?"))
+        {
+            await Catalog.RemoveBrandItemAsync(brand, item);
+        }
+    }
+
+    private void StartEditItem(string brand, CatalogItem item)
+    {
+        _editingKey = brand + "␟" + item.Name;
+        _editDraft = new ItemDraft
+        {
+            Name = item.Name,
+            Category = item.Category ?? "",
+            Price = item.Price,
+            Dim = [.. item.Dim],
+            DimUnit = item.DimUnit,
+        };
+    }
+
+    private void CancelEditItem()
+    {
+        _editingKey = null;
+        _editDraft = null;
+    }
+
+    private async Task ConfirmEditItem(string brand, string oldName)
+    {
+        if (_editDraft is not null)
+        {
+            var name = _editDraft.Name.Trim();
+            if (name.Length > 0)
+            {
+                await Catalog.UpdateBrandItemAsync(brand, oldName, ToCatalogItem(_editDraft, name));
+            }
+        }
+
+        CancelEditItem();
+    }
+
+    private static CatalogItem ToCatalogItem(ItemDraft draft, string name) => new()
+    {
+        Name = name,
+        Category = string.IsNullOrWhiteSpace(draft.Category) ? null : draft.Category.Trim(),
+        Price = draft.Price,
+        Dim = [.. draft.Dim],
+        DimUnit = draft.DimUnit,
+    };
+
+    private async Task ResetBrandCatalog()
+    {
+        var n = Catalog.BrandCatalog.Count;
+        if (await ConfirmReset(
+            "De stockdatabank terugzetten naar de standaardlijst?",
+            $"Je huidige stockdatabank ({n} merken) wordt vervangen door de standaardlijst. Opgeslagen offertes blijven ongewijzigd."))
+        {
+            await Catalog.ResetBrandCatalogAsync();
+        }
+    }
+
+    private static string DimText(CatalogItem item)
+    {
+        if (!item.Dim.Any(d => d.HasValue))
+        {
+            return "";
+        }
+
+        var parts = item.Dim.Select(d => d.HasValue ? d.Value.ToString("0.##", CultureInfo.InvariantCulture) : "?");
+        return $"{string.Join(" x ", parts)} {item.DimUnit.ToDisplay()}";
+    }
+
+    private static string Money(decimal value) => value.ToString("C0", CultureInfo.GetCultureInfo("nl-BE"));
+
+    /// Dubbele bevestiging voor het terugzetten van een lijst: eerst een bevestiging met wat er verloren gaat,
+    /// daarna moet het woord HERSTEL getypt worden. Zo gebeurt dit nooit per ongeluk (zie README §4).
+    private async Task<bool> ConfirmReset(string what, string consequence)
+    {
+        if (!await Confirm($"{what}\n\n{consequence}\n\nDit kan niet ongedaan gemaakt worden. Doorgaan?"))
+        {
+            return false;
+        }
+
+        try
+        {
+            var typed = await JS.InvokeAsync<string?>("prompt", "Typ HERSTEL (in hoofdletters) om te bevestigen:");
+            return (typed ?? "").Trim() == "HERSTEL";
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<bool> Confirm(string message)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", message);
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+}

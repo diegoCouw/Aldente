@@ -1,0 +1,201 @@
+/* Eigen, volledig scherm (geen <dialog>): hergebruikt de kleuren/vormtaal van het "d-"-ontwerpsysteem
+   (app.css), maar herhaalt hier de basisopmaak voor invoervelden en <details>, die in app.css bewust
+   beperkt is tot ".d-dialog ..." (zie commentaar daar). */
+
+.stock-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+    color: #292623;
+    font-family: 'Jost', 'Century Gothic', sans-serif;
+}
+
+.stock-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.stock-heading {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+}
+
+.stock-heading h1 {
+    margin: 0;
+    font-size: 23px;
+    letter-spacing: -0.01em;
+}
+
+.stock-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #78716a;
+    max-width: 60ch;
+}
+
+.stock-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.stock-add-brand {
+    display: flex;
+    gap: 10px;
+}
+
+.stock-add-brand input {
+    flex: 1 1 auto;
+}
+
+.stock-page input, .stock-page select {
+    height: 40px;
+    box-sizing: border-box;
+    border: 1px solid #dcd6cf;
+    border-radius: 8px;
+    padding: 0 11px;
+    background: #fff;
+    color: #292623;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.stock-page input:focus, .stock-page select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.stock-page details, .stock-page .advanced {
+    border: 1px solid #e9e4de;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.stock-page summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    background: linear-gradient(90deg, #fcfaf8, #fff);
+}
+
+.stock-page summary::-webkit-details-marker {
+    display: none;
+}
+
+.stock-page summary .d-minor {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: #78716a;
+    margin-top: 3px;
+}
+
+.stock-page summary .grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.stock-page .brand-actions, .stock-page .rename-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.stock-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.stock-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: #78716a;
+    padding: 0 8px 6px;
+}
+
+.stock-table td {
+    padding: 6px 8px;
+    border-top: 1px solid #f1ede8;
+    vertical-align: middle;
+}
+
+.stock-table tr.editing td {
+    background: #fbfaf8;
+}
+
+.stock-table td input, .stock-table td select {
+    height: 34px;
+    width: 100%;
+}
+
+.dim-edit {
+    display: flex;
+    gap: 4px;
+}
+
+.dim-edit input {
+    width: 48px;
+    padding: 0 6px;
+}
+
+.dim-edit select {
+    width: auto;
+    flex: none;
+    color: #6b655f;
+}
+
+.stock-row-actions {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
+.stock-add-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+}
+
+.stock-add-item input[placeholder^="Meubel"] {
+    flex: 2 1 180px;
+}
+
+.stock-add-item input[placeholder="Categorie (optioneel)"] {
+    flex: 1 1 140px;
+}
+
+.stock-add-item input[placeholder="Prijs"] {
+    flex: 1 1 90px;
+}
+
+.stock-add-item input[placeholder="b"],
+.stock-add-item input[placeholder="d"],
+.stock-add-item input[placeholder="h"] {
+    flex: 0 1 60px;
+    min-width: 50px;
+}
+
+.stock-add-item select {
+    flex: 0 0 auto;
+}
+
+.stock-add-item .d-btn {
+    flex: 0 0 auto;
+    margin-left: auto;
+}

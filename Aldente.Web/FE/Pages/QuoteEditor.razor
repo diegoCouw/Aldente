@@ -6,6 +6,7 @@
 @inject CatalogStore Catalog
 @inject QuoteRepository Repo
 @inject ClientStore Clients
+@inject NavigationManager Nav
 
 <PageTitle>Aldente - Offertes</PageTitle>
 
@@ -34,6 +35,10 @@
 
         <button type="button" class="pill" @onclick="ExportPdf" title="Offerte als PDF opslaan (volledig, ongeacht de afdrukopties hieronder)">
             <Icon Name="file-pdf" /> PDF
+        </button>
+
+        <button type="button" class="pill" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, categorie, standaardprijs en -afmetingen">
+            <Icon Name="box" /> Stockdatabank
         </button>
 
         <details class="dd">
@@ -186,6 +191,8 @@
             await _catalogDialog.OpenAsync();
         }
     }
+
+    private void OpenStockDatabase() => Nav.NavigateTo("/stockdatabank");
 
     private async Task OpenCustomerDialog()
     {

@@ -73,14 +73,18 @@
                         </div>
                         <div class="d-field s6">
                             <label>Meubel / omschrijving
-                                <input @bind="l.Description" @bind:event="oninput" placeholder="Voeg een omschrijving toe" list="@($"meubels-dlg-{lineIndex}")" />
+                                <input value="@l.Description" @oninput="e => OnDescriptionInput(l, e.Value?.ToString() ?? string.Empty)" placeholder="Voeg een omschrijving toe" list="@($"meubels-dlg-{lineIndex}")" />
                             </label>
                             <datalist id="@($"meubels-dlg-{lineIndex}")">
                                 @foreach (var item in Catalog.ItemsFor(l.Brand))
                                 {
-                                    <option value="@item"></option>
+                                    <option value="@item.Name"></option>
                                 }
                             </datalist>
+                            @if (Catalog.ItemsFor(l.Brand).Any(i => i.Name.Equals(l.Description, StringComparison.OrdinalIgnoreCase) && (i.Price is not null || i.Dim.Any(d => d.HasValue))))
+                            {
+                                <p class="d-hint">Prijs/afmetingen uit de stockdatabank overgenomen - blijft hieronder aanpasbaar.</p>
+                            }
                         </div>
                     </div>
                 </div>
@@ -319,6 +323,23 @@
         var target = index + delta;
         if (target < 0 || target >= _lines.Count) return;
         (_lines[index], _lines[target]) = (_lines[target], _lines[index]);
+    }
+
+    /// Als de ingetypte omschrijving exact een meubel uit de stockdatabank is (bv. gekozen uit de
+    /// autocomplete-lijst), worden de standaardprijs/-afmetingen van dat meubel overgenomen op de regel - dit
+    /// blijft daarna gewoon aanpasbaar, net als elk ander veld.
+    private void OnDescriptionInput(QuoteLine l, string value)
+    {
+        l.Description = value;
+        var match = Catalog.ItemsFor(l.Brand).FirstOrDefault(i => i.Name.Equals(value, StringComparison.OrdinalIgnoreCase));
+        if (match is null || (match.Price is null && match.Dim.All(d => d is null)))
+        {
+            return;
+        }
+
+        l.UnitPrice = match.Price;
+        l.Dim = [.. match.Dim];
+        l.DimUnit = match.DimUnit;
     }
 
     private async Task Close()

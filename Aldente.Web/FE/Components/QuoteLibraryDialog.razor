@@ -237,7 +237,7 @@
             using var stream = e.File.OpenReadStream(maxAllowedSize: 20_000_000);
             using var reader = new StreamReader(stream);
             var text = await reader.ReadToEndAsync();
-            var data = JsonSerializer.Deserialize<QuoteBackup>(text);
+            var data = DeserializeBackup(text);
             if (data is null || data.App != QuoteBackup.AppId)
             {
                 throw new InvalidOperationException("Dit is geen back-upbestand van Aldente Offertes.");
@@ -265,6 +265,44 @@
         {
             _message = ex.Message;
         }
+    }
+
+    /// Leest een back-upbestand in, ook een ouder bestand van vóór de stockdatabank-uitbreiding (toen was
+    /// `BrandCatalog` enkel merk -> lijst van meubelnamen i.p.v. meubel-objecten met categorie/prijs/afmetingen).
+    private static QuoteBackup? DeserializeBackup(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<QuoteBackup>(text);
+        }
+        catch (JsonException)
+        {
+            var legacy = JsonSerializer.Deserialize<LegacyQuoteBackup>(text);
+            if (legacy is null)
+            {
+                return null;
+            }
+
+            return new QuoteBackup
+            {
+                App = legacy.App,
+                Version = legacy.Version,
+                ExportedAt = legacy.ExportedAt,
+                Quotes = legacy.Quotes,
+                GroupCatalog = legacy.GroupCatalog,
+                BrandCatalog = CatalogStore.ConvertLegacyBrandCatalog(legacy.BrandCatalog),
+            };
+        }
+    }
+
+    private sealed class LegacyQuoteBackup
+    {
+        public string App { get; set; } = QuoteBackup.AppId;
+        public int Version { get; set; } = 1;
+        public string ExportedAt { get; set; } = "";
+        public List<SavedQuote> Quotes { get; set; } = new();
+        public List<string> GroupCatalog { get; set; } = new();
+        public Dictionary<string, List<string>> BrandCatalog { get; set; } = new();
     }
 
     private async Task<bool> Confirm(string message)
