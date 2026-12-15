@@ -18,6 +18,15 @@ public static class QuoteFactory
         VatPercent = null,
         Margin = null,
         MarginKind = PercentOrAmount.Percentage,
+        IsVariant = false,
+    };
+
+    public static ServiceLine NewService() => new()
+    {
+        Description = "",
+        PriceKind = ServicePriceKind.Flat,
+        Price = null,
+        Hours = null,
     };
 
     public static QuoteGroup NewGroup(string name) => new()
@@ -38,6 +47,7 @@ public static class QuoteFactory
         Place = "Dilbeek",
         Date = DateTime.Today.ToString("yyyy-MM-dd"),
         Subject = "Voorstel, leveren en plaatsen van meubilair:",
+        Services = [],
         Groups = [],
         ExtraLines = [new QuoteExtraLine { Label = "Opmeting, tekening, levering en plaatsing", Amount = 0 }],
         PaymentTerms = "voorschot 30%\nsaldo bij levering",

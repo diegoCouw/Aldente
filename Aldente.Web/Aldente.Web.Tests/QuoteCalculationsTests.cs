@@ -77,6 +77,70 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
+    public void ComputeTotals_telt_variant_regels_niet_mee()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        quote.Groups =
+        [
+            new QuoteGroup
+            {
+                Name = "Tafel",
+                Lines =
+                [
+                    new QuoteLine { Qty = 1, UnitPrice = 100 },
+                    new QuoteLine { Qty = 1, UnitPrice = 500, IsVariant = true },
+                ],
+            },
+        ];
+        quote.ExtraLines = [];
+
+        var totals = QuoteCalculations.ComputeTotals(quote);
+
+        Assert.Equal(100m, totals.TotalExclVat);
+    }
+
+    [Fact]
+    public void ComputeTotals_telt_diensten_mee()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        quote.Groups = [];
+        quote.ExtraLines = [];
+        quote.Services =
+        [
+            new ServiceLine { Description = "Opmeting", PriceKind = ServicePriceKind.Flat, Price = 75 },
+            new ServiceLine { Description = "Plaatsing", PriceKind = ServicePriceKind.Hourly, Price = 40, Hours = 3 },
+        ];
+
+        var totals = QuoteCalculations.ComputeTotals(quote);
+
+        Assert.Equal(195m, totals.TotalExclVat);
+    }
+
+    [Fact]
+    public void ServiceLineTotal_vast_bedrag_is_gewoon_de_prijs()
+    {
+        var service = new ServiceLine { PriceKind = ServicePriceKind.Flat, Price = 75 };
+
+        Assert.Equal(75m, QuoteCalculations.ServiceLineTotal(service));
+    }
+
+    [Fact]
+    public void ServiceLineTotal_per_uur_vermenigvuldigt_prijs_met_aantal_uur()
+    {
+        var service = new ServiceLine { PriceKind = ServicePriceKind.Hourly, Price = 40, Hours = 3 };
+
+        Assert.Equal(120m, QuoteCalculations.ServiceLineTotal(service));
+    }
+
+    [Fact]
+    public void ServiceLineTotal_is_nul_zonder_prijs_of_uren()
+    {
+        var service = new ServiceLine { PriceKind = ServicePriceKind.Hourly };
+
+        Assert.Equal(0m, QuoteCalculations.ServiceLineTotal(service));
+    }
+
+    [Fact]
     public void LineTotal_is_nul_zolang_er_geen_prijs_is()
     {
         var line = new QuoteLine { Qty = 3, UnitPrice = null };
@@ -133,7 +197,7 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
-    public void CostPrice_is_de_verkoopprijs_zolang_er_geen_marge_is()
+    public void CostPrice_is_de_prijs_incl_btw_zolang_er_geen_marge_is()
     {
         var line = new QuoteLine { UnitPrice = 150 };
 
@@ -141,19 +205,21 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
-    public void CostPrice_percentage_trekt_de_marge_af_van_de_verkoopprijs()
+    public void CostPrice_telt_btw_en_marge_percentage_op_bij_de_verkoopprijs()
     {
-        var line = new QuoteLine { UnitPrice = 200, Margin = 25, MarginKind = PercentOrAmount.Percentage };
+        // Verkoopprijs € 100, btw 10% (€ 10), marge 25% (€ 25) -> kostprijs € 135.
+        var line = new QuoteLine { UnitPrice = 100, VatPercent = 10, Margin = 25, MarginKind = PercentOrAmount.Percentage };
 
-        Assert.Equal(150m, QuoteCalculations.CostPrice(line));
+        Assert.Equal(135m, QuoteCalculations.CostPrice(line));
     }
 
     [Fact]
-    public void CostPrice_vast_bedrag_trekt_de_marge_af_van_de_verkoopprijs()
+    public void CostPrice_telt_btw_en_marge_als_vast_bedrag_op_bij_de_verkoopprijs()
     {
-        var line = new QuoteLine { UnitPrice = 200, Margin = 60, MarginKind = PercentOrAmount.Amount };
+        // Verkoopprijs € 100, btw 10% (€ 10), marge € 40 vast -> kostprijs € 150.
+        var line = new QuoteLine { UnitPrice = 100, VatPercent = 10, Margin = 40, MarginKind = PercentOrAmount.Amount };
 
-        Assert.Equal(140m, QuoteCalculations.CostPrice(line));
+        Assert.Equal(150m, QuoteCalculations.CostPrice(line));
     }
 
     [Fact]

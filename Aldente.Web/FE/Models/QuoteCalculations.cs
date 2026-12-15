@@ -21,18 +21,6 @@ public static class QuoteCalculations
 
     public static decimal LineTotal(QuoteLine line) => DiscountedUnitPrice(line) * line.Qty;
 
-    /// Interne kostprijs per stuk (enkel intern, nooit afgedrukt): de verkoopprijs excl. btw min de marge.
-    /// Een marge in % is een marge op de verkoopprijs (brutomarge), geen opslag op de kostprijs. Zonder marge
-    /// ingevuld is de kostprijs gelijk aan de verkoopprijs (nog niets afgetrokken).
-    public static decimal? CostPrice(QuoteLine line)
-    {
-        if (line.UnitPrice is not decimal price) return null;
-        if (line.Margin is not decimal margin) return price;
-        return line.MarginKind == PercentOrAmount.Percentage
-            ? price * (1 - margin / 100m)
-            : price - margin;
-    }
-
     /// Verkoopprijs incl. btw per stuk (enkel intern, ter referentie - de offerte zelf toont enkel excl. btw).
     public static decimal? PriceInclVat(QuoteLine line)
     {
@@ -40,9 +28,28 @@ public static class QuoteCalculations
         return price * (1 + (line.VatPercent ?? 0) / 100m);
     }
 
+    /// Interne kostprijs per stuk (enkel intern, nooit afgedrukt): verkoopprijs incl. btw + marge (een opslag
+    /// bovenop, niet een aftrek). Bv. verkoopprijs € 100, btw 10%, marge 25% → € 100 + € 10 + € 25 = € 135.
+    public static decimal? CostPrice(QuoteLine line)
+    {
+        if (PriceInclVat(line) is not decimal inclVat) return null;
+        var price = line.UnitPrice!.Value;
+        var marginAmount = line.MarginKind == PercentOrAmount.Percentage
+            ? price * (line.Margin ?? 0) / 100m
+            : (line.Margin ?? 0);
+        return inclVat + marginAmount;
+    }
+
+    /// Prijs van een dienst: het vaste bedrag, of het uurtarief x aantal uur.
+    public static decimal ServiceLineTotal(ServiceLine service) =>
+        service.PriceKind == ServicePriceKind.Hourly
+            ? (service.Price ?? 0) * (service.Hours ?? 0)
+            : service.Price ?? 0;
+
     public static QuoteTotals ComputeTotals(Quote quote)
     {
-        var totalExclVat = quote.Groups.SelectMany(g => g.Lines).Sum(LineTotal);
+        var totalExclVat = quote.Groups.SelectMany(g => g.Lines).Where(l => !l.IsVariant).Sum(LineTotal)
+            + quote.Services.Sum(ServiceLineTotal);
         var netExclVat = totalExclVat + quote.ExtraLines.Sum(e => e.Amount);
         return new QuoteTotals(totalExclVat, netExclVat);
     }

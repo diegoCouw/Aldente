@@ -42,4 +42,8 @@ public class QuoteLine
     public decimal? Margin { get; set; }
 
     public PercentOrAmount MarginKind { get; set; } = PercentOrAmount.Percentage;
+
+    /// Variant: telt niet mee in het totaal van de offerte, maar wordt wel afgedrukt met een duidelijke
+    /// "variant"-markering (bv. een alternatief dat de klant ter vergelijking ziet, niet betaalt).
+    public bool IsVariant { get; set; }
 }

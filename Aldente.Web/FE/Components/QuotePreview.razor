@@ -45,6 +45,21 @@
                         {
                             <p class="subject"><strong>Betreft:</strong> @Quote.Subject</p>
                         }
+                        @if (Quote.Services.Count > 0)
+                        {
+                            <div class="services">
+                                @foreach (var service in Quote.Services)
+                                {
+                                    <div class="service-row">
+                                        <span>@ServiceTitle(service)</span>
+                                        @if (service.Price is not null)
+                                        {
+                                            <span>@Money(QuoteCalculations.ServiceLineTotal(service))</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
                     </div>
                     break;
                 case PreviewBlockKind.Line:
@@ -54,11 +69,15 @@
                         {
                             <h3>@b.Group!.Name</h3>
                         }
-                        <div class="line">
+                        <div class="line @(measureLine.IsVariant ? "variant" : "")">
                             <div class="desc">
                                 <span class="qty">@(measureLine.Qty)x</span>
                                 <span>
                                     @Title(measureLine)
+                                    @if (measureLine.IsVariant)
+                                    {
+                                        <span class="variant-tag">Variant</span>
+                                    }
                                     @{ var measureDim = QuoteCalculations.FormatDimensions(measureLine); }
                                     @if (!string.IsNullOrEmpty(measureDim))
                                     {
@@ -149,6 +168,21 @@
                                     {
                                         <p class="subject"><strong>Betreft:</strong> @Quote.Subject</p>
                                     }
+                                    @if (Quote.Services.Count > 0)
+                                    {
+                                        <div class="services">
+                                            @foreach (var service in Quote.Services)
+                                            {
+                                                <div class="service-row">
+                                                    <span>@ServiceTitle(service)</span>
+                                                    @if (service.Price is not null)
+                                                    {
+                                                        <span>@Money(QuoteCalculations.ServiceLineTotal(service))</span>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
                                 </div>
                                 break;
                             case PreviewBlockKind.Line:
@@ -158,11 +192,15 @@
                                     {
                                         <h3>@b.Group!.Name</h3>
                                     }
-                                    <div class="line">
+                                    <div class="line @(line.IsVariant ? "variant" : "")">
                                         <div class="desc">
                                             <span class="qty">@(line.Qty)x</span>
                                             <span>
                                                 @Title(line)
+                                                @if (line.IsVariant)
+                                                {
+                                                    <span class="variant-tag">Variant</span>
+                                                }
                                                 @{ var dim = QuoteCalculations.FormatDimensions(line); }
                                                 @if (!string.IsNullOrEmpty(dim))
                                                 {
@@ -401,6 +439,12 @@
             .Select(s => s!.Trim()));
 
     private static bool ShowUnit(QuoteLine line) => line.Qty > 1 && line.UnitPrice is not null;
+
+    /// "Opmeting" of "Opmeting (3 u)" als het een uurtarief is met een ingevuld aantal uur.
+    private static string ServiceTitle(ServiceLine service) =>
+        service.PriceKind == ServicePriceKind.Hourly && service.Hours is not null
+            ? $"{service.Description} ({service.Hours!.Value.ToString("0.##", CultureInfo.GetCultureInfo("nl-BE"))} u)"
+            : service.Description;
 
     private static string Money(decimal n)
     {

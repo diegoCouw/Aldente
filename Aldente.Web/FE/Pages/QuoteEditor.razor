@@ -90,6 +90,37 @@
                 <label>Betreft <input @bind="_quote.Subject" @bind:event="oninput" /></label>
             </fieldset>
 
+            <!-- ===== Diensten ===== -->
+            <fieldset>
+                <legend>Diensten (opmeting, plaatsing, advies, ...)</legend>
+                <p class="hint">Los van de meubel-groepen hieronder; telt wel mee in het totaal.</p>
+                @for (var si = 0; si < _quote.Services.Count; si++)
+                {
+                    var s = _quote.Services[si];
+                    var serviceIndex = si;
+                    <div class="line">
+                        <div class="line-main">
+                            <input class="grow" @bind="s.Description" @bind:event="oninput" placeholder="Omschrijving dienst" aria-label="Omschrijving dienst" />
+                            <select class="unit" @bind="s.PriceKind" @bind:event="oninput" aria-label="Soort prijs">
+                                <option value="@ServicePriceKind.Flat">Vast bedrag</option>
+                                <option value="@ServicePriceKind.Hourly">Per uur</option>
+                            </select>
+                        </div>
+                        <div class="line-main">
+                            <input class="price" type="number" step="0.01" @bind="s.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="@(s.PriceKind == ServicePriceKind.Hourly ? "Prijs/uur" : "Prijs")" aria-label="Prijs" />
+                            @if (s.PriceKind == ServicePriceKind.Hourly)
+                            {
+                                <span class="x">x</span>
+                                <input class="dim" type="number" min="0" step="any" @bind="s.Hours" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Uren" aria-label="Aantal uur" />
+                            }
+                            <span class="line-total">@(s.Price is null ? "" : Money(QuoteCalculations.ServiceLineTotal(s)))</span>
+                            <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveService(serviceIndex)">✕</button>
+                        </div>
+                    </div>
+                }
+                <button type="button" class="add" @onclick="AddService">+ Dienst toevoegen</button>
+            </fieldset>
+
             <!-- ===== Groepen ===== -->
             @if (_quote.Groups.Count > 1)
             {
@@ -125,9 +156,13 @@
                         {
                             var l = g.Lines[li];
                             var lineIndex = li;
-                            <div class="line">
+                            <div class="line @(l.IsVariant ? "variant" : "")">
                                 <div class="line-main">
                                     <input class="qty" type="number" min="0" step="1" @bind="l.Qty" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" aria-label="Aantal" />
+                                    <label class="variant-check" title="Variant: telt niet mee in het totaal, komt wel duidelijk gemarkeerd op de offerte te staan">
+                                        <input type="checkbox" @bind="l.IsVariant" />
+                                        Variant
+                                    </label>
                                     <input class="grow" @bind="l.Brand" @bind:event="oninput" placeholder="Merk" aria-label="Merk" list="merken-catalogus" />
                                     <input class="grow" @bind="l.Description" @bind:event="oninput" placeholder="Meubel / omschrijving" aria-label="Meubel" list="@($"meubels-{groupIndex}-{lineIndex}")" />
                                     <datalist id="@($"meubels-{groupIndex}-{lineIndex}")">
@@ -797,6 +832,21 @@
         if (target < 0 || target >= g.Lines.Count) return;
         (g.Lines[li], g.Lines[target]) = (g.Lines[target], g.Lines[li]);
         Touch();
+    }
+
+    private void AddService()
+    {
+        _quote.Services.Add(QuoteFactory.NewService());
+        Touch();
+    }
+
+    private async Task RemoveService(int si)
+    {
+        if (await Confirm("Ben je zeker dat je deze dienst wilt verwijderen?"))
+        {
+            _quote.Services.RemoveAt(si);
+            Touch();
+        }
     }
 
     private void AddExtraLine()

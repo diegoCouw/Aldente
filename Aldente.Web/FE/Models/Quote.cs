@@ -22,6 +22,10 @@ public class Quote
     public string Date { get; set; } = "";
 
     public string Subject { get; set; } = "";
+
+    /// Diensten (los van de meubel-groepen, bv. "opmeting"), komen vóór de groepen op de offerte.
+    public List<ServiceLine> Services { get; set; } = new();
+
     public List<QuoteGroup> Groups { get; set; } = new();
     public List<QuoteExtraLine> ExtraLines { get; set; } = new();
 

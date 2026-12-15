@@ -361,9 +361,9 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     - `VatPercent`, `Margin`, `MarginKind`: **enkel voor intern gebruik, nooit afgedrukt** — verkoopprijs excl.
       btw bestond al (`UnitPrice`); btw% en marge (percentage of vast bedrag) komen er ongewijzigd bij.
       `QuoteCalculations.PriceInclVat` (verkoopprijs + btw%, enkel ter referentie) en
-      `QuoteCalculations.CostPrice` (verkoopprijs min de marge — **aanname: marge in % is een marge op de
-      verkoopprijs** (brutomarge), geen opslag op de kostprijs; bij twijfel navragen bij Diego en aanpassen)
-      berekenen dit on-the-fly, niets wordt apart opgeslagen.
+      `QuoteCalculations.CostPrice` (verkoopprijs incl. btw + marge, als **opslag bovenop**, niet als aftrek —
+      bv. verkoopprijs € 100, btw 10%, marge 25% → € 100 + € 10 + € 25 = € 135, bevestigd door Diego) berekenen
+      dit on-the-fly, niets wordt apart opgeslagen.
     - `FE/Pages/QuoteEditor.razor`: korting-per-stuk staat net onder de prijs/tekst-onder-de-prijs-rij (meest
       voor de hand liggende plek, naast de prijs zelf). Btw/marge/kostprijs zitten in een ingeklapt
       `<details class="internal">`-blok per regel ("Intern: kostprijs & marge (niet op de offerte)", in een
@@ -377,6 +377,28 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     € 3.302,1 in zowel het formulier als de A4-weergave; btw 21% en marge 25% in het interne blok tonen
     € 4.439,49 (incl. btw) en € 2.751,75 (kostprijs) — en deze interne waarden staan nergens in de
     A4-weergave/PDF, enkel in het zijformulier.
+17. **Variant-checkbox per regel + dienstenregels** (roadmap-stappen 13 en 14):
+    - **Variant** (`QuoteLine.IsVariant`, bool): een checkbox naast het aantal op elke regel
+      ("Variant: telt niet mee in het totaal, komt wel duidelijk gemarkeerd op de offerte te staan").
+      `QuoteCalculations.ComputeTotals` telt variant-regels niet mee in het totaal (`.Where(l => !l.IsVariant)`
+      vóór de som), maar de regel zelf blijft gewoon zichtbaar met zijn eigen prijs. Op de A4-weergave
+      (`QuotePreview.razor`) krijgt zo'n regel een `VARIANT`-badge naast de titel (`.variant-tag`, amber) en
+      een lichte achtergrondtint in het formulier (`.line.variant`).
+    - **Diensten** (nieuw `FE/Models/ServiceLine.cs` + `ServicePriceKind.cs`): een losse lijst
+      `Quote.Services`, elk met een omschrijving en ofwel een **vast bedrag** ofwel een **uurtarief × aantal
+      uur** (`QuoteCalculations.ServiceLineTotal`). Eigen `<fieldset>` in `QuoteEditor.razor`, tussen "Klant"
+      en de meubel-groepen, los van de groepen-logica. Telt wél mee in het totaal
+      (`ComputeTotals` telt `Services.Sum(ServiceLineTotal)` samen op met de niet-variant-regels, vóór
+      `ExtraLines`). Op de A4-weergave verschijnt de dienstenlijst bovenaan, vóór de meubel-groepen (in het
+      bestaande "kop"-blok van `QuotePreviewPagination`, geen aparte paginerings-eenheid nodig).
+    5 nieuwe unit tests (`QuoteCalculationsTests.cs`): `ComputeTotals` telt variant-regels niet mee, telt
+    diensten wel mee, `ServiceLineTotal` voor een vast bedrag/een uurtarief/zonder prijs of uren — in totaal
+    **90 tests**, `dotnet test` is groen.
+    Getest via headless Edge (CDP, op de voorbeeldofferte): een dienst "Opmeting ter plaatse" (uurtarief € 40
+    × 3 u = € 120) toegevoegd + de Zeus Tavolo-regel als variant aangevinkt → de A4-weergave toont de dienst
+    bovenaan ("Opmeting ter plaatse (3 u) € 120"), de Zeus Tavolo-regel krijgt de `VARIANT`-badge en telt niet
+    meer mee (totaal excl. btw daalt van € 12.756 naar € 9.207 netto, zoals verwacht: € 3.669 Zeus Tavolo
+    eraf + € 120 dienst erbij).
 
 ## 5. Techniek
 
@@ -422,10 +444,10 @@ plannen):
     klaar, **Jost** gekozen (zie §4 punt 15).
 11. ~~**Financiële velden per regel (enkel intern)**~~ — klaar, zie §4 punt 16.
 12. ~~**Korting per regel/stuk**~~ — klaar, zie §4 punt 16.
-13. **Variant-checkbox per regel**: telt niet mee in het totaal/de prijslijst, en wordt op de offerte duidelijk
-    gemarkeerd als variant.
-14. **Dienstenregels boven de prijsberekening**: een eigen sectie (los van de meubel-groepen) voor
-    diensten (omschrijving + eventueel prijs of prijs per uur), telt mee in het totaal.
+13. ~~**Variant-checkbox per regel**: telt niet mee in het totaal/de prijslijst, en wordt op de offerte duidelijk
+    gemarkeerd als variant~~ — klaar, zie §4 punt 17.
+14. ~~**Dienstenregels boven de prijsberekening**: een eigen sectie (los van de meubel-groepen) voor
+    diensten (omschrijving + eventueel prijs of prijs per uur), telt mee in het totaal~~ — klaar, zie §4 punt 17.
 15. **Klantenbestand**: tabel met klanten om een nieuwe offerte sneller te starten met bestaande
     klantgegevens.
 16. **Interactieve invoer op het voorbeeld zelf** (vervangt het huidige zijformulier volledig): in plaats van
@@ -475,10 +497,11 @@ Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóó
 (punt 18) de gedeelde opslag geplaatst — zie §6 voor de volledige lijst. Details per punt:
 - ~~**Lettertype**~~ (§6-10) — **klaar**, zie §4 punt 15.
 - ~~**Financiële velden per regel**~~ (§6-11) en ~~**Korting per regel/stuk**~~ (§6-12) — **klaar**, zie §4 punt 16.
-- **Variant-checkbox per regel** (§6-13): dit **is** de vroeger verwijderde "variant"-functie, nu duidelijker
-  omschreven — telt niet mee in het totaal, duidelijk gemarkeerd op de offerte als variant.
-- **Dienstenregels** (§6-14): eigen sectie boven de prijsberekening, los van de meubel-groepen (omschrijving +
-  prijs of prijs/uur), telt wel mee in het totaal.
+- ~~**Variant-checkbox per regel**~~ (§6-13): dit **is** de vroeger verwijderde "variant"-functie, nu duidelijker
+  omschreven — telt niet mee in het totaal, duidelijk gemarkeerd op de offerte als variant. **Klaar**, zie
+  §4 punt 17.
+- ~~**Dienstenregels**~~ (§6-14): eigen sectie boven de prijsberekening, los van de meubel-groepen (omschrijving +
+  prijs of prijs/uur), telt wel mee in het totaal. **Klaar**, zie §4 punt 17.
 - **Offertenummer laten bevestigen door "Big B"**: **vervalt als apptaak** — Diego regelt dit zelf rechtstreeks
   met de persoon in kwestie.
 - **Klantenbestand** (§6-15): tabel met klanten om sneller een nieuwe offerte te starten.
