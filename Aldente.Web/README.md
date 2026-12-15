@@ -635,6 +635,12 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       voelt aan als "de app laadt niet/doet niets" maar is geen code-bug: een volledige herstart van
       `dotnet run` (poort eerst vrijmaken, niet enkel herbouwen) lost het op.
 
+27. **Dropdowns sluiten bij klik ernaast** (op vraag van Diego: "Openen"/"Meer opties" bleven openstaan tot je
+    er nogmaals op klikte). `wwwroot/js/toolbarInterop.js` (nieuw) luistert globaal naar kliks op `document` en
+    sluit elke openstaande `<details class="dd">` waarvan het klikdoel niet binnen die dropdown valt - puur JS,
+    geen Blazor-rondreis nodig. Getest via headless Edge met echte muisklikken: dropdown open bij klik op de
+    knop, sluit bij klik ernaast, blijft daarna gewoon normaal werken - **97 tests**, `dotnet build` 0/0.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
