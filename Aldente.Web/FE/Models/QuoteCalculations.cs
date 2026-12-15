@@ -7,7 +7,38 @@ namespace Aldente.Web.Models;
 /// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
 public static class QuoteCalculations
 {
-    public static decimal LineTotal(QuoteLine line) => (line.UnitPrice ?? 0) * line.Qty;
+    /// Eenheidsprijs na korting per stuk (percentage of vast bedrag, zie <see cref="QuoteLine.DiscountKind"/>).
+    /// Nooit negatief.
+    public static decimal DiscountedUnitPrice(QuoteLine line)
+    {
+        var price = line.UnitPrice ?? 0;
+        if (line.Discount is not decimal discount || discount == 0) return price;
+        var reduced = line.DiscountKind == PercentOrAmount.Percentage
+            ? price * (1 - discount / 100m)
+            : price - discount;
+        return Math.Max(0, reduced);
+    }
+
+    public static decimal LineTotal(QuoteLine line) => DiscountedUnitPrice(line) * line.Qty;
+
+    /// Interne kostprijs per stuk (enkel intern, nooit afgedrukt): de verkoopprijs excl. btw min de marge.
+    /// Een marge in % is een marge op de verkoopprijs (brutomarge), geen opslag op de kostprijs. Zonder marge
+    /// ingevuld is de kostprijs gelijk aan de verkoopprijs (nog niets afgetrokken).
+    public static decimal? CostPrice(QuoteLine line)
+    {
+        if (line.UnitPrice is not decimal price) return null;
+        if (line.Margin is not decimal margin) return price;
+        return line.MarginKind == PercentOrAmount.Percentage
+            ? price * (1 - margin / 100m)
+            : price - margin;
+    }
+
+    /// Verkoopprijs incl. btw per stuk (enkel intern, ter referentie - de offerte zelf toont enkel excl. btw).
+    public static decimal? PriceInclVat(QuoteLine line)
+    {
+        if (line.UnitPrice is not decimal price) return null;
+        return price * (1 + (line.VatPercent ?? 0) / 100m);
+    }
 
     public static QuoteTotals ComputeTotals(Quote quote)
     {

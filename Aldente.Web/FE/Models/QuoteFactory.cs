@@ -13,6 +13,11 @@ public static class QuoteFactory
         Finish = "",
         Details = "",
         UnitPrice = null,
+        Discount = null,
+        DiscountKind = PercentOrAmount.Percentage,
+        VatPercent = null,
+        Margin = null,
+        MarginKind = PercentOrAmount.Percentage,
     };
 
     public static QuoteGroup NewGroup(string name) => new()

@@ -304,6 +304,14 @@ details.advanced summary {
     color: #999;
 }
 
+details.internal {
+    font-size: 12px;
+}
+
+details.internal summary {
+    color: #b25b00;
+}
+
 button.reset {
     margin-top: 8px;
 }

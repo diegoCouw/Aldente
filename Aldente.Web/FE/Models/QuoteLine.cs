@@ -28,4 +28,18 @@ public class QuoteLine
 
     /// Vrije tekst die onder de prijs komt, bv. "in afwachting".
     public string? PriceNote { get; set; }
+
+    /// Korting per stuk (optioneel): telt mee in de echte prijs/het totaal van de offerte.
+    public decimal? Discount { get; set; }
+
+    public PercentOrAmount DiscountKind { get; set; } = PercentOrAmount.Percentage;
+
+    /// Enkel voor intern gebruik (nooit afgedrukt): btw-percentage, voor de informatieve prijs incl. btw.
+    public decimal? VatPercent { get; set; }
+
+    /// Enkel voor intern gebruik (nooit afgedrukt): marge t.o.v. de verkoopprijs excl. btw, waaruit de
+    /// kostprijs berekend wordt (zie <see cref="QuoteCalculations.CostPrice"/>).
+    public decimal? Margin { get; set; }
+
+    public PercentOrAmount MarginKind { get; set; } = PercentOrAmount.Percentage;
 }

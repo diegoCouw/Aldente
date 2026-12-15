@@ -349,6 +349,34 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     gevonden en opgelost: het eerste pad naar de lettertype-bestanden (`url('fonts/...')` in `app.css`) was
     relatief t.o.v. `wwwroot/css/` (waar `app.css` zelf staat), niet t.o.v. `wwwroot/` — moest `url('../fonts/...')`
     zijn.
+16. **Financiële velden per regel + korting per stuk** (roadmap-stappen 11 en 12): `FE/Models/QuoteLine.cs`
+    kreeg vijf nieuwe velden, allemaal optioneel (`null` = nog niet ingevuld):
+    - `Discount` + `DiscountKind` (`PercentOrAmount`, nieuw gedeeld enum in `FE/Models/PercentOrAmount.cs`,
+      ook gebruikt voor `Margin`/`MarginKind`): **korting per stuk**, telt wel degelijk mee in de echte
+      prijs — `QuoteCalculations.DiscountedUnitPrice` past de korting toe (percentage of vast bedrag, nooit
+      onder nul), en `LineTotal` gebruikt die waarde i.p.v. de ruwe `UnitPrice`. De A4-weergave
+      (`QuotePreview.razor`) toont dus al de **korting-prijs** als eenheidsprijs, zodat eenheidsprijs × aantal
+      nog steeds klopt met het getoonde totaal. Geen apart "korting"-label op de offerte zelf — de regel toont
+      gewoon de uiteindelijke prijs, net als de rest van de app.
+    - `VatPercent`, `Margin`, `MarginKind`: **enkel voor intern gebruik, nooit afgedrukt** — verkoopprijs excl.
+      btw bestond al (`UnitPrice`); btw% en marge (percentage of vast bedrag) komen er ongewijzigd bij.
+      `QuoteCalculations.PriceInclVat` (verkoopprijs + btw%, enkel ter referentie) en
+      `QuoteCalculations.CostPrice` (verkoopprijs min de marge — **aanname: marge in % is een marge op de
+      verkoopprijs** (brutomarge), geen opslag op de kostprijs; bij twijfel navragen bij Diego en aanpassen)
+      berekenen dit on-the-fly, niets wordt apart opgeslagen.
+    - `FE/Pages/QuoteEditor.razor`: korting-per-stuk staat net onder de prijs/tekst-onder-de-prijs-rij (meest
+      voor de hand liggende plek, naast de prijs zelf). Btw/marge/kostprijs zitten in een ingeklapt
+      `<details class="internal">`-blok per regel ("Intern: kostprijs & marge (niet op de offerte)", in een
+      oranje tint zoals de "niet-opgeslagen"-status, om duidelijk te maken dat dit nooit mee afgedrukt wordt),
+      met de berekende incl.-btw-prijs en kostprijs live getoond naast de invoervelden.
+    12 nieuwe unit tests (`QuoteCalculationsTests.cs`): `DiscountedUnitPrice` zonder korting/met percentage/met
+    vast bedrag/nooit onder nul, `LineTotal` met korting, `CostPrice` zonder verkoopprijs/zonder marge/met
+    percentage/met vast bedrag, `PriceInclVat` zonder verkoopprijs/zonder btw%/met btw% — in totaal **85 tests**,
+    `dotnet test` is groen.
+    Getest via headless Edge (CDP, op de voorbeeldofferte): korting 10% op de Zeus Tavolo-regel (€ 3.669) geeft
+    € 3.302,1 in zowel het formulier als de A4-weergave; btw 21% en marge 25% in het interne blok tonen
+    € 4.439,49 (incl. btw) en € 2.751,75 (kostprijs) — en deze interne waarden staan nergens in de
+    A4-weergave/PDF, enkel in het zijformulier.
 
 ## 5. Techniek
 
@@ -392,11 +420,8 @@ plannen):
 
 10. ~~**Lettertype**: een gratis lettertype dat zoveel mogelijk op Century Gothic lijkt, voor alle tekst~~ —
     klaar, **Jost** gekozen (zie §4 punt 15).
-11. **Financiële velden per regel (enkel intern)**: verkoopprijs excl. btw (bestaat al), btw% (zelf in te
-    geven), marge (keuze tussen % of vast bedrag), en de daaruit berekende kostprijs. Nooit mee afgedrukt of
-    in de PDF — de klant ziet enkel wat vandaag al zichtbaar is.
-12. **Korting per regel/stuk**: keuze tussen % of een vast bedrag, plaats in het formulier te bepalen bij het
-    bouwen.
+11. ~~**Financiële velden per regel (enkel intern)**~~ — klaar, zie §4 punt 16.
+12. ~~**Korting per regel/stuk**~~ — klaar, zie §4 punt 16.
 13. **Variant-checkbox per regel**: telt niet mee in het totaal/de prijslijst, en wordt op de offerte duidelijk
     gemarkeerd als variant.
 14. **Dienstenregels boven de prijsberekening**: een eigen sectie (los van de meubel-groepen) voor
@@ -449,9 +474,7 @@ de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16) en ná
 (punt 18) de gedeelde opslag geplaatst — zie §6 voor de volledige lijst. Details per punt:
 - ~~**Lettertype**~~ (§6-10) — **klaar**, zie §4 punt 15.
-- **Financiële velden per regel** (§6-11): verkoopprijs excl. btw (bestaat al) + btw% (zelf ingeven) + marge
-  (keuze % of vast bedrag) → berekende kostprijs. Enkel intern, nooit op de afgedrukte offerte/PDF.
-- **Korting per regel/stuk** (§6-12): keuze tussen % of vast bedrag.
+- ~~**Financiële velden per regel**~~ (§6-11) en ~~**Korting per regel/stuk**~~ (§6-12) — **klaar**, zie §4 punt 16.
 - **Variant-checkbox per regel** (§6-13): dit **is** de vroeger verwijderde "variant"-functie, nu duidelijker
   omschreven — telt niet mee in het totaal, duidelijk gemarkeerd op de offerte als variant.
 - **Dienstenregels** (§6-14): eigen sectie boven de prijsberekening, los van de meubel-groepen (omschrijving +

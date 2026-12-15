@@ -162,7 +162,34 @@
                                     <input class="grow" @bind="l.PriceNote" @bind:event="oninput" placeholder="Tekst onder de prijs, bv. in afwachting" />
                                 </div>
 
+                                <div class="line-main">
+                                    <span class="dims-label">Korting/stuk</span>
+                                    <input class="price" type="number" step="0.01" min="0" @bind="l.Discount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" aria-label="Korting per stuk" />
+                                    <select class="unit" @bind="l.DiscountKind" @bind:event="oninput" aria-label="Soort korting">
+                                        <option value="@PercentOrAmount.Percentage">%</option>
+                                        <option value="@PercentOrAmount.Amount">€</option>
+                                    </select>
+                                </div>
+
                                 <textarea rows="2" @bind="l.Details" @bind:event="oninput" placeholder="Details / opmerkingen (optioneel) - één per regel"></textarea>
+
+                                <details class="internal">
+                                    <summary>Intern: kostprijs &amp; marge (niet op de offerte)</summary>
+                                    <div class="line-main">
+                                        <span class="dims-label">Btw</span>
+                                        <input class="price" type="number" step="0.01" min="0" @bind="l.VatPercent" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="%" aria-label="Btw-percentage" />
+                                        <span class="dims-label">→ incl. btw: @(QuoteCalculations.PriceInclVat(l) is decimal incl ? Money(incl) : "-")</span>
+                                    </div>
+                                    <div class="line-main">
+                                        <span class="dims-label">Marge</span>
+                                        <input class="price" type="number" step="0.01" @bind="l.Margin" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" aria-label="Marge" />
+                                        <select class="unit" @bind="l.MarginKind" @bind:event="oninput" aria-label="Soort marge">
+                                            <option value="@PercentOrAmount.Percentage">%</option>
+                                            <option value="@PercentOrAmount.Amount">€</option>
+                                        </select>
+                                        <span class="dims-label">→ kostprijs: @(QuoteCalculations.CostPrice(l) is decimal cost ? Money(cost) : "-")</span>
+                                    </div>
+                                </details>
 
                                 <div class="line-extra">
                                     <button type="button" title="Omhoog" disabled="@(lineIndex == 0)" @onclick="() => MoveLine(g, lineIndex, -1)">↑</button>

@@ -83,4 +83,100 @@ public class QuoteCalculationsTests
 
         Assert.Equal(0m, QuoteCalculations.LineTotal(line));
     }
+
+    [Fact]
+    public void DiscountedUnitPrice_zonder_korting_is_de_gewone_prijs()
+    {
+        var line = new QuoteLine { UnitPrice = 100 };
+
+        Assert.Equal(100m, QuoteCalculations.DiscountedUnitPrice(line));
+    }
+
+    [Fact]
+    public void DiscountedUnitPrice_percentage_trekt_het_percentage_af()
+    {
+        var line = new QuoteLine { UnitPrice = 200, Discount = 10, DiscountKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(180m, QuoteCalculations.DiscountedUnitPrice(line));
+    }
+
+    [Fact]
+    public void DiscountedUnitPrice_vast_bedrag_trekt_het_bedrag_af()
+    {
+        var line = new QuoteLine { UnitPrice = 200, Discount = 30, DiscountKind = PercentOrAmount.Amount };
+
+        Assert.Equal(170m, QuoteCalculations.DiscountedUnitPrice(line));
+    }
+
+    [Fact]
+    public void DiscountedUnitPrice_gaat_nooit_onder_nul()
+    {
+        var line = new QuoteLine { UnitPrice = 50, Discount = 1000, DiscountKind = PercentOrAmount.Amount };
+
+        Assert.Equal(0m, QuoteCalculations.DiscountedUnitPrice(line));
+    }
+
+    [Fact]
+    public void LineTotal_houdt_rekening_met_de_korting_per_stuk()
+    {
+        var line = new QuoteLine { Qty = 3, UnitPrice = 100, Discount = 10, DiscountKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(270m, QuoteCalculations.LineTotal(line));
+    }
+
+    [Fact]
+    public void CostPrice_is_null_zonder_verkoopprijs()
+    {
+        var line = new QuoteLine { UnitPrice = null, Margin = 10 };
+
+        Assert.Null(QuoteCalculations.CostPrice(line));
+    }
+
+    [Fact]
+    public void CostPrice_is_de_verkoopprijs_zolang_er_geen_marge_is()
+    {
+        var line = new QuoteLine { UnitPrice = 150 };
+
+        Assert.Equal(150m, QuoteCalculations.CostPrice(line));
+    }
+
+    [Fact]
+    public void CostPrice_percentage_trekt_de_marge_af_van_de_verkoopprijs()
+    {
+        var line = new QuoteLine { UnitPrice = 200, Margin = 25, MarginKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(150m, QuoteCalculations.CostPrice(line));
+    }
+
+    [Fact]
+    public void CostPrice_vast_bedrag_trekt_de_marge_af_van_de_verkoopprijs()
+    {
+        var line = new QuoteLine { UnitPrice = 200, Margin = 60, MarginKind = PercentOrAmount.Amount };
+
+        Assert.Equal(140m, QuoteCalculations.CostPrice(line));
+    }
+
+    [Fact]
+    public void PriceInclVat_is_null_zonder_verkoopprijs()
+    {
+        var line = new QuoteLine { UnitPrice = null, VatPercent = 21 };
+
+        Assert.Null(QuoteCalculations.PriceInclVat(line));
+    }
+
+    [Fact]
+    public void PriceInclVat_is_de_verkoopprijs_zolang_er_geen_btw_percentage_is()
+    {
+        var line = new QuoteLine { UnitPrice = 100 };
+
+        Assert.Equal(100m, QuoteCalculations.PriceInclVat(line));
+    }
+
+    [Fact]
+    public void PriceInclVat_telt_het_btw_percentage_op_bij_de_verkoopprijs()
+    {
+        var line = new QuoteLine { UnitPrice = 100, VatPercent = 21 };
+
+        Assert.Equal(121m, QuoteCalculations.PriceInclVat(line));
+    }
 }

@@ -77,7 +77,7 @@
                             <div class="unit">
                                 @if (ShowUnit(measureLine))
                                 {
-                                    @Money(measureLine.UnitPrice!.Value)
+                                    @Money(QuoteCalculations.DiscountedUnitPrice(measureLine))
                                 }
                             </div>
                             <div class="total">
@@ -181,7 +181,7 @@
                                         <div class="unit">
                                             @if (ShowUnit(line))
                                             {
-                                                @Money(line.UnitPrice!.Value)
+                                                @Money(QuoteCalculations.DiscountedUnitPrice(line))
                                             }
                                         </div>
                                         <div class="total">
