@@ -55,10 +55,19 @@
                                 }
                             </div>
                         </div>
-                        @if (!string.IsNullOrWhiteSpace(Quote.Subject))
-                        {
-                            <p class="subject"><strong>Betreft:</strong> @Quote.Subject</p>
-                        }
+                        <p class="subject" role="button" tabindex="0"
+                           title="@(string.IsNullOrWhiteSpace(Quote.Subject) ? "Klik om het betreft in te vullen" : "Klik om het betreft te bewerken")"
+                           @onclick="EditSubject" @onkeydown="OnSubjectKeyDown">
+                            @if (string.IsNullOrWhiteSpace(Quote.Subject))
+                            {
+                                <span class="placeholder">+ Betreft toevoegen</span>
+                            }
+                            else
+                            {
+                                <strong>Betreft: </strong>@Quote.Subject
+                                <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
+                            }
+                        </p>
                         @if (Quote.Services.Count > 0)
                         {
                             <div class="services">
@@ -192,10 +201,19 @@
                                             }
                                         </div>
                                     </div>
-                                    @if (!string.IsNullOrWhiteSpace(Quote.Subject))
-                                    {
-                                        <p class="subject"><strong>Betreft:</strong> @Quote.Subject</p>
-                                    }
+                                    <p class="subject" role="button" tabindex="0"
+                                       title="@(string.IsNullOrWhiteSpace(Quote.Subject) ? "Klik om het betreft in te vullen" : "Klik om het betreft te bewerken")"
+                                       @onclick="EditSubject" @onkeydown="OnSubjectKeyDown">
+                                        @if (string.IsNullOrWhiteSpace(Quote.Subject))
+                                        {
+                                            <span class="placeholder">+ Betreft toevoegen</span>
+                                        }
+                                        else
+                                        {
+                                            <strong>Betreft: </strong>@Quote.Subject
+                                            <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
+                                        }
+                                    </p>
                                     @if (Quote.Services.Count > 0)
                                     {
                                         <div class="services">
@@ -384,6 +402,10 @@
     [Parameter]
     public EventCallback OnEditCustomer { get; set; }
 
+    /// Geklikt op "Betreft" (roadmap-stap 16): opent de bewerk-dialoog in QuoteEditor.
+    [Parameter]
+    public EventCallback OnEditSubject { get; set; }
+
     private ElementReference _measureRef;
     private List<PreviewBlock> _blocks = [];
     private List<List<int>> _pages = [[]];
@@ -436,6 +458,12 @@
 
     private Task OnCustomerKeyDown(KeyboardEventArgs e) =>
         e.Key is "Enter" or " " ? EditCustomer() : Task.CompletedTask;
+
+    // ---- "Betreft" klikbaar maken (roadmap-stap 16) ----
+    private Task EditSubject() => OnEditSubject.InvokeAsync();
+
+    private Task OnSubjectKeyDown(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? EditSubject() : Task.CompletedTask;
 
     public void Dispose()
     {

@@ -1,0 +1,62 @@
+@* Dialoog om "Betreft" in te vullen/bewerken: geopend door op die regel op de A4-weergave zelf te klikken
+   (roadmap-stap 16, tweede onderdeel). Zelfde opzet als CustomerEditDialog. *@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Betreft</h2>
+        <label>Betreft <input @bind="_subject" @bind:event="oninput" @onkeydown="OnKeyDown" /></label>
+
+        <div class="buttons">
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private string _subject = "";
+
+    [Parameter] public EventCallback<string> OnSave { get; set; }
+
+    public async Task OpenAsync(Quote quote)
+    {
+        _subject = quote.Subject;
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(_subject);
+        await Close();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await Save();
+        }
+    }
+}

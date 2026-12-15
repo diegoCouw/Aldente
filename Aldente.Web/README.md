@@ -451,6 +451,22 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     bijwerkt); telefoon aanvullen en opnieuw opslaan toont de volledige, "complete" toestand met het
     "✎ bewerken"-label. Screenshots (ook ingezoomd, om de kader/achtergrond/label-affordance zelf te
     controleren) van alle drie de toestanden genomen ter controle.
+20. **Interactieve invoer, tweede onderdeel: "Betreft"** (roadmap-stap 16, zelfde stap-voor-stap-aanpak als
+    punt 19 hierboven). Eén enkel verplicht tekstveld (`Quote.Subject`), dus geen "onvolledig"-tussentoestand
+    nodig: enkel **leeg** ("+ Betreft toevoegen") en **ingevuld** (tekst + "✎ bewerken"-label), zelfde
+    klikbare-vak-stijl (`.subject`, hergebruikt dezelfde CSS-aanpak als `.customer`) als het klant/adresblok.
+    - Nieuwe, kleine dialoog `FE/Components/SubjectEditDialog.razor` (zelfde `<dialog>`/`EventCallback<string>`-
+      patroon als `CustomerEditDialog`, maar met één enkel tekstveld + Enter-toets om meteen op te slaan).
+      `QuotePreview` kreeg een `OnEditSubject`-parameter, gekoppeld aan `_subjectDialog.OpenAsync(_quote)` in
+      `QuoteEditor`.
+    - Nieuwe offertes starten met een vooraf ingevulde standaardtekst (`QuoteFactory.EmptyQuote`/`SampleQuote`),
+      dus de "leeg"-toestand komt in de praktijk pas voor als iemand het veld zelf leegmaakt - getest door het
+      expliciet leeg op te slaan via de dialoog.
+    Geen nieuwe unit tests (zuiver UI-laag) - **97 tests**, `dotnet test` blijft groen.
+    Getest via headless Edge (CDP): een nieuwe offerte (vooringevuld) toont de normale tekst + "✎ bewerken";
+    leegmaken via de dialoog en opslaan toont de "+ Betreft toevoegen"-placeholder; opnieuw invullen toont de
+    nieuwe tekst, in zowel de A4-weergave als het zijformulier. Screenshots van de lege en ingevulde toestand
+    genomen ter controle.
 
 ## 5. Techniek
 
@@ -510,8 +526,9 @@ plannen):
     duidelijk welke verplichte velden nog ontbreken; zodra er iets staat, verschijnt een bewerk-knop ernaast
     om het aan te passen. Werkt zowel op desktop als (vooral) op gsm.
     - ~~Klant/adresblok~~ — **klaar**, zie §4 punt 19.
-    - Nog te doen, elk als eigen commit: Betreft, Diensten, Groepen/regels (per groep, met de regels samen in
-      één dialoog), Extra regels, Voorwaarden. Pas als al deze onderdelen gedekt zijn, verdwijnt het huidige
+    - ~~Betreft~~ — **klaar**, zie §4 punt 20.
+    - Nog te doen, elk als eigen commit: Diensten, Groepen/regels (per groep, met de regels samen in één
+      dialoog), Extra regels, Voorwaarden. Pas als al deze onderdelen gedekt zijn, verdwijnt het huidige
       zijformulier.
 17. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 18. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en

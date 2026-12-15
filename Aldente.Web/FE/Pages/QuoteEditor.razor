@@ -38,6 +38,8 @@
 
 <CustomerEditDialog @ref="_customerDialog" OnSave="ApplyCustomerEdit" />
 
+<SubjectEditDialog @ref="_subjectDialog" OnSave="ApplySubjectEdit" />
+
 <QuoteLibraryDialog @ref="_libraryDialog" QuoteIsDirty="IsDirty" CurrentQuoteId="_quote.Id"
                      OnOpenQuote="OpenSavedQuote" OnDuplicateQuote="DuplicateSavedQuote" OnQuoteDeleted="HandleQuoteDeleted"
                      OnCatalogChanged="StateHasChanged" />
@@ -398,7 +400,7 @@
     </div>
 
     <div class="preview-pane">
-        <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack" OnEditCustomer="OpenCustomerDialog" />
+        <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack" OnEditCustomer="OpenCustomerDialog" OnEditSubject="OpenSubjectDialog" />
     </div>
 </div>
 
@@ -415,6 +417,7 @@
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
     private CustomerEditDialog? _customerDialog;
+    private SubjectEditDialog? _subjectDialog;
     private string _selectedGroupToAdd = "";
     private string _selectedClientId = "";
     private string _newCatalogName = "";
@@ -475,6 +478,20 @@
         _quote.City = edit.City;
         _quote.Phone = edit.Phone;
         _quote.Email = edit.Email;
+        Touch();
+    }
+
+    private async Task OpenSubjectDialog()
+    {
+        if (_subjectDialog is not null)
+        {
+            await _subjectDialog.OpenAsync(_quote);
+        }
+    }
+
+    private void ApplySubjectEdit(string subject)
+    {
+        _quote.Subject = subject;
         Touch();
     }
 

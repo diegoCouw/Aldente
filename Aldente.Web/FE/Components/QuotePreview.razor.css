@@ -180,8 +180,48 @@
     }
 }
 
+/* Zelfde klikbare-vak-stijl als .customer (roadmap-stap 16). */
 .subject {
-    margin: 0 0 2mm;
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    border: 0.3mm dashed #b7b0a3;
+    border-radius: 1.5mm;
+    background: #faf9f6;
+    padding: 1mm 1.5mm;
+    margin: 0 0 2mm -1.5mm;
+}
+
+.subject:hover, .subject:focus-visible {
+    border-color: #8a8478;
+    background: #f1efe9;
+}
+
+.subject .placeholder {
+    color: #6b6558;
+    font-weight: 600;
+}
+
+.subject .edit-badge {
+    margin-left: 2mm;
+    font-size: 7.5pt;
+    font-style: italic;
+    color: #8a8478;
+}
+
+@media print {
+    .subject {
+        cursor: default;
+        border-color: transparent !important;
+        background: none !important;
+        padding: 0;
+        margin: 0 0 2mm;
+        display: block;
+    }
+
+    .subject .edit-badge, .subject .placeholder {
+        display: none;
+    }
 }
 
 .services {
