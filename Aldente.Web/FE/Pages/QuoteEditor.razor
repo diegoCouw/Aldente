@@ -40,6 +40,8 @@
 
 <SubjectEditDialog @ref="_subjectDialog" OnSave="ApplySubjectEdit" />
 
+<ServicesEditDialog @ref="_servicesDialog" OnSave="ApplyServicesEdit" />
+
 <QuoteLibraryDialog @ref="_libraryDialog" QuoteIsDirty="IsDirty" CurrentQuoteId="_quote.Id"
                      OnOpenQuote="OpenSavedQuote" OnDuplicateQuote="DuplicateSavedQuote" OnQuoteDeleted="HandleQuoteDeleted"
                      OnCatalogChanged="StateHasChanged" />
@@ -400,7 +402,7 @@
     </div>
 
     <div class="preview-pane">
-        <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack" OnEditCustomer="OpenCustomerDialog" OnEditSubject="OpenSubjectDialog" />
+        <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack" OnEditCustomer="OpenCustomerDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog" />
     </div>
 </div>
 
@@ -418,6 +420,7 @@
     private QuoteLibraryDialog? _libraryDialog;
     private CustomerEditDialog? _customerDialog;
     private SubjectEditDialog? _subjectDialog;
+    private ServicesEditDialog? _servicesDialog;
     private string _selectedGroupToAdd = "";
     private string _selectedClientId = "";
     private string _newCatalogName = "";
@@ -492,6 +495,20 @@
     private void ApplySubjectEdit(string subject)
     {
         _quote.Subject = subject;
+        Touch();
+    }
+
+    private async Task OpenServicesDialog()
+    {
+        if (_servicesDialog is not null)
+        {
+            await _servicesDialog.OpenAsync(_quote);
+        }
+    }
+
+    private void ApplyServicesEdit(List<ServiceLine> services)
+    {
+        _quote.Services = services;
         Touch();
     }
 

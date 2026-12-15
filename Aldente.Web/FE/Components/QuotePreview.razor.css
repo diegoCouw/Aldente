@@ -224,10 +224,51 @@
     }
 }
 
+/* Zelfde klikbare-vak-stijl als .customer/.subject (roadmap-stap 16). */
 .services {
-    margin: 0 0 2mm;
-    padding-top: 1mm;
-    border-top: 0.2mm solid #ccc;
+    position: relative;
+    display: block;
+    cursor: pointer;
+    margin: 0 0 2mm -1.5mm;
+    padding: 1mm 1.5mm;
+    border: 0.3mm dashed #b7b0a3;
+    border-radius: 1.5mm;
+    background: #faf9f6;
+}
+
+.services:hover, .services:focus-visible {
+    border-color: #8a8478;
+    background: #f1efe9;
+}
+
+.services .placeholder {
+    display: inline-block;
+    color: #6b6558;
+    font-weight: 600;
+}
+
+.services .edit-badge {
+    display: block;
+    margin-top: 1mm;
+    font-size: 7.5pt;
+    font-style: italic;
+    color: #8a8478;
+}
+
+@media print {
+    .services {
+        cursor: default;
+        border: 0;
+        border-top: 0.2mm solid #ccc;
+        border-radius: 0;
+        background: none !important;
+        padding: 1mm 0 0;
+        margin: 0 0 2mm;
+    }
+
+    .services .edit-badge, .services .placeholder {
+        display: none;
+    }
 }
 
 .service-row {

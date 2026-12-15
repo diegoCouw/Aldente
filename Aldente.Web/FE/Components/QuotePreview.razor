@@ -68,9 +68,15 @@
                                 <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                             }
                         </p>
-                        @if (Quote.Services.Count > 0)
-                        {
-                            <div class="services">
+                        <div class="services" role="button" tabindex="0"
+                             title="@(Quote.Services.Count == 0 ? "Klik om diensten toe te voegen" : "Klik om de diensten te bewerken")"
+                             @onclick="EditServices" @onkeydown="OnServicesKeyDown">
+                            @if (Quote.Services.Count == 0)
+                            {
+                                <span class="placeholder">+ Diensten toevoegen</span>
+                            }
+                            else
+                            {
                                 @foreach (var service in Quote.Services)
                                 {
                                     <div class="service-row">
@@ -81,8 +87,9 @@
                                         }
                                     </div>
                                 }
-                            </div>
-                        }
+                                <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
+                            }
+                        </div>
                     </div>
                     break;
                 case PreviewBlockKind.Line:
@@ -214,9 +221,15 @@
                                             <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                                         }
                                     </p>
-                                    @if (Quote.Services.Count > 0)
-                                    {
-                                        <div class="services">
+                                    <div class="services" role="button" tabindex="0"
+                                         title="@(Quote.Services.Count == 0 ? "Klik om diensten toe te voegen" : "Klik om de diensten te bewerken")"
+                                         @onclick="EditServices" @onkeydown="OnServicesKeyDown">
+                                        @if (Quote.Services.Count == 0)
+                                        {
+                                            <span class="placeholder">+ Diensten toevoegen</span>
+                                        }
+                                        else
+                                        {
                                             @foreach (var service in Quote.Services)
                                             {
                                                 <div class="service-row">
@@ -227,8 +240,9 @@
                                                     }
                                                 </div>
                                             }
-                                        </div>
-                                    }
+                                            <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
+                                        }
+                                    </div>
                                 </div>
                                 break;
                             case PreviewBlockKind.Line:
@@ -406,6 +420,10 @@
     [Parameter]
     public EventCallback OnEditSubject { get; set; }
 
+    /// Geklikt op de dienstenlijst (roadmap-stap 16): opent de bewerk-dialoog in QuoteEditor.
+    [Parameter]
+    public EventCallback OnEditServices { get; set; }
+
     private ElementReference _measureRef;
     private List<PreviewBlock> _blocks = [];
     private List<List<int>> _pages = [[]];
@@ -423,6 +441,13 @@
     protected override void OnParametersSet()
     {
         _blocks = QuotePreviewPagination.BuildBlocks(Quote);
+
+        // _pages verwijst met indices naar _blocks: na een nieuwe/andere offerte (bv. "Nieuwe offerte" na
+        // "Voorbeeld laden") is de oude verdeling meteen ongeldig, nog vóór de asynchrone herpaginering
+        // hieronder kan lopen - zonder deze reset rendert Blazor één frame met een _pages die naar een
+        // niet meer bestaand blok-index verwijst (ArgumentOutOfRangeException). Alles voorlopig op één blad,
+        // tot Paginate() de echte verdeling kent.
+        _pages = [[.. Enumerable.Range(0, _blocks.Count)]];
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -464,6 +489,12 @@
 
     private Task OnSubjectKeyDown(KeyboardEventArgs e) =>
         e.Key is "Enter" or " " ? EditSubject() : Task.CompletedTask;
+
+    // ---- dienstenlijst klikbaar maken (roadmap-stap 16) ----
+    private Task EditServices() => OnEditServices.InvokeAsync();
+
+    private Task OnServicesKeyDown(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? EditServices() : Task.CompletedTask;
 
     public void Dispose()
     {

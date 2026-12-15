@@ -1,0 +1,97 @@
+@* Dialoog om de dienstenlijst (omschrijving + vast bedrag/uurtarief) te bewerken: geopend door op de
+   "Diensten"-sectie op de A4-weergave zelf te klikken (roadmap-stap 16, derde onderdeel). Per groep/sectie
+   één lijst-dialoog (niet per losse regel), zoals Diego koos voor dit onderdeel. Zelfde opzet als
+   CustomerEditDialog/SubjectEditDialog: bewerkt een eigen kopie, past pas iets toe via OnSave. *@
+@using System.Globalization
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Diensten</h2>
+        <p class="hint">Los van de meubel-groepen; telt wel mee in het totaal.</p>
+
+        @for (var si = 0; si < _services.Count; si++)
+        {
+            var s = _services[si];
+            var serviceIndex = si;
+            <div class="line">
+                <div class="line-main">
+                    <input class="grow" @bind="s.Description" @bind:event="oninput" placeholder="Omschrijving dienst" aria-label="Omschrijving dienst" />
+                    <select class="unit" @bind="s.PriceKind" @bind:event="oninput" aria-label="Soort prijs">
+                        <option value="@ServicePriceKind.Flat">Vast bedrag</option>
+                        <option value="@ServicePriceKind.Hourly">Per uur</option>
+                    </select>
+                </div>
+                <div class="line-main">
+                    <input class="price" type="number" step="0.01" @bind="s.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="@(s.PriceKind == ServicePriceKind.Hourly ? "Prijs/uur" : "Prijs")" aria-label="Prijs" />
+                    @if (s.PriceKind == ServicePriceKind.Hourly)
+                    {
+                        <span class="x">x</span>
+                        <input class="dim" type="number" min="0" step="any" @bind="s.Hours" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="Uren" aria-label="Aantal uur" />
+                    }
+                    <span class="line-total">@(s.Price is null ? "" : Money(QuoteCalculations.ServiceLineTotal(s)))</span>
+                    <button type="button" class="danger" title="Verwijderen" @onclick="() => RemoveService(serviceIndex)">✕</button>
+                </div>
+            </div>
+        }
+        <button type="button" class="add" @onclick="AddService">+ Dienst toevoegen</button>
+
+        <div class="buttons">
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private List<ServiceLine> _services = [];
+
+    [Parameter] public EventCallback<List<ServiceLine>> OnSave { get; set; }
+
+    public async Task OpenAsync(Quote quote)
+    {
+        _services = quote.Services.Select(Clone).ToList();
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private static ServiceLine Clone(ServiceLine s) => new()
+    {
+        Description = s.Description,
+        PriceKind = s.PriceKind,
+        Price = s.Price,
+        Hours = s.Hours,
+    };
+
+    private void AddService() => _services.Add(QuoteFactory.NewService());
+
+    private void RemoveService(int index) => _services.RemoveAt(index);
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(_services);
+        await Close();
+    }
+
+    private static string Money(decimal value) => value.ToString("C0", CultureInfo.GetCultureInfo("nl-BE"));
+}

@@ -467,6 +467,36 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     leegmaken via de dialoog en opslaan toont de "+ Betreft toevoegen"-placeholder; opnieuw invullen toont de
     nieuwe tekst, in zowel de A4-weergave als het zijformulier. Screenshots van de lege en ingevulde toestand
     genomen ter controle.
+21. **Bug opgelost: "Voorbeeld laden" gevolgd door "Nieuwe offerte" gaf een onherstelbare crash**
+    ("An unhandled error has occurred") — door Diego gevonden tijdens het testen van stap 16 hierboven.
+    Oorzaak: `QuotePreview` hield twee aparte stukken toestand bij die naar elkaar verwijzen: `_blocks` (de
+    inhoud van de offerte, in stukken geknipt) en `_pages` (groepjes *indices* in `_blocks`, verdeeld over
+    bladen door een **asynchrone** meting in de browser, zie §4 punt 7). Bij het wisselen naar een andere
+    offerte met minder inhoud (zoals de leeg offerte na de uitgebreide voorbeeldofferte) werd `_blocks`
+    synchroon meteen vervangen, maar `_pages` pas later (na de asynchrone meting) - waardoor Blazor er
+    tussenin één keer op probeerde te renderen met een `_pages` die naar een niet meer bestaande index in de
+    nieuwe, kortere `_blocks`-lijst verwees (`ArgumentOutOfRangeException`, onherstelbaar voor Blazor
+    WebAssembly). **Opgelost** door `_pages` meteen synchroon te resetten (alles voorlopig op één blad) zodra
+    `_blocks` verandert, zodat er nooit een ongeldige index kan voorkomen, tot de echte paginering er
+    (asynchroon) overheen komt.
+    Getest via headless Edge: "Voorbeeld laden" → "Nieuwe offerte" (en diverse andere snelle combinaties na
+    elkaar) geven geen fout meer, en de nieuwe offerte toont effectief lege velden (geen restjes van de
+    voorbeeldofferte).
+22. **Interactieve invoer, derde onderdeel: Diensten** (roadmap-stap 16, zelfde stap-voor-stap-aanpak). Hier
+    (in tegenstelling tot Klant/Betreft, telkens één vak) koos Diego voor **één lijst-dialoog voor de hele
+    sectie** in plaats van per losse dienst-regel, net als straks bij de meubel-groepen.
+    - Nieuwe dialoog `FE/Components/ServicesEditDialog.razor`: dezelfde invoer (omschrijving, vast bedrag/
+      uurtarief, prijs, uren, toevoegen/verwijderen) als de bestaande "Diensten"-sectie in het zijformulier,
+      maar nu in een dialoog die een **kopie** van de dienstenlijst bewerkt (`ServiceLine` is een class, dus
+      elk item expliciet gekloond bij het openen) en pas bij "Opslaan" de hele lijst via
+      `EventCallback<List<ServiceLine>>` naar `QuoteEditor` stuurt, die `_quote.Services` vervangt.
+    - De dienstenlijst op de A4-weergave (`.services`-blok) is nu zelf klikbaar, zelfde stijl/toestanden als
+      Klant/Betreft: **leeg** (nog geen diensten) toont "+ Diensten toevoegen"; **ingevuld** toont de diensten
+      zoals voorheen, met een "✎ bewerken"-label.
+    Geen nieuwe unit tests (zuiver UI-laag) - **97 tests**, `dotnet test` blijft groen.
+    Getest via headless Edge (CDP): een lege offerte toont de "+"-placeholder; klikken opent de dialoog; twee
+    diensten toevoegen (Opmeting € 75, Plaatsing € 150) en opslaan toont beide in de A4-weergave mét
+    "✎ bewerken", in het zijformulier, én het totaal klopt (€ 225). Screenshot ter controle genomen.
 
 ## 5. Techniek
 
@@ -527,9 +557,9 @@ plannen):
     om het aan te passen. Werkt zowel op desktop als (vooral) op gsm.
     - ~~Klant/adresblok~~ — **klaar**, zie §4 punt 19.
     - ~~Betreft~~ — **klaar**, zie §4 punt 20.
-    - Nog te doen, elk als eigen commit: Diensten, Groepen/regels (per groep, met de regels samen in één
-      dialoog), Extra regels, Voorwaarden. Pas als al deze onderdelen gedekt zijn, verdwijnt het huidige
-      zijformulier.
+    - ~~Diensten~~ — **klaar**, zie §4 punt 22.
+    - Nog te doen, elk als eigen commit: Groepen/regels (per groep, met de regels samen in één dialoog),
+      Extra regels, Voorwaarden. Pas als al deze onderdelen gedekt zijn, verdwijnt het huidige zijformulier.
 17. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 18. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
     raadplegen vanuit de offerte, met de oorspronkelijke aankoopprijs en een `DateOnly`-veld ("in voorraad
