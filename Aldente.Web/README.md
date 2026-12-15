@@ -399,6 +399,28 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     bovenaan ("Opmeting ter plaatse (3 u) € 120"), de Zeus Tavolo-regel krijgt de `VARIANT`-badge en telt niet
     meer mee (totaal excl. btw daalt van € 12.756 naar € 9.207 netto, zoals verwacht: € 3.669 Zeus Tavolo
     eraf + € 120 dienst erbij).
+18. **Klantenbestand** (roadmap-stap 15): klanten bewaren om een nieuwe offerte sneller te starten met
+    bestaande klantgegevens, zelfde opzet (localStorage, sleutel `aldente.clients`) als `CatalogStore`/
+    `PrintSettingsStore`.
+    - `FE/Models/Client.cs` (naam, straat, postcode, gemeente, telefoon, e-mail — dezelfde velden als de
+      klantgegevens van `Quote`, los van `Place` dat de eigen vestigingsplaats van Aldente is, niet die van
+      de klant) en `FE/Services/ClientStore.cs`.
+    - In de "Klant"-fieldset (`QuoteEditor.razor`): een ★-knop naast "Naam" bewaart/werkt de huidige
+      klantgegevens bij in het klantenbestand (bestaat er al een klant met dezelfde naam, hoofdletter-
+      ongevoelig, dan wordt die bijgewerkt i.p.v. verdubbeld — zelfde patroon als de groepen-/merken-
+      catalogus). Zodra er minstens één klant bewaard is, verschijnt een "Bestaande klant"-keuzelijst
+      bovenaan de fieldset die bij het kiezen alle klantvelden van de offerte invult (`ClientStore.ApplyToQuote`,
+      een zuivere kopie, geen verwijzing) en een inklapbaar "Klantenbestand beheren"-blok met per klant een
+      ✕ om te verwijderen.
+    7 nieuwe unit tests (`ClientStoreTests.cs`, zelfde neppe-`IJSRuntime`-patroon): laden zonder data geeft
+    een lege lijst, bewaren voegt een nieuwe klant toe, bewaren met een bestaande naam werkt bij i.p.v. te
+    verdubbelen (ook hoofdletterongevoelig), bewaren + herladen in een nieuwe store-instantie geeft de klant
+    terug, verwijderen, en `ApplyToQuote` vult alle klantvelden — in totaal **97 tests**, `dotnet test` is
+    groen.
+    Getest via headless Edge (CDP): klantgegevens invullen + op ★ klikken, "Nieuwe offerte" (leeg formulier),
+    de klant verschijnt in de "Bestaande klant"-keuzelijst, kiezen vult naam/straat/postcode/gemeente terug in
+    zowel het formulier als de A4-weergave, en verwijderen uit het klantenbestand laat de keuzelijst weer
+    verdwijnen (geen klanten meer over).
 
 ## 5. Techniek
 
@@ -448,8 +470,8 @@ plannen):
     gemarkeerd als variant~~ — klaar, zie §4 punt 17.
 14. ~~**Dienstenregels boven de prijsberekening**: een eigen sectie (los van de meubel-groepen) voor
     diensten (omschrijving + eventueel prijs of prijs per uur), telt mee in het totaal~~ — klaar, zie §4 punt 17.
-15. **Klantenbestand**: tabel met klanten om een nieuwe offerte sneller te starten met bestaande
-    klantgegevens.
+15. ~~**Klantenbestand**: tabel met klanten om een nieuwe offerte sneller te starten met bestaande
+    klantgegevens~~ — klaar, zie §4 punt 18.
 16. **Interactieve invoer op het voorbeeld zelf** (vervangt het huidige zijformulier volledig): in plaats van
     alle velden links in een formulier, klik je rechtstreeks op de plaats op de offerte waar iets moet komen
     (bv. de adresregels) om het via een dialoog in te vullen. Een lege plaats toont een duidelijke "+"; een
@@ -504,7 +526,8 @@ Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóó
   prijs of prijs/uur), telt wel mee in het totaal. **Klaar**, zie §4 punt 17.
 - **Offertenummer laten bevestigen door "Big B"**: **vervalt als apptaak** — Diego regelt dit zelf rechtstreeks
   met de persoon in kwestie.
-- **Klantenbestand** (§6-15): tabel met klanten om sneller een nieuwe offerte te starten.
+- ~~**Klantenbestand**~~ (§6-15): tabel met klanten om sneller een nieuwe offerte te starten. **Klaar**, zie
+  §4 punt 18.
 - **Interactieve invoer** (§6-16): klik-op-de-plaats-zelf-invullen i.p.v. het huidige zijformulier (zie §6 voor
   het volledige gedrag: lege plaats toont "+", onvolledige plaats toont wat nog ontbreekt, ingevulde plaats
   krijgt een bewerk-knop) — **vervangt het zijformulier volledig**, ook bedoeld om de app op een gsm veel

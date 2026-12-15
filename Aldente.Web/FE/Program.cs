@@ -11,5 +11,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddScoped<PrintSettingsStore>();
 builder.Services.AddScoped<CatalogStore>();
 builder.Services.AddScoped<QuoteRepository>();
+builder.Services.AddScoped<ClientStore>();
 
 await builder.Build().RunAsync();

@@ -5,6 +5,7 @@
 @inject PrintSettingsStore SettingsStore
 @inject CatalogStore Catalog
 @inject QuoteRepository Repo
+@inject ClientStore Clients
 
 <PageTitle>Aldente - Offertes</PageTitle>
 
@@ -72,7 +73,23 @@
             <!-- ===== Klant ===== -->
             <fieldset>
                 <legend>Klant</legend>
-                <label>Naam <input @bind="_quote.CustomerName" @bind:event="oninput" /></label>
+                @if (Clients.Clients.Count > 0)
+                {
+                    <label>
+                        Bestaande klant
+                        <select aria-label="Bestaande klant" @bind="_selectedClientId" @bind:event="onchange" @bind:after="ApplySelectedClient">
+                            <option value="">Kies een klant…</option>
+                            @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <div class="group-head">
+                    <label class="grow">Naam <input @bind="_quote.CustomerName" @bind:event="oninput" /></label>
+                    <button type="button" title="Klantgegevens bewaren/bijwerken in het klantenbestand" @onclick="SaveCurrentAsClient">★</button>
+                </div>
                 <label>Straat en nummer <input @bind="_quote.Street" @bind:event="oninput" /></label>
                 <div class="row">
                     <label class="narrow">Postcode <input @bind="_quote.PostalCode" @bind:event="oninput" inputmode="numeric" /></label>
@@ -88,6 +105,21 @@
                     <label>Offertenummer <input value="@_quote.Number" readonly tabindex="-1" /></label>
                 </div>
                 <label>Betreft <input @bind="_quote.Subject" @bind:event="oninput" /></label>
+                @if (Clients.Clients.Count > 0)
+                {
+                    <details @oninput:stopPropagation="true" @onchange:stopPropagation="true">
+                        <summary>Klantenbestand beheren (@Clients.Clients.Count)</summary>
+                        <ul class="catalog">
+                            @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
+                            {
+                                <li>
+                                    <span>@c.Name</span>
+                                    <button type="button" class="danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)">✕</button>
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
             </fieldset>
 
             <!-- ===== Diensten ===== -->
@@ -381,6 +413,7 @@
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
     private string _selectedGroupToAdd = "";
+    private string _selectedClientId = "";
     private string _newCatalogName = "";
     private string _newBrandName = "";
     private readonly Dictionary<string, string> _newItemByBrand = new();
@@ -404,6 +437,7 @@
         await SettingsStore.EnsureLoadedAsync();
         await Catalog.EnsureLoadedAsync();
         await Repo.EnsureLoadedAsync();
+        await Clients.EnsureLoadedAsync();
 
         _baseline = InitialBaseline();
     }
@@ -658,6 +692,29 @@
         _quote.Groups.Add(QuoteFactory.NewGroup(""));
         Touch();
     }
+
+    // ---- klantenbestand (roadmap-stap 15) ----
+    private void ApplySelectedClient()
+    {
+        if (string.IsNullOrEmpty(_selectedClientId))
+        {
+            return;
+        }
+
+        var client = Clients.Clients.FirstOrDefault(c => c.Id == _selectedClientId);
+        if (client is not null)
+        {
+            ClientStore.ApplyToQuote(client, _quote);
+        }
+
+        _selectedClientId = "";
+        Touch();
+    }
+
+    private Task SaveCurrentAsClient() =>
+        string.IsNullOrWhiteSpace(_quote.CustomerName) ? Task.CompletedTask : Clients.SaveFromQuoteAsync(_quote);
+
+    private Task RemoveClient(string id) => Clients.RemoveAsync(id);
 
     // ---- lijstbeheer: groepen (dropdown + "Lijst met groepen beheren") ----
     private void AddSelectedGroup()
