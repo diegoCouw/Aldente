@@ -8,20 +8,40 @@
     border-color: #e7d9b2;
 }
 
+/* Een plain selectievakje+tekst viel te weinig op tussen de icoonknoppen (↑/↓/verwijderen) ernaast
+   (op vraag van Diego); dit is nu een knop met eigen rand/achtergrond, net als die icoonknoppen, die
+   duidelijk "aan" oplicht (accentkleur) zodra een regel als variant gemarkeerd is. */
 .variant-check {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex: none;
     white-space: nowrap;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid #dcd6cf;
+    border-radius: 7px;
+    background: #fff;
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 600;
     color: #5d5751;
+    cursor: pointer;
+}
+
+.variant-check:hover {
+    background: #f6f4f1;
+}
+
+.variant-check:has(input:checked) {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent-dark);
 }
 
 .variant-check input {
-    width: auto;
-    height: auto;
+    width: 14px;
+    height: 14px;
     padding: 0;
+    accent-color: var(--accent);
 }

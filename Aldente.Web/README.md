@@ -814,6 +814,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       Getest via headless Edge: screenshot van de werkbalk toont de knop rechtstreeks naast Opslaan/Openen/
       Afdrukken/PDF, klik navigeert naar `/stockdatabank`. `dotnet build` 0/0, 115 tests ongewijzigd.
 
+32. **"Variant"-knop in "Groep bewerken" duidelijker gemaakt** (op vraag van Diego). Het selectievakje om een
+    regel als variant te markeren (telt niet mee in het totaal, komt wel gemarkeerd op de offerte) stond als
+    een plain, klein vinkje+tekst tussen de icoonknoppen (↑/↓/verwijderen) en viel daar nauwelijks tussen op.
+    `.variant-check` (`GroupEditDialog.razor.css`) is nu een echte knop (rand, achtergrond, hoogte gelijk aan
+    de icoonknoppen ernaast) die duidelijk oplicht in de accentkleur zodra hij aangevinkt is
+    (`.variant-check:has(input:checked)`). Enkel opmaak, geen gedrag gewijzigd. Getest via headless Edge
+    (screenshot uit/aan-stand). `dotnet build` 0/0, 115 tests ongewijzigd.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
