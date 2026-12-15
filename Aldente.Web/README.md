@@ -822,6 +822,29 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     (`.variant-check:has(input:checked)`). Enkel opmaak, geen gedrag gewijzigd. Getest via headless Edge
     (screenshot uit/aan-stand). `dotnet build` 0/0, 115 tests ongewijzigd.
 
+33. **Standaardinstellingen bij een nieuwe offerte: voorgedrukt papier, achterzijde niet tonen - en nu
+    écht bewaard als voorkeur, niet enkel als ingebakken standaardwaarde** (op vraag van Diego: stond
+    default op blanco papier mét achterzijde/voorwaarden, moest omgekeerd; en moest niet bij elke herstart
+    van de app terug aangepast moeten worden). Eerst enkel de ingebakken standaardwaarden in
+    `QuoteEditor.razor` omgewisseld; op vraag van Diego verder afgewerkt zodat de **gekozen** afdrukmodus/
+    achterzijde-stand ook echt bewaard blijft:
+    - `PrintSettingsData` (al gebruikt voor marges/kalibratie, in `localStorage` onder `aldente.print`) kreeg
+      twee nieuwe velden: `Mode` (default `Preprinted`) en `ShowBack` (default `false`).
+    - `QuoteEditor.razor` leest deze nu in bij het opstarten (na `SettingsStore.EnsureLoadedAsync()`) i.p.v.
+      vaste velddefaults te gebruiken, en bewaart elke wijziging via de bestaande toolbar-schakelaars meteen
+      terug (`@bind:after="SaveModePreference"` / `SaveShowBackPreference`, die `SettingsStore.Current` bijwerken
+      en opslaan) - dezelfde aanpak als de andere afdrukinstellingen, geen nieuwe opslagsleutel nodig.
+    - Dit is **dezelfde `localStorage`** als al het andere dat lokaal per toestel bewaard wordt (concept,
+      stockdatabank, klantenbestand, "Mijn offertes"): blijft dus ook los van `dotnet run`/een herstart van de
+      dev-server bestaan (zolang je steeds dezelfde poort gebruikt - `localStorage` is gebonden aan de
+      oorsprong `host:poort`; de launch-instellingen van dit project gebruiken altijd poort 5083, dus dat is
+      in de praktijk geen probleem). In de uiteindelijke, gedownloade/geïnstalleerde app (vaste oorsprong,
+      geen wisselende dev-poort) werkt dit net zo vanzelfsprekend door.
+    Getest via headless Edge: standaardwaarden bij een lege `localStorage` geverifieerd (Preprinted/niet
+    tonen), beide schakelaars omgezet, `aldente.print` nagekeken (`Mode:0` = Blank, `ShowBack:true` erin),
+    pagina herladen - de omgezette keuze stond er na herladen nog steeds. `dotnet build` 0/0, 115 tests
+    ongewijzigd.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
