@@ -18,19 +18,33 @@
                 case PreviewBlockKind.Head:
                     <div class="blk head">
                         <div class="addressbar">
-                            <div class="customer">
-                                <strong>@Quote.CustomerName</strong>
-                                @if (!string.IsNullOrWhiteSpace(Quote.Street))
+                            <div class="customer @CustomerStateClass()" role="button" tabindex="0"
+                                 title="@(IsCustomerEmpty() ? "Klik om de klantgegevens in te vullen" : "Klik om de klantgegevens te bewerken")"
+                                 @onclick="EditCustomer" @onkeydown="OnCustomerKeyDown">
+                                @if (IsCustomerEmpty())
                                 {
-                                    <div>@Quote.Street</div>
+                                    <span class="placeholder">+ Klant toevoegen</span>
                                 }
-                                @if (!string.IsNullOrWhiteSpace(Quote.PostalCode) || !string.IsNullOrWhiteSpace(Quote.City))
+                                else
                                 {
-                                    <div>@Quote.PostalCode @Quote.City</div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(Quote.Phone))
-                                {
-                                    <div>Tel: @Quote.Phone</div>
+                                    <strong>@Quote.CustomerName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(Quote.Street))
+                                    {
+                                        <div>@Quote.Street</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(Quote.PostalCode) || !string.IsNullOrWhiteSpace(Quote.City))
+                                    {
+                                        <div>@Quote.PostalCode @Quote.City</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(Quote.Phone))
+                                    {
+                                        <div>Tel: @Quote.Phone</div>
+                                    }
+                                    @if (MissingCustomerFields().Count > 0)
+                                    {
+                                        <div class="missing">⚠ nog in te vullen: @string.Join(", ", MissingCustomerFields())</div>
+                                    }
+                                    <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                                 }
                             </div>
                             <div class="meta">
@@ -141,19 +155,33 @@
                             case PreviewBlockKind.Head:
                                 <div class="blk head">
                                     <div class="addressbar">
-                                        <div class="customer">
-                                            <strong>@Quote.CustomerName</strong>
-                                            @if (!string.IsNullOrWhiteSpace(Quote.Street))
+                                        <div class="customer @CustomerStateClass()" role="button" tabindex="0"
+                                             title="@(IsCustomerEmpty() ? "Klik om de klantgegevens in te vullen" : "Klik om de klantgegevens te bewerken")"
+                                             @onclick="EditCustomer" @onkeydown="OnCustomerKeyDown">
+                                            @if (IsCustomerEmpty())
                                             {
-                                                <div>@Quote.Street</div>
+                                                <span class="placeholder">+ Klant toevoegen</span>
                                             }
-                                            @if (!string.IsNullOrWhiteSpace(Quote.PostalCode) || !string.IsNullOrWhiteSpace(Quote.City))
+                                            else
                                             {
-                                                <div>@Quote.PostalCode @Quote.City</div>
-                                            }
-                                            @if (!string.IsNullOrWhiteSpace(Quote.Phone))
-                                            {
-                                                <div>Tel: @Quote.Phone</div>
+                                                <strong>@Quote.CustomerName</strong>
+                                                @if (!string.IsNullOrWhiteSpace(Quote.Street))
+                                                {
+                                                    <div>@Quote.Street</div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(Quote.PostalCode) || !string.IsNullOrWhiteSpace(Quote.City))
+                                                {
+                                                    <div>@Quote.PostalCode @Quote.City</div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(Quote.Phone))
+                                                {
+                                                    <div>Tel: @Quote.Phone</div>
+                                                }
+                                                @if (MissingCustomerFields().Count > 0)
+                                                {
+                                                    <div class="missing">⚠ nog in te vullen: @string.Join(", ", MissingCustomerFields())</div>
+                                                }
+                                                <span class="edit-badge" aria-hidden="true">✎ bewerken</span>
                                             }
                                         </div>
                                         <div class="meta">
@@ -352,6 +380,10 @@
     [Parameter]
     public bool ShowBack { get; set; } = true;
 
+    /// Geklikt op het klant/adresblok (roadmap-stap 16): opent de bewerk-dialoog in QuoteEditor.
+    [Parameter]
+    public EventCallback OnEditCustomer { get; set; }
+
     private ElementReference _measureRef;
     private List<PreviewBlock> _blocks = [];
     private List<List<int>> _pages = [[]];
@@ -379,6 +411,31 @@
     /// De marges/kalibratie zijn gewijzigd (afdrukinstellingen): herpagineren, want het beschikbare tekstvlak
     /// is mee veranderd.
     private void OnSettingsChanged() => StateHasChanged();
+
+    // ---- klant/adresblok klikbaar maken (roadmap-stap 16) ----
+    private bool IsCustomerEmpty() =>
+        string.IsNullOrWhiteSpace(Quote.CustomerName) && string.IsNullOrWhiteSpace(Quote.Street) &&
+        string.IsNullOrWhiteSpace(Quote.PostalCode) && string.IsNullOrWhiteSpace(Quote.City) &&
+        string.IsNullOrWhiteSpace(Quote.Phone);
+
+    /// Dezelfde verplichte velden als QuoteValidation ("Klant"): naam, straat, postcode, gemeente, telefoon.
+    private List<string> MissingCustomerFields()
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(Quote.CustomerName)) missing.Add("naam");
+        if (string.IsNullOrWhiteSpace(Quote.Street)) missing.Add("straat en nummer");
+        if (string.IsNullOrWhiteSpace(Quote.PostalCode)) missing.Add("postcode");
+        if (string.IsNullOrWhiteSpace(Quote.City)) missing.Add("gemeente");
+        if (string.IsNullOrWhiteSpace(Quote.Phone)) missing.Add("telefoonnummer");
+        return missing;
+    }
+
+    private string CustomerStateClass() => IsCustomerEmpty() ? "empty" : MissingCustomerFields().Count > 0 ? "incomplete" : "";
+
+    private Task EditCustomer() => OnEditCustomer.InvokeAsync();
+
+    private Task OnCustomerKeyDown(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? EditCustomer() : Task.CompletedTask;
 
     public void Dispose()
     {

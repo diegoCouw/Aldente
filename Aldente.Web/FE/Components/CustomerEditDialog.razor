@@ -1,0 +1,72 @@
+@* Dialoog om de klantgegevens (naam/adres/telefoon/e-mail) in te vullen: geopend door op het adresblok op de
+   A4-weergave zelf te klikken (roadmap-stap 16, eerste onderdeel: "Klant"). Bewerkt een eigen kopie van de
+   velden; QuoteEditor past ze pas toe via OnSave, net als QuoteLibraryDialog dat doet met een SavedQuote. *@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Klant</h2>
+        <label>Naam <input @bind="_name" @bind:event="oninput" /></label>
+        <label>Straat en nummer <input @bind="_street" @bind:event="oninput" /></label>
+        <div class="row">
+            <label class="narrow">Postcode <input @bind="_postalCode" @bind:event="oninput" inputmode="numeric" /></label>
+            <label>Gemeente <input @bind="_city" @bind:event="oninput" /></label>
+        </div>
+        <label>Telefoon <input @bind="_phone" @bind:event="oninput" inputmode="tel" /></label>
+        <label>E-mail (om de offerte te mailen) <input type="email" @bind="_email" @bind:event="oninput" inputmode="email" /></label>
+
+        <div class="buttons">
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private string _name = "";
+    private string _street = "";
+    private string _postalCode = "";
+    private string _city = "";
+    private string _phone = "";
+    private string _email = "";
+
+    [Parameter] public EventCallback<CustomerEdit> OnSave { get; set; }
+
+    public async Task OpenAsync(Quote quote)
+    {
+        _name = quote.CustomerName;
+        _street = quote.Street;
+        _postalCode = quote.PostalCode;
+        _city = quote.City;
+        _phone = quote.Phone ?? "";
+        _email = quote.Email ?? "";
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(new CustomerEdit(_name, _street, _postalCode, _city, _phone, _email));
+        await Close();
+    }
+}

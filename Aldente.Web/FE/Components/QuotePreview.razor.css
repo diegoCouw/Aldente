@@ -126,6 +126,60 @@
     color: #555;
 }
 
+/* Klant/adresblok klikbaar maken om in te vullen/bewerken (roadmap-stap 16): altijd (niet enkel bij hover)
+   duidelijk als een klikbaar, invulbaar vak herkenbaar, met een stippellijn-kader en een "✎ bewerken"-label. */
+.customer {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    border: 0.3mm dashed #b7b0a3;
+    border-radius: 1.5mm;
+    background: #faf9f6;
+    padding: 1mm 1.5mm;
+    margin: -1mm -1.5mm;
+}
+
+.customer:hover, .customer:focus-visible {
+    border-color: #8a8478;
+    background: #f1efe9;
+}
+
+.customer .placeholder {
+    display: inline-flex;
+    align-items: center;
+    gap: 1mm;
+    color: #6b6558;
+    font-weight: 600;
+}
+
+.customer .missing {
+    margin-top: 1mm;
+    font-size: 7.5pt;
+    color: #b25b00;
+}
+
+.customer .edit-badge {
+    display: block;
+    margin-top: 1mm;
+    font-size: 7.5pt;
+    font-style: italic;
+    color: #8a8478;
+}
+
+@media print {
+    .customer {
+        cursor: default;
+        border-color: transparent !important;
+        background: none !important;
+        padding: 0;
+        margin: 0;
+    }
+
+    .customer .edit-badge, .customer .missing, .customer .placeholder {
+        display: none;
+    }
+}
+
 .subject {
     margin: 0 0 2mm;
 }

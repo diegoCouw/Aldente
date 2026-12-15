@@ -421,6 +421,36 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     de klant verschijnt in de "Bestaande klant"-keuzelijst, kiezen vult naam/straat/postcode/gemeente terug in
     zowel het formulier als de A4-weergave, en verwijderen uit het klantenbestand laat de keuzelijst weer
     verdwijnen (geen klanten meer over).
+19. **Interactieve invoer op de A4-weergave zelf, eerste onderdeel: het klant/adresblok** (roadmap-stap 16,
+    bewust **stap voor stap per sectie** uitgewerkt — zie §6: het zijformulier blijft voorlopig gewoon
+    bestaan naast deze nieuwe manier, tot alle secties gedekt zijn).
+    - Het klant/adresblok op de A4-weergave (`QuotePreview.razor`, in het "kop"-blok) is nu zelf klikbaar
+      (`role="button"`, ook met het toetsenbord via Enter/spatie, plus een `title`-tooltip) en is **altijd**
+      (niet enkel bij hover) duidelijk herkenbaar als een invulbaar vak: een stippellijn-kader met een lichte
+      achtergrondtint, donkerder bij hover. Drie toestanden: **leeg** (niets ingevuld) toont een duidelijke
+      "+ Klant toevoegen"-placeholder; **onvolledig** (iets ingevuld, maar niet alle verplichte velden —
+      dezelfde vijf als `QuoteValidation`: naam/straat/postcode/gemeente/telefoon) toont wat al ingevuld is,
+      plus een amber waarschuwing "⚠ nog in te vullen: ..." met de ontbrekende velden; **compleet** toont het
+      blok gewoon. Bij onvolledig én compleet staat er, altijd zichtbaar (niet pas bij hover, dat bleek niet
+      duidelijk genoeg), een "✎ bewerken"-label onderaan het vak. Het kader/de achtergrond/het label/de
+      waarschuwing/placeholder zijn enkel een scherm-affordance en verschijnen nooit mee op de afdruk/PDF
+      (`@media print`).
+    - Klikken (in elke toestand) opent `FE/Components/CustomerEditDialog.razor`: een nieuwe, kleine dialoog
+      (zelfde `<dialog>`/`dialogInterop`-patroon als de andere dialogen) met naam/straat/postcode/gemeente/
+      telefoon/e-mail. De dialoog bewerkt een eigen kopie van de velden (`FE/Models/CustomerEdit.cs`, een
+      `record`) en past pas iets toe op de offerte via een `EventCallback<CustomerEdit>` naar `QuoteEditor`
+      (dat als enige `_quote` bezit, zelfde scheiding als `QuoteLibraryDialog`/`QuoteCheckDialog`) - dus geen
+      rechtstreekse mutatie vanuit de dialoog zelf.
+    - `QuotePreview` kreeg een nieuwe `OnEditCustomer`-parameter (`EventCallback`) die `QuoteEditor` koppelt
+      aan `_customerDialog.OpenAsync(_quote)`; de normale zijformulier-velden voor klant blijven gewoon
+      bestaan en wijzigen mee (beide kanten tonen/bewerken dezelfde `_quote`).
+    Geen nieuwe unit tests (zuiver UI-laag, geen nieuwe berekeningen) - **97 tests**, `dotnet test` blijft groen.
+    Getest via headless Edge (CDP): een lege offerte toont de "+"-placeholder; klikken opent de dialoog;
+    naam/straat/postcode/gemeente invullen zonder telefoon en opslaan toont de "onvolledig"-waarschuwing met
+    exact "telefoonnummer" als ontbrekend veld (zowel in de A4-weergave als het zijformulier, dat gewoon mee
+    bijwerkt); telefoon aanvullen en opnieuw opslaan toont de volledige, "complete" toestand met het
+    "✎ bewerken"-label. Screenshots (ook ingezoomd, om de kader/achtergrond/label-affordance zelf te
+    controleren) van alle drie de toestanden genomen ter controle.
 
 ## 5. Techniek
 
@@ -472,11 +502,17 @@ plannen):
     diensten (omschrijving + eventueel prijs of prijs per uur), telt mee in het totaal~~ — klaar, zie §4 punt 17.
 15. ~~**Klantenbestand**: tabel met klanten om een nieuwe offerte sneller te starten met bestaande
     klantgegevens~~ — klaar, zie §4 punt 18.
-16. **Interactieve invoer op het voorbeeld zelf** (vervangt het huidige zijformulier volledig): in plaats van
-    alle velden links in een formulier, klik je rechtstreeks op de plaats op de offerte waar iets moet komen
-    (bv. de adresregels) om het via een dialoog in te vullen. Een lege plaats toont een duidelijke "+"; een
-    onvolledig ingevulde plaats toont duidelijk welke verplichte velden nog ontbreken; zodra er iets staat,
-    verschijnt een bewerk-knop ernaast om het aan te passen. Werkt zowel op desktop als (vooral) op gsm.
+16. **Interactieve invoer op het voorbeeld zelf** (vervangt het huidige zijformulier volledig, bewust
+    **stap voor stap per sectie** uitgewerkt — klik per meubel-groep op de hele groep, met een lijst-achtige
+    dialoog voor de regels samen, niet per losse regel): in plaats van alle velden links in een formulier,
+    klik je rechtstreeks op de plaats op de offerte waar iets moet komen (bv. de adresregels) om het via een
+    dialoog in te vullen. Een lege plaats toont een duidelijke "+"; een onvolledig ingevulde plaats toont
+    duidelijk welke verplichte velden nog ontbreken; zodra er iets staat, verschijnt een bewerk-knop ernaast
+    om het aan te passen. Werkt zowel op desktop als (vooral) op gsm.
+    - ~~Klant/adresblok~~ — **klaar**, zie §4 punt 19.
+    - Nog te doen, elk als eigen commit: Betreft, Diensten, Groepen/regels (per groep, met de regels samen in
+      één dialoog), Extra regels, Voorwaarden. Pas als al deze onderdelen gedekt zijn, verdwijnt het huidige
+      zijformulier.
 17. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
 18. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
     raadplegen vanuit de offerte, met de oorspronkelijke aankoopprijs en een `DateOnly`-veld ("in voorraad
