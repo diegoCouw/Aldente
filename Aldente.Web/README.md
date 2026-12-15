@@ -641,6 +641,55 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     geen Blazor-rondreis nodig. Getest via headless Edge met echte muisklikken: dropdown open bij klik op de
     knop, sluit bij klik ernaast, blijft daarna gewoon normaal werken - **97 tests**, `dotnet build` 0/0.
 
+28. **Eén herbruikbaar dialog-designsysteem, eerst toegepast op "Groep bewerken"** (op vraag van Diego, met een
+    concrete HTML-mockup als voorbeeld: witte dialogen, antracietkleurige tekst, warme oranje accentkleur,
+    afgeronde hoeken, gegroepeerde secties met icoon). Nieuwe, gedeelde CSS-klassen in `wwwroot/css/app.css`
+    (prefix `d-`, zodat ze niet botsen met bestaande per-dialoog klassen): `.d-dialog` (het paneel zelf),
+    `.d-head`/`.d-mark`/`.d-sub`/`.d-close` (header met icoon, titel, ondertitel, sluitknop), `.d-section`/
+    `.d-stitle`/`.d-ico`/`.d-content` (een sectie met icoon-badge), `.d-grid`/`.d-field` (12-koloms grid, met
+    span-klassen `s2`/`s3`/`s4`/`s6`), `.d-unit` (invoerveld + eenheid-select naast elkaar), `.d-footer`/
+    `.d-danger-action`/`.d-footer-actions`/`.d-btn` (voettekst met verwijderen linksonder, annuleren/opslaan
+    rechtsonder). Omdat Blazor's CSS-isolatie stijlen niet deelt tussen componenten, staat dit systeem bewust in
+    de globale `app.css` (net als de bestaande `--accent`-kleuren), niet in een `.razor.css` per dialoog.
+    `GroupEditDialog` is volledig herbouwd op dit systeem: per regel een reeks secties (Product, Afmetingen,
+    Materiaal en afwerking, Prijs en korting, Opmerkingen, en een inklapbare "Interne gegevens" met btw/marge),
+    met de bestaande regel-acties (omhoog/omlaag/verwijderen/variant-vinkje) nu als kleine icoonknoppen in de
+    sectiekop. Alle bestaande functionaliteit, databindingen en berekeningen zijn ongewijzigd gebleven - enkel
+    de opmaak is herzien. `Icon.razor` kreeg er enkele nieuwe lijn-iconen bij (`group`, `box`, `ruler`, `layers`,
+    `tag`, `note`, `info`, `trash`, `x`). Getest via headless Edge: alle secties aanwezig en correct genest,
+    "Interne gegevens" blijft standaard ingeklapt, de X-sluitknop sluit de dialoog - **97 tests**,
+    `dotnet build` 0/0. **Nog te doen:** dezelfde stijl toepassen op de overige dialogen (Klant, Plaats/Datum,
+    Betreft, Diensten, Extra regels, Voorwaarden, Afdrukinstellingen, Lijsten beheren, Mijn offertes), op vraag
+    van Diego in een volgende stap.
+    - **Correctie: de dialoog moest scrollbaar zijn.** `.d-dialog` stond aanvankelijk niet als flex-kolom, dus
+      als een groep te groot werd om in de beschikbare hoogte te passen, werd de voettekst (Annuleren/Opslaan)
+      gewoon buiten beeld geknipt (`overflow: hidden` op het hele paneel) in plaats van dat er gescrold kon
+      worden. Opgelost door `.d-dialog` een vaste flex-kolom te maken (`display: flex; flex-direction: column`)
+      met `.d-head` en `.d-footer` op `flex: none` (altijd zichtbaar, vaste hoogte) en enkel `.d-body` op
+      `flex: 1 1 auto; min-height: 0; overflow-y: auto` (het scrollbare gedeelte ertussen). Getest via headless
+      Edge met een geforceerd kleine dialooghoogte: het lichaam scrolt nu zelf, header en voettekst blijven altijd
+      in beeld.
+    - **Correctie: scrollen in de dialoog "ketste door" naar de offerte erachter.** Een natieve `<dialog>` met
+      `showModal()` maakt de achterliggende pagina wel onklikbaar, maar blokkeert op zich geen muiswiel-scroll
+      erop: eenmaal het einde van een lange lijst regels binnen de dialoog bereikt was, scrolde verder scrollen
+      gewoon de offerte erachter mee ("scroll chaining") - dus een groep met veel regels was in de praktijk
+      onbruikbaar. Opgelost met twee lagen: `overscroll-behavior: contain` op `.d-body` (stopt het doorketsen
+      zelf), en `dialogInterop.js` zet nu een `modal-open`-klasse op `<body>` (`overflow: hidden`) zolang er een
+      dialoog open staat - ook correct opgeruimd bij sluiten via Escape, via een luisteraar op het natieve
+      `close`-event. Getest via headless Edge: 40 muiswiel-stappen ver voorbij het einde van een lijst lieten de
+      paginascroll ongewijzigd, terwijl de lijst zelf wel tot haar eigen einde scrolde.
+    - **Correctie: de vorige twee "oplossingen" verborgen de échte fout.** Met écht veel regels (via herhaald
+      "+ Regel toevoegen") bleek elke sectie plat samengeknepen te worden tot enkel haar titelbalk zichtbaar
+      bleef - de velden erin waren er wel, maar onzichtbaar dichtgeperst. Oorzaak: `.d-body`'s kinderen
+      (elke regel-`.d-section`) zijn standaard krimpbare flex-items (`flex-shrink: 1`); zodra alle regels samen
+      niet meer pasten, kromp flexbox ze gewoon allemaal samen i.p.v. de lijst te laten scrollen - mijn eerdere
+      tests met slechts enkele regels merkten dit niet op omdat die toevallig nog pasten. Opgelost met
+      `.d-body > * { flex: none; }`: elke sectie behoudt nu altijd haar volle, natuurlijke hoogte, en `.d-body`
+      zelf (met `overflow-y: auto`) vangt het teveel op. Grondig getest via headless Edge met een nieuwe groep
+      en 13 regels (werkelijke inhoud, geen kunstmatig verkleinde vensters): alle velden in elke sectie
+      volledig zichtbaar en invulbaar, scrollen naar onder toont de laatste regel en de voettekst correct, en
+      150 muiswiel-stappen ver voorbij het einde laten de achterliggende pagina nog steeds ongemoeid.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis

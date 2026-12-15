@@ -1,119 +1,11 @@
-/* Dialoogschaal zoals ServicesEditDialog.razor.css; regel-opmaak overgenomen uit QuoteEditor.razor.css
-   (Blazor's CSS-isolatie deelt scoped stijlen niet tussen componenten). */
+/* Dialoogstructuur (header/secties/grid/footer) komt uit het gedeelde dialog-designsysteem in
+   wwwroot/css/app.css (.d-*-klassen). Hier enkel wat echt eigen is aan deze dialoog: de variant-markering
+   en het selectievakje ervoor (Blazor's CSS-isolatie deelt scoped stijlen niet tussen componenten, maar
+   deze twee klassen zijn specifiek genoeg om niet gedeeld te moeten worden). */
 
-.dlg {
-    width: min(620px, calc(100vw - 24px));
-    max-height: calc(100vh - 24px);
-    overflow-y: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    color: #1a1a1a;
-    font-family: 'Jost', 'Century Gothic', sans-serif;
-    box-shadow: 0 8px 40px rgb(0 0 0 / 0.35);
-}
-
-.dlg::backdrop {
-    background: rgb(0 0 0 / 0.45);
-}
-
-.dlg-body {
-    padding: 16px 20px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-h2 {
-    margin: 0;
-    font-size: 18px;
-}
-
-label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 12px;
-    color: #555;
-}
-
-input, textarea, select, button {
-    font: inherit;
-    color: inherit;
-    box-sizing: border-box;
-    padding: 6px 8px;
-    border: 1px solid #c9c5bf;
-    border-radius: 4px;
-    background: #fff;
-    min-width: 0;
-}
-
-textarea {
-    resize: vertical;
-    width: 100%;
-}
-
-button {
-    cursor: pointer;
-    background: #f6f4f1;
-}
-
-button:hover:not(:disabled) {
-    background: #ebe8e3;
-}
-
-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-button.primary {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-}
-
-button.primary:hover:not(:disabled) {
-    background: var(--accent-dark);
-    border-color: var(--accent-dark);
-}
-
-button.danger:hover:not(:disabled) {
-    background: #f6d6d3;
-}
-
-button.add {
-    align-self: flex-start;
-}
-
-.grow {
-    flex: 1;
-    min-width: 0;
-}
-
-.line {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px;
-    background: #faf9f7;
-    border: 1px solid #e6e3de;
-    border-radius: 4px;
-}
-
-.line.variant {
+.d-section.variant {
     background: #fdf6ea;
     border-color: #e7d9b2;
-}
-
-.line-main, .line-extra {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.qty {
-    width: 56px;
 }
 
 .variant-check {
@@ -124,67 +16,12 @@ button.add {
     flex: none;
     white-space: nowrap;
     font-size: 12px;
-    color: #555;
+    font-weight: 400;
+    color: #5d5751;
 }
 
 .variant-check input {
     width: auto;
+    height: auto;
     padding: 0;
-}
-
-.price {
-    width: 96px;
-}
-
-.line-total {
-    min-width: 56px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: #555;
-}
-
-.dims {
-    gap: 4px;
-}
-
-.dims-label {
-    font-size: 12px;
-    color: #555;
-    margin-right: 2px;
-}
-
-.dim {
-    width: 64px;
-}
-
-.x {
-    color: #888;
-}
-
-select.unit {
-    width: 72px;
-}
-
-.line-extra {
-    justify-content: flex-end;
-}
-
-details.internal {
-    font-size: 12px;
-}
-
-details.internal summary {
-    cursor: pointer;
-    color: #b25b00;
-}
-
-.buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 4px;
-}
-
-.buttons button.danger {
-    margin-right: auto;
 }

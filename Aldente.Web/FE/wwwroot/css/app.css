@@ -44,6 +44,12 @@ html, body {
     font-family: 'Jost', 'Century Gothic', sans-serif;
 }
 
+/* Terwijl een dialoog modaal open staat (dialogInterop.js): de achterliggende pagina kan sowieso niet
+   scrollen, los van het "scroll chaining"-gedrag van een lange lijst binnen de dialoog zelf (zie .d-body). */
+body.modal-open {
+    overflow: hidden;
+}
+
 @page {
     size: A4;
     margin: 0;
@@ -166,3 +172,412 @@ h1:focus {
     .loading-progress-text:after {
         content: var(--blazor-load-percentage-text, "Loading");
     }
+
+/* ===== Herbruikbaar dialog-designsysteem (roadmap-stap 16, UX-herwerking) =====
+   Eén gedeelde stijl voor alle bewerk-dialogen (header met icoon+titel+sluitknop, secties met
+   icoon+linker accentstreep, een 12-koloms grid voor velden, een vaste footer), zodat niet elk
+   dialoogscherm zijn eigen stijl heeft. Klassen beginnen met "d-" om botsingen met de bestaande,
+   per-component .razor.css-klassen te vermijden. Eerst toegepast op GroupEditDialog; andere dialogen
+   volgen in latere stappen. Kleuren/maten volgen de "tien UX-regels" die voor Aldente Office gekozen zijn. */
+
+.d-dialog {
+    width: min(760px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    color: #292623;
+    font-family: 'Jost', 'Century Gothic', sans-serif;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.28);
+}
+
+/* [open]: zonder dit wint deze regel het van de browser-eigen "verberg als niet open" voor <dialog>
+   (auteur-CSS wint altijd van de user-agent-stijl, ongeacht specificiteit) - een gesloten dialoog bleef zo
+   als flex-doos gewoon zichtbaar achter de offerte staan, ook na Annuleren/Opslaan/Escape. */
+.d-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.d-dialog::backdrop {
+    background: rgb(20 16 12 / 0.45);
+}
+
+.d-head {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid #e9e4de;
+}
+
+.d-heading {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+}
+
+.d-mark {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: var(--accent-light);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+}
+
+.d-mark .icon {
+    width: 22px;
+    height: 22px;
+}
+
+.d-head h2 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: -0.01em;
+}
+
+.d-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #78716a;
+}
+
+.d-close {
+    flex: none;
+    border: 0;
+    background: none;
+    padding: 4px;
+    color: #827b73;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.d-close:hover {
+    background: #f1ede8;
+    color: #292623;
+}
+
+.d-body {
+    padding: 18px 26px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* Zonder dit "ketst" een muiswiel-scroll die het einde van deze lijst bereikt door naar de
+       achterliggende pagina (scroll chaining) - vooral storend bij een lange lijst regels per groep. */
+    overscroll-behavior: contain;
+}
+
+/* Zonder dit perst flexbox elke sectie (bv. een regel met Product/Afmetingen/Materiaal/Prijs/Opmerkingen)
+   plat samen zodra er te veel regels zijn om nog allemaal tegelijk te tonen: flex-items krimpen standaard
+   (flex-shrink: 1) om toch in de beschikbare ruimte te passen, wat hier enkel de titelbalk overliet en de
+   rest van elke sectie onzichtbaar dichtkneep (i.p.v. de lijst gewoon te laten scrollen). Secties houden nu
+   altijd hun eigen, volledige hoogte; .d-body zelf (hierboven) vangt het teveel op via overflow-y: auto. */
+.d-body > * {
+    flex: none;
+}
+
+.d-section {
+    border: 1px solid #e9e4de;
+    border-radius: 11px;
+    overflow: hidden;
+}
+
+.d-stitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: linear-gradient(90deg, #fcfaf8, #fff);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.d-ico {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--accent-light);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+}
+
+.d-ico .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.d-content {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.d-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.d-field {
+    grid-column: span 12;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.d-field.s2 { grid-column: span 2; }
+.d-field.s3 { grid-column: span 3; }
+.d-field.s4 { grid-column: span 4; }
+.d-field.s6 { grid-column: span 6; }
+.d-field.s8 { grid-column: span 8; }
+.d-field.s9 { grid-column: span 9; }
+
+.d-field label, .d-content > label, .d-body > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5d5751;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.d-field label span.optional, .d-content > label span.optional {
+    font-weight: 400;
+    color: #948d85;
+}
+
+.d-dialog input, .d-dialog select, .d-dialog textarea {
+    width: 100%;
+    height: 40px;
+    box-sizing: border-box;
+    border: 1px solid #dcd6cf;
+    border-radius: 8px;
+    padding: 0 11px;
+    background: #fff;
+    color: #292623;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.d-dialog textarea {
+    height: 66px;
+    padding: 9px 11px;
+    resize: vertical;
+}
+
+.d-dialog input:focus, .d-dialog select:focus, .d-dialog textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.d-dialog input::placeholder, .d-dialog textarea::placeholder {
+    color: #aaa39b;
+}
+
+.d-dialog input:disabled {
+    background: #f6f4f1;
+    color: #948d85;
+}
+
+.d-unit {
+    display: flex;
+}
+
+.d-unit input {
+    border-radius: 8px 0 0 8px;
+}
+
+.d-unit select {
+    width: auto;
+    flex: none;
+    border-radius: 0 8px 8px 0;
+    border-left: 0;
+    background: #f8f6f3;
+    color: #6b655f;
+}
+
+.d-hint {
+    margin: 0;
+    font-size: 11px;
+    color: #78716a;
+}
+
+.d-dialog details {
+    border: 1px solid #e9e4de;
+    border-radius: 11px;
+    background: #fbfaf8;
+}
+
+.d-dialog details summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.d-dialog details summary::-webkit-details-marker {
+    display: none;
+}
+
+.d-dialog details summary .d-minor {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: #78716a;
+    margin-top: 3px;
+}
+
+.d-line-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.d-line-head .d-line-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5d5751;
+}
+
+.d-line-head .d-line-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.d-ghost-btn {
+    border: 1px solid #dcd6cf;
+    background: #fff;
+    color: #5d5751;
+    border-radius: 7px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex: none;
+}
+
+.d-ghost-btn .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.d-ghost-btn:hover:not(:disabled) {
+    background: #f6f4f1;
+}
+
+.d-ghost-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.d-ghost-btn.danger {
+    color: var(--danger, #b83d34);
+    border-color: #ecd4d1;
+}
+
+.d-ghost-btn.danger:hover:not(:disabled) {
+    background: #fbeceb;
+}
+
+.d-add {
+    align-self: flex-start;
+    border: 1px dashed #dcd6cf;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.d-add:hover {
+    background: var(--accent-light);
+}
+
+.d-footer {
+    flex: none;
+    padding: 16px 26px 20px;
+    border-top: 1px solid #e9e4de;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.d-danger-action {
+    border: 0;
+    background: none;
+    color: #b83d34;
+    font: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 0;
+    cursor: pointer;
+}
+
+.d-danger-action .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.d-footer-actions {
+    display: flex;
+    gap: 9px;
+}
+
+.d-btn {
+    font: inherit;
+    cursor: pointer;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 9px;
+    border: 1px solid #d8d2cb;
+    background: #fff;
+    color: #393632;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.d-btn:hover {
+    background: #f6f4f1;
+}
+
+.d-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.d-btn.primary:hover {
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
+}

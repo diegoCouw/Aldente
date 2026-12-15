@@ -1,9 +1,21 @@
 // Generieke helpers voor een natieve <dialog> (showModal/close), en voor het afdrukken van de
 // kalibratie-testpagina (afdrukinstellingen): toont tijdelijk enkel de testpagina via een klasse op <body>,
 // zodat de globale afdrukregels (wwwroot/css/app.css) de rest van de pagina verbergen.
+//
+// showModal() maakt de achterliggende pagina wel "inert" (geen klikken/focus), maar blokkeert op zich geen
+// muiswiel-scroll erop: zonder dit zou scrollen in een lange lijst binnen de dialoog, eenmaal het einde ervan
+// bereikt is, "doorketsen" naar de offerte erachter. Luistert naar het natieve "close"-event (capture-fase,
+// want dat event bubbelt zelf niet) zodat dit ook werkt bij sluiten via Escape, niet enkel via de eigen
+// Close()-knop - en telt met document.querySelectorAll, zodat het ook klopt als er toevallig meerdere
+// dialogen tegelijk open staan (bv. een bevestigingsvenster boven een andere dialoog).
+document.addEventListener('close', function () {
+    document.body.classList.toggle('modal-open', document.querySelectorAll('dialog[open]').length > 0);
+}, true);
+
 window.dialogInterop = {
     showModal: function (el) {
         el?.showModal();
+        document.body.classList.add('modal-open');
     },
     close: function (el) {
         el?.close();
