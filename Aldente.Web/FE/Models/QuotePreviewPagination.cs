@@ -1,6 +1,6 @@
 namespace Aldente.Web.Models;
 
-public enum PreviewBlockKind { Head, Line, Totals }
+public enum PreviewBlockKind { Head, Line, Totals, AddGroup }
 
 /// Een ondeelbaar stuk offertetekst; blokken worden over de bladen verdeeld.
 public sealed class PreviewBlock(PreviewBlockKind kind)
@@ -33,6 +33,10 @@ public static class QuotePreviewPagination
                 });
             }
         }
+        // "+ Groep toevoegen" (roadmap-stap 16): een eigen, klein blok net onder de laatste groep en boven de
+        // totalen/extra regels - enkel op het scherm, nooit afgedrukt (zie QuotePreview.razor.css), maar wel
+        // mee gepagineerd zodat er altijd plaats voor voorzien is op het blad waar het staat.
+        blocks.Add(new PreviewBlock(PreviewBlockKind.AddGroup));
         blocks.Add(new PreviewBlock(PreviewBlockKind.Totals));
         return blocks;
     }

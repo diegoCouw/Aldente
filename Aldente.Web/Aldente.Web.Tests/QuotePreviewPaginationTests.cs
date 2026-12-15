@@ -17,7 +17,7 @@ public class QuotePreviewPaginationTests
 
         var blocks = QuotePreviewPagination.BuildBlocks(quote);
 
-        Assert.Equal(5, blocks.Count); // kop + 2 regels groepA + 1 regel groepB + totalen
+        Assert.Equal(6, blocks.Count); // kop + 2 regels groepA + 1 regel groepB + "groep toevoegen" + totalen
         Assert.Equal(PreviewBlockKind.Head, blocks[0].Kind);
 
         Assert.Equal(PreviewBlockKind.Line, blocks[1].Kind);
@@ -35,7 +35,8 @@ public class QuotePreviewPaginationTests
         Assert.True(blocks[3].First);
         Assert.True(blocks[3].Last);
 
-        Assert.Equal(PreviewBlockKind.Totals, blocks[4].Kind);
+        Assert.Equal(PreviewBlockKind.AddGroup, blocks[4].Kind);
+        Assert.Equal(PreviewBlockKind.Totals, blocks[5].Kind);
     }
 
     [Fact]

@@ -322,6 +322,7 @@
 /* Een groep bewerken (roadmap-stap 16): elke regel van de groep is klikbaar (dezelfde dialoog voor de hele
    groep), met een stippellijn-kader; het "✎ bewerken"-label staat enkel op de laatste regel van de groep. */
 .line-blk {
+    position: relative;
     cursor: pointer;
     border: 0.3mm dashed #b7b0a3;
     border-radius: 1.5mm;
@@ -329,6 +330,51 @@
     padding: 1mm 1.5mm 2mm;
     margin: 0 0 1mm -1.5mm;
     transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Sleepgreep om groepen van volgorde te wisselen (roadmap-stap 16): enkel op de eerste regel van een groep,
+   links ervan - zie QuotePreview.razor (pointer-events, werkt ook op een gsm/tablet). Enkel op het scherm. */
+.drag-handle {
+    position: absolute;
+    left: -6mm;
+    top: 2.5mm;
+    width: 5mm;
+    text-align: center;
+    font-size: 11pt;
+    line-height: 1;
+    color: #a39c8d;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.drag-handle:hover {
+    color: var(--accent);
+}
+
+.line-blk.dragging {
+    opacity: 0.45;
+}
+
+.line-blk.drop-target {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 0.6mm var(--accent);
+}
+
+/* Dekt het hele scherm af tijdens het slepen (zie QuotePreview.razor): zo blijft de sleepactie ook geldig als
+   de aanwijzer/vinger buiten de groep zelf komt. */
+.drag-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    cursor: grabbing;
+    touch-action: none;
+}
+
+@media print {
+    .drag-handle, .drag-overlay {
+        display: none;
+    }
 }
 
 .line-blk:hover, .line-blk:focus-visible {

@@ -599,6 +599,42 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     "Klant"-dialoog opent; print-emulatie opnieuw gecontroleerd (blijft volledig beeldschermstijl, net als
     voorheen).
 
+26. **Leesbaarheid van de bewerk-dialogen, bredere Diensten/Extra regels, groepen herschikbaar** (op vraag van
+    Diego: ingevulde tekst in de dialogen oogde grijs/dof, de Diensten- en Extra-regels-dialoog waren te smal
+    om de inhoud goed te lezen, en groepen moeten van volgorde kunnen wisselen).
+    - **Ingevulde tekst niet langer grijs**: in `CustomerEditDialog`, `PlaceDateEditDialog`, `SubjectEditDialog`,
+      `TermsEditDialog`, `PrintSettingsDialog` en `GroupEditDialog` erfde een `<input>`/`<textarea>` tot nu toe
+      de gedempte kleur (`#555`) van het `<label>` eromheen; die velden krijgen nu expliciet gewone, goed
+      leesbare tekstkleur (`#1a1a1a`), los van het (bewust nog gedempte) label-onderschrift zelf.
+    - **Diensten- en Extra-regels-dialoog breder** (resp. 480→640px en 420→560px), en in Diensten het
+      prijssoort-keuzeveld ("Vast bedrag"/"Per uur") breder (96→140px) zodat de tekst er niet meer afgekapt in staat.
+    - **"+ Groep toevoegen" verplaatst**: stond tot nu helemaal onderaan de hele offerte (na de voorwaarden op de
+      achterkant); staat nu net onder de laatste groep en boven de totalen/extra regels, zoals het er als knop
+      ook uitziet. Technisch: een nieuw `PreviewBlockKind.AddGroup`-blok in `QuotePreviewPagination`, vlak vóór
+      het `Totals`-blok, zodat het mee gepagineerd wordt (nog steeds nooit afgedrukt, `@media print` verbergt
+      het zoals voorheen).
+    - **Groepen herschikbaar via een sleepgreep** (⠿, links van elke groepsnaam, enkel op het scherm): met de
+      vinger/muis ingehouden-en-verslepen naar een andere groep wisselt de volgorde. Gebouwd met Pointer Events
+      (niet de HTML5 drag-and-drop API) omdat dat ook op een gsm/tablet werkt (de 2 gebruikers gebruiken
+      iPhones); een volschermse, onzichtbare overlay (`.drag-overlay`) houdt de sleepactie vast zodra de
+      aanwijzer buiten de groep zelf komt, en een nieuwe JS-hulpfunctie (`quotePreviewInterop.groupIndexAt`)
+      bepaalt bij welke groep losgelaten wordt op basis van de dichtstbijzijnde verticale afstand (niet een
+      exacte `elementFromPoint`-treffer, die in de praktijk te gevoelig bleek voor de kleine marges tussen
+      regel-blokjes). `QuotePreview` herschikt `Quote.Groups` rechtstreeks (geen kopie) en
+      meldt dit via een nieuwe `OnGroupsReordered`-callback aan `QuoteEditor`, die enkel `Touch()` aanroept.
+    Eén bestaande paginering-test aangepast aan het nieuwe `AddGroup`-blok - **97 tests**, `dotnet build` 0/0.
+    Getest via headless Edge (CDP): tekstkleur in Klant/Diensten/Extra regels bevestigd (`rgb(26, 26, 26)`),
+    bredere Diensten-dialoog met leesbaar "Vast bedrag"-veld, "+ Groep toevoegen" net vóór het totalen-blok, en
+    een volledige sleep (pointerdown op de greep → pointermove → pointerup op een andere groep) die de twee
+    groepen effectief van plaats laat wisselen; print-emulatie opnieuw gecontroleerd (geen sleepgreep, geen
+    "+ Groep toevoegen"-knop zichtbaar bij het afdrukken).
+    - **Bekende valkuil (dev-server):** na veel herhaalde `dotnet build`/herstarts tijdens het testen kan de
+      ingebouwde Blazor dev-server (`dotnet run`) in een slechte staat raken en voor élk verzoek met
+      `Accept-Encoding: gzip` (dat stuurt elke echte browser) een lege reactie teruggeven
+      (`Content-Length: 0`), terwijl een kale `curl` zonder die header wél de volledige pagina krijgt. Dit
+      voelt aan als "de app laadt niet/doet niets" maar is geen code-bug: een volledige herstart van
+      `dotnet run` (poort eerst vrijmaken, niet enkel herbouwen) lost het op.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis

@@ -161,6 +161,11 @@
                         <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                     </div>
                     break;
+                case PreviewBlockKind.AddGroup:
+                    <div class="add-group-bar">
+                        <button type="button" @onclick="AddGroup">+ Groep toevoegen</button>
+                    </div>
+                    break;
             }
         }
     </div>
@@ -257,11 +262,15 @@
                                 break;
                             case PreviewBlockKind.Line:
                                 var line = b.Line!;
-                                <div class="blk line-blk @(b.First ? "gfirst" : "") @(b.Last ? "glast" : "")"
+                                <div class="blk line-blk @(b.First ? "gfirst" : "") @(b.Last ? "glast" : "") @(_draggingGroup == b.Group ? "dragging" : "") @(_draggingGroup is not null && _draggingGroup != b.Group && _dropTargetIndex == GroupIndex(b.Group!) ? "drop-target" : "")"
                                      role="button" tabindex="0" title="Klik om deze groep te bewerken"
+                                     data-group-index="@GroupIndex(b.Group!)"
                                      @onclick="() => EditGroup(b.Group!)" @onkeydown="e => OnGroupKeyDown(e, b.Group!)">
                                     @if (b.First)
                                     {
+                                        <span class="drag-handle" title="Sleep om de volgorde van groepen te wijzigen"
+                                              @onclick:stopPropagation @onpointerdown:preventDefault
+                                              @onpointerdown="e => OnDragHandlePointerDown(e, b.Group!)">⠿</span>
                                         <h3>@b.Group!.Name:</h3>
                                     }
                                     <div class="line @(line.IsVariant ? "variant" : "")">
@@ -323,6 +332,11 @@
                                     <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                                 </div>
                                 break;
+                            case PreviewBlockKind.AddGroup:
+                                <div class="add-group-bar">
+                                    <button type="button" @onclick="AddGroup">+ Groep toevoegen</button>
+                                </div>
+                                break;
                         }
                     }
                 </div>
@@ -361,12 +375,6 @@
             }
         </div>
     }
-
-    @* Groep toevoegen (roadmap-stap 16): enkel op het scherm, nooit afgedrukt - opent meteen de bewerk-dialoog
-       voor de nieuwe (nog lege) groep, net zoals bij een bestaande groep. *@
-    <div class="add-group-bar">
-        <button type="button" @onclick="AddGroup">+ Groep toevoegen</button>
-    </div>
 
     @* ============ Slotpagina: voorwaarden + handtekening ============ *@
     <div class="spread">
@@ -425,6 +433,14 @@
             </section>
         }
     </div>
+
+    @* Sleepoverlay om groepen van volgorde te wisselen (roadmap-stap 16): enkel zichtbaar tijdens het slepen,
+       dekt het hele scherm af zodat de aanwijzer/vinger buiten de groep zelf kan komen zonder de sleepactie te
+       verliezen. Pointer-events (niet HTML5 drag-and-drop) zodat dit ook op een gsm/tablet werkt. *@
+    @if (_draggingGroup is not null)
+    {
+        <div class="drag-overlay" @onpointermove="OnDragPointerMove" @onpointerup="OnDragPointerUp" @onpointercancel="OnDragPointerUp"></div>
+    }
 </div>
 
 @code {
@@ -468,10 +484,22 @@
     [Parameter]
     public EventCallback OnEditTerms { get; set; }
 
+    /// Groepen van volgorde gewisseld via de sleepgreep (roadmap-stap 16): QuoteEditor roept hierop enkel
+    /// Touch() aan, want Quote.Groups is al rechtstreeks herschikt (Quote is hier een verwijzing, geen kopie).
+    [Parameter]
+    public EventCallback OnGroupsReordered { get; set; }
+
     private ElementReference _measureRef;
     private List<PreviewBlock> _blocks = [];
     private List<List<int>> _pages = [[]];
     private int _paginationGeneration;
+
+    // ---- groepen herschikken via een sleepgreep, met pointer-events i.p.v. HTML5 drag-and-drop zodat dit ook
+    // op een gsm/tablet werkt (roadmap-stap 16, op vraag van Diego) ----
+    private QuoteGroup? _draggingGroup;
+    private int _dropTargetIndex = -1;
+
+    private int GroupIndex(QuoteGroup group) => Quote.Groups.IndexOf(group);
 
     private QuoteTotals Totals => QuoteCalculations.ComputeTotals(Quote);
 
@@ -553,6 +581,71 @@
         e.Key is "Enter" or " " ? EditGroup(group) : Task.CompletedTask;
 
     private Task AddGroup() => EditGroup(QuoteFactory.NewGroup(""));
+
+    // ---- groepen herschikken via de sleepgreep (roadmap-stap 16) ----
+    private void OnDragHandlePointerDown(PointerEventArgs e, QuoteGroup group)
+    {
+        _draggingGroup = group;
+        _dropTargetIndex = GroupIndex(group);
+    }
+
+    private async Task OnDragPointerMove(PointerEventArgs e)
+    {
+        if (_draggingGroup is null)
+        {
+            return;
+        }
+
+        var idx = await GroupIndexAt(e.ClientX, e.ClientY);
+        if (idx >= 0 && idx != _dropTargetIndex)
+        {
+            _dropTargetIndex = idx;
+        }
+    }
+
+    private async Task OnDragPointerUp(PointerEventArgs e)
+    {
+        var group = _draggingGroup;
+        if (group is null)
+        {
+            return;
+        }
+
+        var idx = await GroupIndexAt(e.ClientX, e.ClientY);
+        _draggingGroup = null;
+        _dropTargetIndex = -1;
+
+        if (idx < 0)
+        {
+            return;
+        }
+
+        var oldIndex = GroupIndex(group);
+        if (oldIndex < 0 || idx == oldIndex)
+        {
+            return;
+        }
+
+        // idx is de plaats die de gesleepte groep moet innemen (gemeten op de groep waarboven losgelaten is),
+        // niet een index die al rekening houdt met de verschuiving door RemoveAt - vandaar geen aftrek hier.
+        Quote.Groups.RemoveAt(oldIndex);
+        Quote.Groups.Insert(Math.Clamp(idx, 0, Quote.Groups.Count), group);
+        await OnGroupsReordered.InvokeAsync();
+    }
+
+    /// Welke groep (index in Quote.Groups) er onder dit scherm/pagina-punt staat, via de groep-blokjes die
+    /// elk hun eigen "data-group-index" dragen - of -1 als er geen groep onder zit.
+    private async Task<int> GroupIndexAt(double clientX, double clientY)
+    {
+        try
+        {
+            return await JS.InvokeAsync<int>("quotePreviewInterop.groupIndexAt", clientX, clientY);
+        }
+        catch (JSDisconnectedException)
+        {
+            return -1;
+        }
+    }
 
     // ---- extra regels klikbaar maken (roadmap-stap 16) ----
     private Task EditExtraLines() => OnEditExtraLines.InvokeAsync();
