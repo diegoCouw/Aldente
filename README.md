@@ -2,7 +2,7 @@
 
 Webapplicatie waarmee Aldente Interieur (meubelwinkel in Dilbeek) offertes invult, bekijkt, afdrukt, als PDF opslaat en mailt.
 
-**Huidige versie:** 0.26.12.15 (zie [RELEASES.md](RELEASES.md))
+**Huidige versie:** 0.26.12.15-2 (zie [RELEASES.md](RELEASES.md))
 
 **Herschrijving in uitvoering:** de app wordt stap voor stap herbouwd in **Blazor WebAssembly (.NET/C#)** in [Aldente.Web/](Aldente.Web/),
 zodat ze in de taal van de ontwikkelaar (.NET) verder gezet wordt en later makkelijker gedeeld/gehost kan worden (eigen pc, en later eventueel Azure).
