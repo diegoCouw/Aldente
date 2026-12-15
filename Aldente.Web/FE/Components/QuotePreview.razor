@@ -48,7 +48,7 @@
                                 }
                             </div>
                             <div class="meta" role="button" tabindex="0" title="Klik om de plaats/datum te bewerken"
-                                 @onclick="EditCustomer" @onkeydown="OnCustomerKeyDown">
+                                 @onclick="EditPlaceDate" @onkeydown="OnPlaceDateKeyDown">
                                 <div>@Quote.Place @FormattedDate()</div>
                                 @if (!string.IsNullOrWhiteSpace(Quote.Number))
                                 {
@@ -210,7 +210,7 @@
                                             }
                                         </div>
                                         <div class="meta" role="button" tabindex="0" title="Klik om de plaats/datum te bewerken"
-                                             @onclick="EditCustomer" @onkeydown="OnCustomerKeyDown">
+                                             @onclick="EditPlaceDate" @onkeydown="OnPlaceDateKeyDown">
                                             <div>@Quote.Place @FormattedDate()</div>
                                             @if (!string.IsNullOrWhiteSpace(Quote.Number))
                                             {
@@ -442,6 +442,11 @@
     [Parameter]
     public EventCallback OnEditCustomer { get; set; }
 
+    /// Geklikt op het plaats/datum-blokje (roadmap-stap 16): opent een eigen bewerk-dialoog in QuoteEditor,
+    /// bewust gescheiden van OnEditCustomer (klant-scherm en plaats/datum-scherm mogen niet hetzelfde zijn).
+    [Parameter]
+    public EventCallback OnEditPlaceDate { get; set; }
+
     /// Geklikt op "Betreft" (roadmap-stap 16): opent de bewerk-dialoog in QuoteEditor.
     [Parameter]
     public EventCallback OnEditSubject { get; set; }
@@ -522,6 +527,12 @@
 
     private Task OnCustomerKeyDown(KeyboardEventArgs e) =>
         e.Key is "Enter" or " " ? EditCustomer() : Task.CompletedTask;
+
+    // ---- plaats/datum-blokje klikbaar maken, los van het klantblok (roadmap-stap 16) ----
+    private Task EditPlaceDate() => OnEditPlaceDate.InvokeAsync();
+
+    private Task OnPlaceDateKeyDown(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? EditPlaceDate() : Task.CompletedTask;
 
     // ---- "Betreft" klikbaar maken (roadmap-stap 16) ----
     private Task EditSubject() => OnEditSubject.InvokeAsync();

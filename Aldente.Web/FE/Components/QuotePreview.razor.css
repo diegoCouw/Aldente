@@ -134,11 +134,13 @@
     background: #faf9f6;
     padding: 1mm 1.5mm;
     margin: -1mm -1.5mm;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .meta:hover, .meta:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 @media print {
@@ -162,11 +164,13 @@
     background: #faf9f6;
     padding: 1mm 1.5mm;
     margin: -1mm -1.5mm;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .customer:hover, .customer:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 .customer .placeholder {
@@ -188,7 +192,7 @@
     margin-top: 1mm;
     font-size: 7.5pt;
     font-style: italic;
-    color: #8a8478;
+    color: var(--accent);
 }
 
 @media print {
@@ -215,11 +219,13 @@
     background: #faf9f6;
     padding: 1mm 1.5mm;
     margin: 0 0 2mm -1.5mm;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .subject:hover, .subject:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 .subject .placeholder {
@@ -231,7 +237,7 @@
     margin-left: 2mm;
     font-size: 7.5pt;
     font-style: italic;
-    color: #8a8478;
+    color: var(--accent);
 }
 
 @media print {
@@ -259,11 +265,13 @@
     border: 0.3mm dashed #b7b0a3;
     border-radius: 1.5mm;
     background: #faf9f6;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .services:hover, .services:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 .services .placeholder {
@@ -277,7 +285,7 @@
     margin-top: 1mm;
     font-size: 7.5pt;
     font-style: italic;
-    color: #8a8478;
+    color: var(--accent);
 }
 
 @media print {
@@ -320,11 +328,13 @@
     background: #faf9f6;
     padding: 1mm 1.5mm 2mm;
     margin: 0 0 1mm -1.5mm;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .line-blk:hover, .line-blk:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 .line-blk .edit-badge {
@@ -332,7 +342,7 @@
     margin-top: 1mm;
     font-size: 7.5pt;
     font-style: italic;
-    color: #8a8478;
+    color: var(--accent);
 }
 
 .line-blk h3 {
@@ -435,11 +445,13 @@
     border-radius: 1.5mm;
     background: #faf9f6;
     padding: 2mm 1.5mm 1mm;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .totals:hover, .totals:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 .totals .edit-badge {
@@ -447,7 +459,7 @@
     margin-top: 1mm;
     font-size: 7.5pt;
     font-style: italic;
-    color: #8a8478;
+    color: var(--accent);
 }
 
 @media print {
@@ -488,11 +500,13 @@
     background: #faf9f6;
     padding: 1mm 1.5mm;
     margin: 0 0 1.5mm -1.5mm;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .terms:hover, .terms:focus-visible {
-    border-color: #8a8478;
-    background: #f1efe9;
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 .terms .edit-badge {
@@ -500,7 +514,7 @@
     margin-top: 1mm;
     font-size: 7.5pt;
     font-style: italic;
-    color: #8a8478;
+    color: var(--accent);
 }
 
 @media print {
@@ -535,15 +549,17 @@
     font: inherit;
     font-size: 9pt;
     padding: 2mm 4mm;
-    border: 0.3mm dashed #8a8478;
+    border: 0.3mm dashed var(--accent);
     border-radius: 1.5mm;
     background: #faf9f6;
-    color: #4a4538;
+    color: var(--accent-dark);
     cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .add-group-bar button:hover {
-    background: #f1efe9;
+    background: var(--accent-light);
+    box-shadow: 0 1px 4px rgb(181 101 47 / 0.25);
 }
 
 @media print {

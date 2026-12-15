@@ -21,6 +21,23 @@
     src: url('../fonts/jost-variable-latin-italic.woff2') format('woff2');
 }
 
+/* Eén accentkleur (warme terracotta, past bij een interieurzaak) voor de hele app: primaire knoppen,
+   hover/focus-toestanden, de klikbare vakken op de A4-weergave, enz. Op één plaats, zodat alle onderdelen
+   (werkbalk, dialogen, A4-weergave) er dezelfde kleur voor gebruiken in plaats van overal een eigen tint. */
+:root {
+    --accent: #b5652f;
+    --accent-dark: #954f22;
+    --accent-light: #f3e4d8;
+}
+
+/* Eén duidelijke, kleurrijke focusring voor toetsenbordgebruik, overal in de app (werkbalk, dialogen,
+   klikbare vakken op de A4-weergave): zichtbaarder dan de standaard browser-focusring. */
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible,
+[role="button"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
 html, body {
     margin: 0;
     background: #e4e2df;

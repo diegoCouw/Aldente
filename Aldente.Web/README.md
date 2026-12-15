@@ -548,6 +548,56 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     (`blazor-error-ui` bleef verborgen). Screenshots genomen van de werkbalk, de groepen/totalen op het
     scherm, én met `Emulation.setEmulatedMedia('print')` ter controle dat alle stippellijn-kaders/
     "✎ bewerken"-labels bij het afdrukken onzichtbaar blijven (enkel de gewone offertetekst, zoals voorheen).
+24. **Visuele opfrisbeurt van de werkbalk en kleur/interactie door de hele app** (op vraag van Diego: de
+    werkbalk oogde rommelig en het geheel te saai/grijs; geïnspireerd op algemene dashboard-ontwerptips
+    over groepering, hiërarchie en doelgericht kleurgebruik).
+    - **Eén accentkleur** (warme terracotta, `--accent`/`--accent-dark`/`--accent-light` in `wwwroot/css/
+      app.css`, dus overal beschikbaar) in plaats van overal zwart/grijs: de primaire knop in elke dialoog
+      (`button.primary`, 10 dialogen), "Opslaan" en "Afdrukken" in de werkbalk, de "✎ bewerken"-labels en de
+      hover-kleur van alle klikbare vakken op de A4-weergave (klant, betreft, diensten, groepen, extra
+      regels, voorwaarden), en een nieuwe, overal zichtbare kleurrijke focusring (`:focus-visible`) voor
+      toetsenbordgebruik.
+    - **Werkbalk netjes gegroepeerd**: i.p.v. één lange rij knoppen nu vier duidelijke clusters, geknipt door
+      dunne scheidingslijntjes: offerte-acties (Opslaan/Mijn offertes/Nieuwe offerte/Voorbeeld laden + status
+      als gekleurde pil - oranje "niet opgeslagen", groen "opgeslagen"), weergave-opties (papiersoort/
+      achterzijde), hulpmiddelen (Afdrukinstellingen/Lijsten beheren) en export (PDF/Afdrukken, uiterst
+      rechts). "Opslaan" is nu duidelijk de primaire actie (terracotta kader), "Afdrukken" de sterkste
+      call-to-action (volle terracotta).
+    - **Meer interactie/feedback**: vloeiende overgangen (`transition`) op hover/focus voor werkbalkknoppen
+      (lichte lift bij klikken) en op alle klikbare vakken op de A4-weergave (kleurovergang + subtiele
+      schaduw bij hover, niet enkel een kleurflip); `title`-tooltips toegevoegd aan werkbalkknoppen die er nog
+      geen hadden (Mijn offertes, Nieuwe offerte, Voorbeeld laden).
+    Zuiver CSS/opmaak, geen gedragswijziging - **97 tests**, `dotnet test` blijft groen, `dotnet build` 0/0.
+    Getest via headless Edge (CDP + screenshots): werkbalk in lege en geladen toestand, en de A4-weergave met
+    de nieuwe kleur op de "✎ bewerken"-labels en dashed-kaders; print-emulatie nogmaals gecontroleerd (de
+    kleur/schaduw-opmaak is beeldschermstijl, blijft volledig weg bij het afdrukken, zoals voorheen).
+
+25. **Grondigere werkbalk-herbouw op een concreet referentiebeeld, en het klant-scherm en plaats/datum-scherm
+    losgekoppeld** (op vraag van Diego: de opfrisbeurt uit punt 24 volstond niet; hij gaf een schermafbeelding
+    van "Aldente Office" als concreet voorbeeld mee, met een expliciete UX-richting, en merkte op dat het
+    plaats/datum-scherm niet hetzelfde scherm mag zijn als het klant-scherm).
+    - **Werkbalk in twee rijen**, donkere antraciet achtergrond (`#202124`/`#2b2c30`), zoals in het
+      referentiebeeld: een hoofdrij met ronde ("pill") knoppen mét icoon (Opslaan, Openen▾, Afdrukken als
+      sterkste call-to-action in de accentkleur, PDF, Meer opties▾) en de opslaan-status uiterst rechts; een
+      lichtere secundaire rij met de papiersoort en de achterzijde-schakelaar.
+    - **"Openen" en "Meer opties" als uitklapmenu's** (`<details class="dd">`, geen JavaScript nodig, werkt ook
+      op een gsm): "Openen" bundelt Mijn offertes/Nieuwe offerte/Voorbeeld laden, "Meer opties" bundelt
+      Afdrukinstellingen/Lijsten beheren — minder gebruikte functies uit het zicht, zoals gevraagd.
+    - **Eigen iconenset** (`Components/Icon.razor`): kleine, zelf getekende lijn-iconen (save/folder/printer/
+      PDF/instellingen/chevron) als generieke geometrische vormen, bewust niet overgenomen uit een
+      (mogelijk betalende) icon-library.
+    - **"Achterzijde (voorwaarden)" is nu een echte schakelaar** (CSS-only toggle/pill met duim i.p.v. de
+      kleine checkbox), duidelijk zichtbaar aan/uit in de accentkleur.
+    - **Plaats/datum losgekoppeld van het klantscherm**: een nieuwe, eigen `PlaceDateEditDialog` (met enkel
+      Datum en Plaats) vervangt de velden die voorheen in `CustomerEditDialog` zaten; het plaatsje/datumblokje
+      op de A4-weergave heeft nu een eigen `OnEditPlaceDate`-callback, los van `OnEditCustomer`. `CustomerEdit`
+      en `PlaceDateEdit` zijn aparte records.
+    Zuiver UI/opmaak + één scherm gesplitst in twee, geen wijziging aan het offertemodel zelf - **97 tests**,
+    `dotnet build` 0/0. Getest via headless Edge (CDP + screenshots): werkbalk in lege toestand, het
+    "Openen"-uitklapmenu, de achterzijde-schakelaar (aan/uit), en bevestigd dat een klik op het plaatsje/datum
+    de nieuwe "Plaats en datum"-dialoog opent terwijl een klik op het klantblok nog steeds de aparte
+    "Klant"-dialoog opent; print-emulatie opnieuw gecontroleerd (blijft volledig beeldschermstijl, net als
+    voorheen).
 
 ## 5. Techniek
 

@@ -8,64 +8,239 @@
     top: 0;
     z-index: 10;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    padding: 8px 16px;
-    background: #1a1a1a;
-    color: #fff;
+    flex-direction: column;
     font-family: 'Jost', 'Century Gothic', sans-serif;
     font-size: 14px;
 }
 
-.toolbar select, .toolbar button {
-    font: inherit;
-    padding: 4px 8px;
-    border-radius: 4px;
-    border: 1px solid #555;
-    background: #2b2b2b;
+/* Hoofdrij: donkere antraciet achtergrond, altijd-zichtbare pill-knoppen (Opslaan, Openen, Afdrukken, PDF,
+   Meer opties) en de opslaan-status rechts - zie README §4 (UX-herontwerp o.b.v. referentieschermafbeelding). */
+.toolbar-row.primary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #202124;
     color: #fff;
+}
+
+/* Secundaire rij: afdrukmodus en de achterzijde-schakelaar, losser/lichter dan de hoofdrij. */
+.toolbar-row.secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 16px;
+    background: #2b2c30;
+    color: #ddd;
+    font-size: 13px;
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.brand {
+    letter-spacing: 0.02em;
+    margin-right: 4px;
+}
+
+.toolbar .spacer {
+    flex: 1 1 auto;
+}
+
+.toolbar select {
+    font: inherit;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #55565c;
+    background: #37383d;
+    color: #fff;
+    cursor: pointer;
+    transition: border-color 0.12s ease;
+}
+
+.toolbar select:hover, .toolbar select:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* Pill-knoppen met icoon, zoals in de referentieafbeelding: ronde vorm, lichte vulling op de donkere
+   achtergrond, de oranje accentkleur enkel voor de belangrijkste actie (Afdrukken). */
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: inherit;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: #37383d;
+    color: #fff;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+
+.pill::-webkit-details-marker {
+    display: none;
+}
+
+.pill:hover {
+    background: #45464c;
+}
+
+.pill:active {
+    transform: translateY(1px);
+}
+
+.pill:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.pill.accent {
+    background: var(--accent);
+    font-weight: 600;
+}
+
+.pill.accent:hover {
+    background: var(--accent-dark);
+}
+
+.pill.save {
+    background: transparent;
+    border-color: var(--accent);
+    color: var(--accent-light);
+    font-weight: 600;
+}
+
+.pill.save:hover {
+    background: var(--accent);
+    color: #fff;
+}
+
+.icon {
+    flex: none;
+}
+
+/* "Openen"/"Meer opties": native <details> als duw-dropdown (geen JS nodig, werkt ook op touch-toestellen,
+   consistent met de andere <details>-uitklapblokken in de app). */
+.dd {
+    position: relative;
+}
+
+.dd summary {
     cursor: pointer;
 }
 
-.toolbar button:hover {
-    background: #3a3a3a;
+.dd summary::marker, .dd summary::-webkit-details-marker {
+    display: none;
+    content: "";
 }
 
-.toolbar .mode, .toolbar .back-toggle {
+.dd-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    padding: 6px;
+    border-radius: 10px;
+    background: #2b2c30;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.dd-menu button {
+    font: inherit;
+    text-align: left;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.dd-menu button:hover {
+    background: rgb(255 255 255 / 0.08);
+}
+
+.toolbar-row.secondary .mode {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.toolbar .back-toggle {
+/* CSS-only toggleschakelaar voor "Achterzijde (voorwaarden)": duidelijker dan een losse checkbox. */
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     cursor: pointer;
 }
 
-.toolbar .print {
-    margin-left: auto;
-    background: #fff;
-    color: #1a1a1a;
-    font-weight: 600;
+.switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
 }
 
-button.save {
-    background: #fff;
-    color: #1a1a1a;
-    font-weight: 600;
+.switch-track {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: #55565c;
+    transition: background-color 0.15s ease;
 }
 
-button.save:hover {
-    background: #eee;
+.switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+}
+
+.switch input:checked + .switch-track {
+    background: var(--accent);
+}
+
+.switch input:checked + .switch-track .switch-thumb {
+    transform: translateX(14px);
+}
+
+.switch input:focus-visible + .switch-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .state {
     font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.06);
     color: #ccc;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .state.dirty {
+    background: rgb(255 182 115 / 0.15);
     color: #ffb673;
+}
+
+.state.saved {
+    background: rgb(118 199 139 / 0.15);
+    color: #7ed19a;
 }
 
 /* Verborgen, altijd-volledige weergave voor de PDF-export (zie wwwroot/css/app.css voor de afdrukregels die
@@ -79,7 +254,7 @@ button.save:hover {
 }
 
 .preview-pane {
-    min-height: calc(100vh - 49px);
+    min-height: calc(100vh - 93px);
     overflow-x: auto;
     padding: 16px 0;
 }

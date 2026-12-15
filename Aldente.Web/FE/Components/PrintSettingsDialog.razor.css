@@ -69,9 +69,14 @@ button {
 }
 
 button.primary {
-    background: #1a1a1a;
+    background: var(--accent);
     color: #fff;
-    border-color: #1a1a1a;
+    border-color: var(--accent);
+}
+
+button.primary:hover:not(:disabled) {
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
 }
 
 .buttons {

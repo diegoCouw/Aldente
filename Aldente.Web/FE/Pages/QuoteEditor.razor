@@ -10,47 +10,75 @@
 <PageTitle>Aldente - Offertes</PageTitle>
 
 <header class="toolbar">
-    <strong class="brand">Aldente Offertes</strong>
+    <div class="toolbar-row primary">
+        <strong class="brand">Aldente Offertes</strong>
 
-    <button type="button" class="save" @onclick="SaveQuote" title="Offerte opslaan">Opslaan</button>
-    <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
-    <button type="button" @onclick="ConfirmNew">Nieuwe offerte</button>
-    <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
-    <span class="state @(IsDirty ? "dirty" : "")" role="status">
-        @if (_notice.Length > 0)
-        {
-            @_notice
-        }
-        else if (IsDirty)
-        {
-            @:● Niet opgeslagen
-        }
-        else if (_quote.Id is not null)
-        {
-            @:✓ Opgeslagen
-        }
-    </span>
+        <button type="button" class="pill save" @onclick="SaveQuote" title="Offerte opslaan in 'Mijn offertes'">
+            <Icon Name="save" /> Opslaan
+        </button>
 
-    <label class="mode">
-        Afdrukken op
-        <select @bind="_mode" @bind:event="oninput">
-            <option value="@PrintMode.Blank">Blanco papier (met logo, voettekst, voorwaarden)</option>
-            <option value="@PrintMode.Preprinted">Voorgedrukt papier (enkel offertetekst)</option>
-        </select>
-    </label>
+        <details class="dd">
+            <summary class="pill" title="Offertes openen, dupliceren of een nieuwe beginnen">
+                <Icon Name="folder" /> Openen <Icon Name="chevron-down" />
+            </summary>
+            <div class="dd-menu">
+                <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
+                <button type="button" @onclick="ConfirmNew">+ Nieuwe offerte</button>
+                <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
+            </div>
+        </details>
 
-    <label class="back-toggle" title="Voorwaarden op de achterzijde tonen en afdrukken">
-        <input type="checkbox" @bind="_showBack" @bind:event="oninput" />
-        Achterzijde (voorwaarden)
-    </label>
+        <button type="button" class="pill accent" @onclick="PrintQuote" title="Offerte afdrukken">
+            <Icon Name="printer" /> Afdrukken
+        </button>
 
-    <button type="button" title="Marges en verschuiving voor het afdrukken" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
+        <button type="button" class="pill" @onclick="ExportPdf" title="Offerte als PDF opslaan (volledig, ongeacht de afdrukopties hieronder)">
+            <Icon Name="file-pdf" /> PDF
+        </button>
 
-    <button type="button" title="Groepen, merken/meubels en klantenbestand beheren" @onclick="OpenCatalogManagement">Lijsten beheren</button>
+        <details class="dd">
+            <summary class="pill" title="Minder gebruikte functies">
+                <Icon Name="settings" /> Meer opties <Icon Name="chevron-down" />
+            </summary>
+            <div class="dd-menu">
+                <button type="button" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
+                <button type="button" @onclick="OpenCatalogManagement">Lijsten beheren</button>
+            </div>
+        </details>
 
-    <button type="button" title="Offerte als PDF opslaan (volledig, ongeacht de afdrukopties hierboven)" @onclick="ExportPdf">PDF</button>
+        <span class="spacer"></span>
 
-    <button type="button" class="print" @onclick="PrintQuote">Afdrukken</button>
+        <span class="state @(IsDirty ? "dirty" : _quote.Id is not null ? "saved" : "")" role="status">
+            @if (_notice.Length > 0)
+            {
+                @_notice
+            }
+            else if (IsDirty)
+            {
+                @:● Niet opgeslagen
+            }
+            else if (_quote.Id is not null)
+            {
+                @:✓ Opgeslagen
+            }
+        </span>
+    </div>
+
+    <div class="toolbar-row secondary">
+        <label class="mode" title="Op welk papier deze offerte straks afgedrukt wordt">
+            Afdrukken op
+            <select @bind="_mode" @bind:event="oninput">
+                <option value="@PrintMode.Blank">Blanco papier (met logo, voettekst, voorwaarden)</option>
+                <option value="@PrintMode.Preprinted">Voorgedrukt papier (enkel offertetekst)</option>
+            </select>
+        </label>
+
+        <label class="switch" title="Voorwaarden op de achterzijde tonen en afdrukken">
+            <input type="checkbox" @bind="_showBack" @bind:event="oninput" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            Achterzijde (voorwaarden)
+        </label>
+    </div>
 </header>
 
 <PrintSettingsDialog @ref="_printSettingsDialog" />
@@ -58,6 +86,8 @@
 <QuoteCheckDialog @ref="_checkDialog" />
 
 <CustomerEditDialog @ref="_customerDialog" OnSave="ApplyCustomerEdit" />
+
+<PlaceDateEditDialog @ref="_placeDateDialog" OnSave="ApplyPlaceDateEdit" />
 
 <SubjectEditDialog @ref="_subjectDialog" OnSave="ApplySubjectEdit" />
 
@@ -83,7 +113,7 @@
 
 <div class="preview-pane">
     <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack"
-                  OnEditCustomer="OpenCustomerDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog"
+                  OnEditCustomer="OpenCustomerDialog" OnEditPlaceDate="OpenPlaceDateDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog"
                   OnEditGroup="OpenGroupDialog" OnEditExtraLines="OpenExtraLinesDialog" OnEditTerms="OpenTermsDialog" />
 </div>
 
@@ -99,6 +129,7 @@
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
     private CustomerEditDialog? _customerDialog;
+    private PlaceDateEditDialog? _placeDateDialog;
     private SubjectEditDialog? _subjectDialog;
     private ServicesEditDialog? _servicesDialog;
     private GroupEditDialog? _groupDialog;
@@ -172,6 +203,19 @@
         _quote.City = edit.City;
         _quote.Phone = edit.Phone;
         _quote.Email = edit.Email;
+        Touch();
+    }
+
+    private async Task OpenPlaceDateDialog()
+    {
+        if (_placeDateDialog is not null)
+        {
+            await _placeDateDialog.OpenAsync(_quote);
+        }
+    }
+
+    private void ApplyPlaceDateEdit(PlaceDateEdit edit)
+    {
         _quote.Place = edit.Place;
         _quote.Date = edit.Date;
         Touch();

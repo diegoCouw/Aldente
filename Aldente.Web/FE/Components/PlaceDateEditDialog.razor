@@ -1,0 +1,66 @@
+@* Dialoog om plaats en datum in te vullen/bewerken: geopend door op dat blokje op de A4-weergave zelf te klikken
+   (roadmap-stap 16). Bewust een apart scherm van CustomerEditDialog: Diego gaf expliciet aan dat het
+   klant-scherm en het plaats/datum-scherm niet hetzelfde mogen zijn. Zelfde opzet als SubjectEditDialog. *@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="dlg">
+    <div class="dlg-body">
+        <h2>Plaats en datum</h2>
+        <label>Datum <input type="date" value="@_date" @oninput="e => _date = e.Value?.ToString() ?? string.Empty" @onkeydown="OnKeyDown" /></label>
+        <label>Plaats (op de offerte) <input @bind="_place" @bind:event="oninput" @onkeydown="OnKeyDown" /></label>
+
+        <div class="buttons">
+            <button type="button" @onclick="Close">Annuleren</button>
+            <button type="button" class="primary" @onclick="Save">Opslaan</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private string _place = "";
+    private string _date = "";
+
+    [Parameter] public EventCallback<PlaceDateEdit> OnSave { get; set; }
+
+    public async Task OpenAsync(Quote quote)
+    {
+        _place = quote.Place;
+        _date = quote.Date;
+        StateHasChanged();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te openen.
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private async Task Save()
+    {
+        await OnSave.InvokeAsync(new PlaceDateEdit(_place, _date));
+        await Close();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await Save();
+        }
+    }
+}

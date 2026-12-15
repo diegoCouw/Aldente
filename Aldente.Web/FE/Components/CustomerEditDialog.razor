@@ -1,8 +1,9 @@
-@* Dialoog om de klantgegevens (naam/adres/telefoon/e-mail/plaats/datum) in te vullen: geopend door op het
-   adresblok op de A4-weergave zelf te klikken (roadmap-stap 16, eerste onderdeel: "Klant"). Bewerkt een eigen
-   kopie van de velden; QuoteEditor past ze pas toe via OnSave, net als QuoteLibraryDialog dat doet met een
-   SavedQuote. Bevat ook "Bestaande klant" (uit het klantenbestand) en "Bewaar als klant", zoals voorheen in
-   het zijformulier (roadmap-stap 15). *@
+@* Dialoog om de klantgegevens (naam/adres/telefoon/e-mail) in te vullen: geopend door op het adresblok op de
+   A4-weergave zelf te klikken (roadmap-stap 16, eerste onderdeel: "Klant"). Plaats/datum horen hier bewust
+   NIET bij (apart, zie PlaceDateEditDialog) - Diego gaf expliciet aan dat het klant-scherm en het plaats/
+   datum-scherm niet hetzelfde mogen zijn. Bewerkt een eigen kopie van de velden; QuoteEditor past ze pas toe
+   via OnSave, net als QuoteLibraryDialog dat doet met een SavedQuote. Bevat ook "Bestaande klant" (uit het
+   klantenbestand) en "Bewaar als klant", zoals voorheen in het zijformulier (roadmap-stap 15). *@
 @inject IJSRuntime JS
 @inject ClientStore Clients
 
@@ -35,10 +36,6 @@
         </div>
         <label>Telefoon <input @bind="_phone" @bind:event="oninput" inputmode="tel" /></label>
         <label>E-mail (om de offerte te mailen) <input type="email" @bind="_email" @bind:event="oninput" inputmode="email" /></label>
-        <div class="row">
-            <label>Datum <input type="date" value="@_date" @oninput="e => _date = e.Value?.ToString() ?? string.Empty" /></label>
-            <label>Plaats (op de offerte) <input @bind="_place" @bind:event="oninput" /></label>
-        </div>
 
         @if (Clients.Clients.Count > 0)
         {
@@ -71,8 +68,6 @@
     private string _city = "";
     private string _phone = "";
     private string _email = "";
-    private string _place = "";
-    private string _date = "";
     private string _selectedClientId = "";
 
     [Parameter] public EventCallback<CustomerEdit> OnSave { get; set; }
@@ -85,8 +80,6 @@
         _city = quote.City;
         _phone = quote.Phone ?? "";
         _email = quote.Email ?? "";
-        _place = quote.Place;
-        _date = quote.Date;
         _selectedClientId = "";
         StateHasChanged();
         try
@@ -139,7 +132,7 @@
 
     private async Task Save()
     {
-        await OnSave.InvokeAsync(new CustomerEdit(_name, _street, _postalCode, _city, _phone, _email, _place, _date));
+        await OnSave.InvokeAsync(new CustomerEdit(_name, _street, _postalCode, _city, _phone, _email));
         await Close();
     }
 }
