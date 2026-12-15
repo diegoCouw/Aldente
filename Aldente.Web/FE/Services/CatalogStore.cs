@@ -23,6 +23,11 @@ public sealed class CatalogStore
     /// Merk -> meubels (met categorie/prijs/afmetingen) die er al voor gebruikt zijn (stockdatabank).
     public Dictionary<string, List<CatalogItem>> BrandCatalog { get; private set; } = CloneDefaultBrandCatalog();
 
+    /// Merk -> zelf aangemaakte categorieën (stockdatabank, drill-down merk -> categorie -> meubel): een
+    /// categorie bestaat hier ook zonder dat er al een meubel in zit, in tegenstelling tot CatalogItem.Category
+    /// dat enkel het label op één meubel is.
+    public Dictionary<string, List<string>> CategoriesByBrand { get; private set; } = DeriveCategoriesFromItems(CloneDefaultBrandCatalog());
+
     public async Task EnsureLoadedAsync()
     {
         if (_loaded)
@@ -54,38 +59,72 @@ public sealed class CatalogStore
             var json = await _js.InvokeAsync<string?>("localStorage.getItem", BrandsKey);
             if (!string.IsNullOrWhiteSpace(json))
             {
-                try
-                {
-                    var data = JsonSerializer.Deserialize<Dictionary<string, List<CatalogItem>>>(json);
-                    if (data is not null)
-                    {
-                        BrandCatalog = data;
-                    }
-                }
-                catch (JsonException)
-                {
-                    // Formaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen):
-                    // omzetten en meteen in het nieuwe formaat terugschrijven. Lukt dit ook niet (echt
-                    // corrupte data), dan blijft de standaardlijst gewoon staan.
-                    try
-                    {
-                        var legacy = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
-                        if (legacy is not null)
-                        {
-                            BrandCatalog = ConvertLegacyBrandCatalog(legacy);
-                            await SaveBrandsAsync();
-                        }
-                    }
-                    catch (JsonException)
-                    {
-                        // Verouderde/corrupte data: bij de standaardlijst blijven.
-                    }
-                }
+                await LoadBrandsAsync(json);
             }
         }
         catch (JSDisconnectedException)
         {
             // Opslag niet beschikbaar: bij de standaardlijst blijven.
+        }
+    }
+
+    /// Leest de stockdatabank uit `json`, met drie oplopend oudere formaten die elk geprobeerd worden tot er
+    /// één lukt: het huidige (merken+meubels én de zelf aangemaakte categorieën samen), het formaat van vóór
+    /// de categorieën-uitbreiding (enkel merken+meubels, categorieën worden dan afgeleid uit de meubels zelf),
+    /// en het formaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen). Lukt geen
+    /// enkel formaat (echt corrupte data), dan blijft de standaardlijst gewoon staan.
+    private async Task LoadBrandsAsync(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("Brands", out _))
+            {
+                var data = JsonSerializer.Deserialize<StoredCatalogData>(json);
+                if (data is not null)
+                {
+                    BrandCatalog = data.Brands;
+                    CategoriesByBrand = data.Categories;
+                }
+
+                return;
+            }
+        }
+        catch (JsonException)
+        {
+            // Totaal onleesbare JSON: hieronder nog de oudere formaten proberen (zelfde als bij corrupte data).
+        }
+
+        try
+        {
+            var data = JsonSerializer.Deserialize<Dictionary<string, List<CatalogItem>>>(json);
+            if (data is not null)
+            {
+                BrandCatalog = data;
+                CategoriesByBrand = DeriveCategoriesFromItems(data);
+                await SaveBrandsAsync();
+            }
+
+            return;
+        }
+        catch (JsonException)
+        {
+            // Formaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen): hieronder proberen.
+        }
+
+        try
+        {
+            var legacy = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
+            if (legacy is not null)
+            {
+                BrandCatalog = ConvertLegacyBrandCatalog(legacy);
+                CategoriesByBrand = new();
+                await SaveBrandsAsync();
+            }
+        }
+        catch (JsonException)
+        {
+            // Verouderde/corrupte data: bij de standaardlijst blijven.
         }
     }
 
@@ -124,12 +163,14 @@ public sealed class CatalogStore
         }
 
         BrandCatalog[trimmed] = [];
+        CategoriesByBrand[trimmed] = [];
         return SaveBrandsAsync();
     }
 
     public Task RemoveBrandAsync(string brand)
     {
         BrandCatalog.Remove(brand);
+        CategoriesByBrand.Remove(brand);
         return SaveBrandsAsync();
     }
 
@@ -153,6 +194,88 @@ public sealed class CatalogStore
         var items = BrandCatalog[key];
         BrandCatalog.Remove(key);
         BrandCatalog[trimmed] = items;
+        if (CategoriesByBrand.Remove(key, out var categories))
+        {
+            CategoriesByBrand[trimmed] = categories;
+        }
+
+        return SaveBrandsAsync();
+    }
+
+    /// Categorieën die zelf voor dit merk aangemaakt zijn (stockdatabank-drilldown): een categorie staat hier
+    /// ook zonder dat er al een meubel in zit. Onbekend merk = leeg.
+    public IReadOnlyList<string> CategoriesFor(string? brand)
+    {
+        var key = FindBrandKey(brand ?? "");
+        return key is null ? [] : (CategoriesByBrand.TryGetValue(key, out var categories) ? categories : []);
+    }
+
+    public Task AddCategoryAsync(string brand, string category)
+    {
+        var key = FindBrandKey(brand);
+        var trimmed = category.Trim();
+        if (key is null || trimmed.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (!CategoriesByBrand.TryGetValue(key, out var list))
+        {
+            list = [];
+            CategoriesByBrand[key] = list;
+        }
+
+        if (list.Any(c => c.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Task.CompletedTask;
+        }
+
+        list.Add(trimmed);
+        return SaveBrandsAsync();
+    }
+
+    /// Verwijdert enkel de categorie uit de lijst; een meubel dat er nog aan toegekend is, behoudt zijn
+    /// `Category`-veld gewoon (komt dan terug tussen "Geen categorie" te staan, net als een nooit toegekend meubel).
+    public Task RemoveCategoryAsync(string brand, string category)
+    {
+        var key = FindBrandKey(brand);
+        if (key is not null && CategoriesByBrand.TryGetValue(key, out var list))
+        {
+            list.RemoveAll(c => c.Equals(category, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return SaveBrandsAsync();
+    }
+
+    /// Hernoemt een categorie; mislukt stil als de nieuwe naam al een andere categorie van hetzelfde merk is.
+    /// Meubels die de oude naam droegen, krijgen automatisch de nieuwe naam mee.
+    public Task RenameCategoryAsync(string brand, string oldName, string newName)
+    {
+        var key = FindBrandKey(brand);
+        var trimmed = newName.Trim();
+        if (key is null || trimmed.Length == 0 || !CategoriesByBrand.TryGetValue(key, out var list))
+        {
+            return Task.CompletedTask;
+        }
+
+        var isSameCategory = oldName.Equals(trimmed, StringComparison.OrdinalIgnoreCase);
+        if (!isSameCategory && list.Any(c => c.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Task.CompletedTask;
+        }
+
+        var index = list.FindIndex(c => c.Equals(oldName, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        list[index] = trimmed;
+        foreach (var item in BrandCatalog[key].Where(i => i.Category?.Equals(oldName, StringComparison.OrdinalIgnoreCase) == true))
+        {
+            item.Category = trimmed;
+        }
+
         return SaveBrandsAsync();
     }
 
@@ -203,12 +326,30 @@ public sealed class CatalogStore
         item.Price = updated.Price;
         item.Dim = updated.Dim;
         item.DimUnit = updated.DimUnit;
+
+        // Veiligheidsnet: een categorie die hier (bv. via een back-up) ineens op een meubel verschijnt, komt ook
+        // meteen in de zelf beheerde categorielijst van het merk te staan, zodat ze bij het drillen zichtbaar is.
+        if (item.Category is not null)
+        {
+            if (!CategoriesByBrand.TryGetValue(key, out var categories))
+            {
+                categories = [];
+                CategoriesByBrand[key] = categories;
+            }
+
+            if (!categories.Any(c => c.Equals(item.Category, StringComparison.OrdinalIgnoreCase)))
+            {
+                categories.Add(item.Category);
+            }
+        }
+
         return SaveBrandsAsync();
     }
 
     public Task ResetBrandCatalogAsync()
     {
         BrandCatalog = CloneDefaultBrandCatalog();
+        CategoriesByBrand = DeriveCategoriesFromItems(BrandCatalog);
         return SaveBrandsAsync();
     }
 
@@ -280,11 +421,20 @@ public sealed class CatalogStore
                 BrandCatalog[key] = [];
             }
 
+            if (!CategoriesByBrand.ContainsKey(key))
+            {
+                CategoriesByBrand[key] = [];
+            }
+
             foreach (var item in items)
             {
                 if (FindItem(key, item.Name) is null)
                 {
                     BrandCatalog[key].Add(item);
+                    if (item.Category is not null && !CategoriesByBrand[key].Any(c => c.Equals(item.Category, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        CategoriesByBrand[key].Add(item.Category);
+                    }
                 }
             }
         }
@@ -296,6 +446,28 @@ public sealed class CatalogStore
     /// naar het huidige formaat, voor het inlezen van een oude back-up.
     public static Dictionary<string, List<CatalogItem>> ConvertLegacyBrandCatalog(Dictionary<string, List<string>> legacy) =>
         legacy.ToDictionary(kv => kv.Key, kv => kv.Value.Select(n => new CatalogItem { Name = n }).ToList());
+
+    /// Bouwt een startlijst categorieën per merk op uit wat de meubels zelf al als `Category` droegen (migratie
+    /// vanaf het formaat van vóór de categorieën-uitbreiding, zodat die niet verloren gaan/opnieuw ingetypt
+    /// moeten worden).
+    private static Dictionary<string, List<string>> DeriveCategoriesFromItems(Dictionary<string, List<CatalogItem>> brands) =>
+        brands.ToDictionary(
+            kv => kv.Key,
+            kv => kv.Value
+                .Select(i => i.Category)
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(c => c!)
+                .ToList());
+
+    /// Opslagvorm van de stockdatabank sinds de categorieën-uitbreiding: merken+meubels én de zelf aangemaakte
+    /// categorieën samen, zodat ze als één geheel bewaard/ingeladen worden. De naam "Brands" (i.p.v. gewoon de
+    /// kale dictionary) maakt dit formaat herkenbaar t.o.v. het oudere formaat bij het inladen (zie LoadBrandsAsync).
+    private sealed class StoredCatalogData
+    {
+        public Dictionary<string, List<CatalogItem>> Brands { get; set; } = new();
+        public Dictionary<string, List<string>> Categories { get; set; } = new();
+    }
 
     private CatalogItem? FindItem(string brandKey, string itemName) =>
         BrandCatalog[brandKey].FirstOrDefault(i => i.Name.Equals(itemName, StringComparison.OrdinalIgnoreCase));
@@ -323,7 +495,8 @@ public sealed class CatalogStore
     {
         try
         {
-            var json = JsonSerializer.Serialize(BrandCatalog);
+            var data = new StoredCatalogData { Brands = BrandCatalog, Categories = CategoriesByBrand };
+            var json = JsonSerializer.Serialize(data);
             await _js.InvokeVoidAsync("localStorage.setItem", BrandsKey, json);
         }
         catch (JSDisconnectedException)

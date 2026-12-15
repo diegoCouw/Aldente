@@ -426,6 +426,135 @@ public class CatalogStoreTests
     }
 
     [Fact]
+    public async Task AddCategoryAsync_voegt_een_categorie_toe_voor_een_merk()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.AddCategoryAsync("Zeus", "Tafels");
+
+        Assert.Contains("Tafels", store.CategoriesFor("zeus"));
+    }
+
+    [Fact]
+    public async Task AddCategoryAsync_negeert_een_categorie_die_al_bestaat_ongeacht_hoofdletters()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+
+        await store.AddCategoryAsync("Zeus", "tafels");
+
+        Assert.Single(store.CategoriesFor("Zeus"));
+    }
+
+    [Fact]
+    public async Task RemoveCategoryAsync_verwijdert_enkel_de_categorie_niet_de_meubels_erin()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+        await store.UpdateBrandItemAsync("Zeus", "Tavolo", new CatalogItem { Name = "Tavolo", Category = "Tafels" });
+
+        await store.RemoveCategoryAsync("Zeus", "Tafels");
+
+        Assert.Empty(store.CategoriesFor("Zeus"));
+        Assert.Contains(store.BrandCatalog["Zeus"], i => i.Name == "Tavolo" && i.Category == "Tafels");
+    }
+
+    [Fact]
+    public async Task RenameCategoryAsync_hernoemt_de_categorie_en_de_meubels_die_ze_droegen()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+        await store.UpdateBrandItemAsync("Zeus", "Tavolo", new CatalogItem { Name = "Tavolo", Category = "Tafels" });
+
+        await store.RenameCategoryAsync("Zeus", "Tafels", "Eettafels");
+
+        Assert.Contains("Eettafels", store.CategoriesFor("Zeus"));
+        Assert.DoesNotContain("Tafels", store.CategoriesFor("Zeus"));
+        Assert.Contains(store.BrandCatalog["Zeus"], i => i.Name == "Tavolo" && i.Category == "Eettafels");
+    }
+
+    [Fact]
+    public async Task RenameCategoryAsync_doet_niets_als_de_nieuwe_naam_al_een_andere_categorie_is()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+        await store.AddCategoryAsync("Zeus", "Stoelen");
+
+        await store.RenameCategoryAsync("Zeus", "Tafels", "stoelen");
+
+        Assert.Contains("Tafels", store.CategoriesFor("Zeus"));
+    }
+
+    [Fact]
+    public async Task UpdateBrandItemAsync_registreert_een_nieuwe_categorie_automatisch()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.UpdateBrandItemAsync("Zeus", "Tavolo", new CatalogItem { Name = "Tavolo", Category = "Tafels" });
+
+        Assert.Contains("Tafels", store.CategoriesFor("Zeus"));
+    }
+
+    [Fact]
+    public async Task RenameBrandAsync_verhuist_ook_de_categorielijst_van_het_merk()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+
+        await store.RenameBrandAsync("Zeus", "Zeus Noto");
+
+        Assert.Contains("Tafels", store.CategoriesFor("Zeus Noto"));
+        Assert.Empty(store.CategoriesFor("Zeus"));
+    }
+
+    [Fact]
+    public async Task RemoveBrandAsync_verwijdert_ook_de_categorielijst_van_het_merk()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+
+        await store.RemoveBrandAsync("Zeus");
+
+        Assert.Empty(store.CategoriesFor("Zeus"));
+    }
+
+    [Fact]
+    public async Task Categorieën_en_merken_meubels_blijven_samen_bewaard_voor_een_volgende_paginalading()
+    {
+        var js = new FakeLocalStorageJsRuntime();
+        var store = new CatalogStore(js);
+        await store.EnsureLoadedAsync();
+        await store.AddCategoryAsync("Zeus", "Tafels");
+
+        var reloaded = new CatalogStore(js);
+        await reloaded.EnsureLoadedAsync();
+
+        Assert.Contains("Tafels", reloaded.CategoriesFor("Zeus"));
+        Assert.Contains(reloaded.BrandCatalog["Zeus"], i => i.Name == "Tavolo");
+    }
+
+    [Fact]
+    public async Task EnsureLoadedAsync_leidt_categorieën_af_uit_het_formaat_van_vóór_de_categorieën_uitbreiding()
+    {
+        var js = new FakeLocalStorageJsRuntime();
+        js.Storage["aldente.brands"] = """{"Vitra":[{"Name":"Eames chair","Category":"Stoelen"}]}""";
+        var store = new CatalogStore(js);
+
+        await store.EnsureLoadedAsync();
+
+        Assert.Contains("Stoelen", store.CategoriesFor("Vitra"));
+        Assert.Contains(store.BrandCatalog["Vitra"], i => i.Name == "Eames chair");
+    }
+
+    [Fact]
     public async Task EnsureLoadedAsync_laadt_maar_één_keer()
     {
         var js = new FakeLocalStorageJsRuntime();

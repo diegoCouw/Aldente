@@ -845,6 +845,41 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     pagina herladen - de omgezette keuze stond er na herladen nog steeds. `dotnet build` 0/0, 115 tests
     ongewijzigd.
 
+34. **Stockdatabank omgevormd tot een echte drill-down: merken → categorieën → meubels → eigenschappen**
+    (op vraag van Diego: "de db is een lijst van de merken alfabetisch - een merk aanklikken opent de
+    categorieën die je zelf kan toevoegen - als je op een categorie drukt dan openen de opgeslagen items
+    alfabetisch, erop klikken opent hun eigenschappen in een dropdown"). Categorieën waren voordien enkel een
+    los tekstveld per meubel; nu een eigen, zelf beheerde lijst per merk:
+    - **`CatalogStore`**: nieuw `CategoriesByBrand` (`Dictionary<string, List<string>>`, los van het bestaande
+      vrije-tekst `CatalogItem.Category`-veld per meubel), met `CategoriesFor`/`AddCategoryAsync` (ontdubbelt
+      zonder hoofdlettergevoeligheid)/`RemoveCategoryAsync` (verwijdert enkel uit de lijst, meubels met die
+      categorie blijven bestaan en vallen terug in "Geen categorie")/`RenameCategoryAsync` (hernoemt ook het
+      `Category`-veld van elk meubel dat erbij hoorde; faalt stil bij een naam die al bestaat).
+      `RenameBrandAsync`/`RemoveBrandAsync`/`ResetBrandCatalogAsync`/`AddBrandAsync` werken de categorielijst
+      van dat merk mee bij; `UpdateBrandItemAsync` registreert een nieuwe categorie automatisch als hij nog
+      niet bestond (bv. bij het inlezen van een oude back-up).
+    - **Opslag**: `localStorage`-sleutel `aldente.brands` bevat nu `{"Brands": {...}, "Categories": {...}}`
+      i.p.v. enkel de merken-dictionary. `LoadBrandsAsync` herkent het nieuwe formaat aan de `"Brands"`-sleutel
+      en valt anders terug op het vorige (enkel merken, categorieën per merk afgeleid uit de bestaande
+      `Category`-velden) en daarna op het oudste, voor-stockdatabank-formaat (enkel namen) - dezelfde
+      terugwaarts-compatibele opbouw als voorheen, nu drie niveaus diep.
+    - **`Pages/StockDatabasePage.razor`**: volledig herschreven van een platte tabel naar geneste,
+      standaard **toegeklapte** `<details>`: merken alfabetisch, uitklappen toont zijn categorieën
+      (alfabetisch, plus een rij om er zelf een toe te voegen) en een vaste "Geen categorie"-sectie voor
+      meubels zonder categorie; een categorie uitklappen toont zijn meubels (alfabetisch, plus een rij om
+      een nieuw meubel toe te voegen - **zonder** categorieveld, want die is al duidelijk uit de context);
+      een meubel uitklappen toont zijn eigenschappen (naam, categorie als keuzelijst, prijs, afmetingen,
+      eenheid) rechtstreeks bewerkbaar met Opslaan/Verwijderen-knoppen. Merk en categorie zijn allebei
+      hernoembaar/verwijderbaar via dezelfde iconen-rij (`.row-actions`, hergebruikt op beide niveaus).
+      `StockDatabasePage.razor.css` volledig herzien voor de geneste structuur.
+    Getest: 10 nieuwe tests in `CatalogStoreTests.cs` voor de categorie-CRUD en het nieuwe opslagformaat/
+    migratiepad - **125 tests**, was 115. Via headless Edge op de echte drill-down: merken alfabetisch en
+    toegeklapt; een merk uitklappen toont "Geen categorie" als enige sectie bij een merk zonder eigen
+    categorieën; een categorie toevoegen ("Tafels") verschijnt alfabetisch vóór "Geen categorie"; die
+    categorie uitklappen toont een toevoeg-rij zonder categorieveld; een meubel toevoegen verschijnt met
+    prijs in zijn samenvatting; uitklappen toont alle velden bewerkbaar plus Opslaan/Verwijderen; categorie
+    heeft werkende hernoem-/verwijderknoppen. `dotnet build` 0/0.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
@@ -923,8 +958,6 @@ de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 4. **Diego gebruikt de app dagelijks** voor echte offertes.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
-- **Stockdatabank**: merken met hun meubels (en categorieën per merk) centraal beheren i.p.v. de huidige
-  eenvoudige merken/meubels-lijst (`CatalogStore`, §4 punt 12), en rechtstreeks uit de offerte kiezen.
 - **Merk per regel i.p.v. per groep** (nu staat merk/meubel al per regel in Blazor — even navragen of dit
   ondertussen al opgelost is of nog een andere bedoeling had).
 - Lettertype **Spectral** voor de A4-weergave (nu een systeemlettertype).
