@@ -35,7 +35,7 @@ tot deze versie dezelfde functies heeft.
 - **Mapstructuur:** nieuw, volledig geïsoleerd project in `Aldente.Web/` naast het legacy `App/`. Geen gedeelde code tussen beide.
   Binnenin een expliciete **BE/FE-scheiding** (op vraag van Diego, vertrouwd uit andere .NET/Angular-projecten):
   - `FE/` — de Blazor WebAssembly-client (alles wat er nu is).
-  - `BE/` — gereserveerd voor de .NET API-backend van roadmap-stap 10 (nu enkel een plaatshoudende README).
+  - `BE/` — gereserveerd voor de .NET API-backend van roadmap-stap 17 (nu enkel een plaatshoudende README).
   - `Aldente.Web.Tests/` — unit tests (xUnit), met een projectverwijzing naar `FE/`.
 - **PWA:** nog niet ingeschakeld bij het scaffolden (bewust, om de eerste commit minimaal te houden); dit wordt een latere, eigen stap
   (mirror van App/README.md §6.4) via de `--pwa`-optie van de Blazor-template.
@@ -105,7 +105,7 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
    browser-functies verwijzen). Bij het starten van de pagina wordt dat concept teruggeladen i.p.v. altijd met een
    lege offerte te beginnen; is er niets opgeslagen (of is de data corrupt/verouderd), dan start de lege offerte.
    **Dit is bewust enkel lokaal per toestel/browser** (geen sync tussen de 2 pc's/gsm's) — dat komt pas met de
-   gedeelde opslag via een eigen .NET API (roadmap-stap 10, zie §1).
+   gedeelde opslag via een eigen .NET API (roadmap-stap 17, zie §1).
    Getest via headless Edge: offerte intypen → localStorage bevat de JSON → pagina herladen (simuleert sluiten/
    heropenen) → naam, offertenummer, groepen/regels/afmetingen/eenheden en totalen komen correct terug; "Nieuwe
    offerte" overschrijft het concept ook echt (na herladen blijft de offerte leeg, komt niet terug als de oude).
@@ -251,7 +251,7 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       offerte er nog geen heeft en bewaart een **kopie** (latere wijzigingen aan de offerte op het scherm
       raken de opgeslagen versie niet), `RemoveAsync`, en `MergeAsync` voor het inlezen van een back-up
       (bij dezelfde id wint de recentste `SavedAt`). Bewust asynchroon, zodat hier later een .NET API
-      (gedeeld tussen pc's en gsm's, roadmap-stap 10) achter kan. Een volle/niet-beschikbare opslag geeft een
+      (gedeeld tussen pc's en gsm's, roadmap-stap 17) achter kan. Een volle/niet-beschikbare opslag geeft een
       duidelijke `InvalidOperationException` i.p.v. stil te falen (enige afwijking van het stille-fallback-
       patroon van `PrintSettingsStore`/`CatalogStore`, omdat "Mijn offertes" met veel/grote offertes de
       opslaglimiet realistisch kan raken).
@@ -362,15 +362,41 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
    (zie §4 punt 12). ~~**Mijn offertes**~~ (opslaan/terugvinden/dupliceren/back-up) — klaar (zie §4 punt 13).
    Stap 8 is hiermee volledig afgerond.
 9. ~~**PWA**: manifest, service worker, installeerbaar~~ — klaar (zie §4 punt 14).
-10. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
+
+**Hieronder: uitgeklaarde `notas.txt`-ideeën van Diego, bewust vóór de gedeelde opslag/BE geplaatst** (zie §7
+voor de volledige uitleg per punt; hier enkel de samenvatting, volgorde binnenin nog vrij te kiezen bij het
+plannen):
+
+10. **Lettertype**: een gratis lettertype dat zoveel mogelijk op Century Gothic lijkt, voor alle tekst
+    (Century Gothic zelf is niet vrij te gebruiken/mee te leveren).
+11. **Financiële velden per regel (enkel intern)**: verkoopprijs excl. btw (bestaat al), btw% (zelf in te
+    geven), marge (keuze tussen % of vast bedrag), en de daaruit berekende kostprijs. Nooit mee afgedrukt of
+    in de PDF — de klant ziet enkel wat vandaag al zichtbaar is.
+12. **Korting per regel/stuk**: keuze tussen % of een vast bedrag, plaats in het formulier te bepalen bij het
+    bouwen.
+13. **Variant-checkbox per regel**: telt niet mee in het totaal/de prijslijst, en wordt op de offerte duidelijk
+    gemarkeerd als variant.
+14. **Dienstenregels boven de prijsberekening**: een eigen sectie (los van de meubel-groepen) voor
+    diensten (omschrijving + eventueel prijs of prijs per uur), telt mee in het totaal.
+15. **Klantenbestand**: tabel met klanten om een nieuwe offerte sneller te starten met bestaande
+    klantgegevens.
+16. **Interactieve invoer op het voorbeeld zelf** (vervangt het huidige zijformulier volledig): in plaats van
+    alle velden links in een formulier, klik je rechtstreeks op de plaats op de offerte waar iets moet komen
+    (bv. de adresregels) om het via een dialoog in te vullen. Een lege plaats toont een duidelijke "+"; een
+    onvolledig ingevulde plaats toont duidelijk welke verplichte velden nog ontbreken; zodra er iets staat,
+    verschijnt een bewerk-knop ernaast om het aan te passen. Werkt zowel op desktop als (vooral) op gsm.
+17. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
+18. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
+    raadplegen vanuit de offerte, met de oorspronkelijke aankoopprijs en een `DateOnly`-veld ("in voorraad
+    sinds") voor eventuele historiek. Bewust een **klein, apart onderdeel**, niet de hoofdfunctie van de app.
 
 Elke stap: implementeren → `dotnet build` + controle in de browser → eigen commit → pas dan verder.
 
 ## 7. Open punten (naast de roadmap hierboven)
 
-Verzameld uit [App/README.md](../App/README.md) §6 (nog niet overgenomen in Blazor) en `notas.txt` (Diego's ruwe
-ideeën/wensen, nog niet uitgewerkt). Geen van deze is al begonnen; bespreken/prioriteren bij het plannen van een
-volgende sessie.
+Verzameld uit [App/README.md](../App/README.md) §6 (nog niet overgenomen in Blazor) en `notas.txt` (Diego's ideeën/
+wensen). De `notas.txt`-ideeën zijn ondertussen uitgeklaard en als concrete stappen in de roadmap (§6) geplaatst;
+de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 
 **Vóór `1.0`** (zie ook de voorwaarden in de root `CLAUDE.md`)
 1. **Kalibratie op echt papier.** Het tekstvlak (55 mm boven, 25 mm onder, 20 mm zijkant) is geschat uit een
@@ -378,7 +404,7 @@ volgende sessie.
    op het voorgedrukte blad, enkel- én dubbelzijdig, en de afwijking per zijde instellen.
 2. **Echte test op printer en gsm.** Alles tot nu toe is enkel in headless Edge gecontroleerd; mobiele layout
    en het echt afdrukken/PDF-maken op een telefoon zijn nog niet op een echt toestel geprobeerd.
-3. **Gedeelde opslag werkt, of is bewust (nog) niet nodig** — zie roadmap-stap 10.
+3. **Gedeelde opslag werkt, of is bewust (nog) niet nodig** — zie roadmap-stap 17.
 4. **Diego gebruikt de app dagelijks** voor echte offertes.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
@@ -396,21 +422,30 @@ volgende sessie.
 - Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (het technische `Id` is wel uniek); eventueel
   een volgnummer toevoegen.
 
-**Nieuwe ideeën van Diego (`notas.txt`, nog ruw — eerst samen uitklaren wat precies bedoeld is)**
-- Lettertype **Century Gothic**.
-- **Marge zichtbaar maken voor de gebruiker**: naast de huidige verkoopprijs per regel een manier om de
-  inkoopprijs/kostprijs in te vullen en de marge (bedrag of %) te zien — enkel voor intern gebruik, niet op de
-  offerte zelf. Denk aan velden voor verkoopprijs excl. btw, btw-percentage, en marge berekend of zelf ingesteld.
-  Houdt mogelijk verband met de bestaande "variant"-functie die in de Angular-versie al eens gebouwd en op
-  vraag weer **verwijderd** is (App/README.md §3) — eerst navragen wat Diego nu precies wil vóór dit te bouwen.
-- **Korting per regel/stuk** toevoegen (nu enkel een korting als aparte "extra regel" op het totaal, geen
-  korting per groepsregel).
-- **Offertenummer laten bevestigen** door "Big B" (wie dat is en wat de bedoeling precies is, navragen).
-- Een eenvoudig **klantenbestand** (tabel met klanten) om sneller een nieuwe offerte te starten met bestaande
-  klantgegevens.
-- Een apart, klein **magazijn/stockluik**: wat er nog op voorraad staat, en één keer per jaar de volledige
-  stock met waarde (oorspronkelijke aankoopprijs is het belangrijkste) doorgeven — expliciet een **klein**,
-  apart onderdeel, niet de hoofdfunctie van de app.
+**Nieuwe ideeën van Diego (`notas.txt`) — uitgeklaard, zie roadmap §6 punten 10-16 en 18**
+Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16) en ná
+(punt 18) de gedeelde opslag geplaatst — zie §6 voor de volledige lijst. Details per punt:
+- **Lettertype** (§6-10): Century Gothic zelf is gelicentieerd (Monotype/URW), dus niet vrij mee te leveren.
+  Te gebruiken: een gratis lettertype dat er zoveel mogelijk op lijkt (bv. Jost of Poppins — Google Fonts,
+  definitief te kiezen/visueel te vergelijken bij het bouwen van die stap), voor **alle tekst**, niet enkel de
+  A4-weergave.
+- **Financiële velden per regel** (§6-11): verkoopprijs excl. btw (bestaat al) + btw% (zelf ingeven) + marge
+  (keuze % of vast bedrag) → berekende kostprijs. Enkel intern, nooit op de afgedrukte offerte/PDF.
+- **Korting per regel/stuk** (§6-12): keuze tussen % of vast bedrag.
+- **Variant-checkbox per regel** (§6-13): dit **is** de vroeger verwijderde "variant"-functie, nu duidelijker
+  omschreven — telt niet mee in het totaal, duidelijk gemarkeerd op de offerte als variant.
+- **Dienstenregels** (§6-14): eigen sectie boven de prijsberekening, los van de meubel-groepen (omschrijving +
+  prijs of prijs/uur), telt wel mee in het totaal.
+- **Offertenummer laten bevestigen door "Big B"**: **vervalt als apptaak** — Diego regelt dit zelf rechtstreeks
+  met de persoon in kwestie.
+- **Klantenbestand** (§6-15): tabel met klanten om sneller een nieuwe offerte te starten.
+- **Interactieve invoer** (§6-16): klik-op-de-plaats-zelf-invullen i.p.v. het huidige zijformulier (zie §6 voor
+  het volledige gedrag: lege plaats toont "+", onvolledige plaats toont wat nog ontbreekt, ingevulde plaats
+  krijgt een bewerk-knop) — **vervangt het zijformulier volledig**, ook bedoeld om de app op een gsm veel
+  makkelijker bedienbaar te maken.
+- **Magazijn/stockluik** (§6-18): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
+  historiek, raadpleegbaar vanuit de offerte) — expliciet pas **ná** de gedeelde opslag/BE gepland, bewust
+  een klein, apart onderdeel, niet de hoofdfunctie van de app.
 
 **Kleinere technische verbeteringen**
 - `App/` (legacy) blijft ongewijzigd tot de Blazor-versie dezelfde functies heeft — dan pas beslissen of/hoe
