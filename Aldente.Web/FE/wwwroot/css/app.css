@@ -1,9 +1,30 @@
 /* Enkel wat Blazor zelf nodig heeft om te functioneren (laadindicator, foutscherm).
-   Eigen opmaak (kleuren, lettertype, formuliervalidatie) komt per onderdeel, zoals in de Angular-app. */
+   Eigen opmaak (kleuren, formuliervalidatie) komt per onderdeel, zoals in de Angular-app. */
+
+/* Century Gothic zelf is gelicentieerd (Monotype/URW) en dus niet vrij mee te leveren; Jost (SIL Open Font
+   License, vrij te gebruiken/herverdelen) is het dichtste gratis alternatief: dezelfde geometrische,
+   enkelvoudige "a" en "g". Eén variabel lettertype-bestand per stijl dekt het hele gewicht-bereik
+   (100-900), dus ook de bestaande font-weight: 600 elders in de app. */
+@font-face {
+    font-family: 'Jost';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/jost-variable-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Jost';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/jost-variable-latin-italic.woff2') format('woff2');
+}
 
 html, body {
     margin: 0;
     background: #e4e2df;
+    font-family: 'Jost', 'Century Gothic', sans-serif;
 }
 
 @page {

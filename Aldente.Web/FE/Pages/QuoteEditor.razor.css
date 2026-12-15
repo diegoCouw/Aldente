@@ -13,7 +13,7 @@
     padding: 8px 16px;
     background: #1a1a1a;
     color: #fff;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Jost', 'Century Gothic', sans-serif;
     font-size: 14px;
 }
 
@@ -81,7 +81,7 @@ form {
     flex-direction: column;
     gap: 12px;
     padding: 12px;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Jost', 'Century Gothic', sans-serif;
     font-size: 14px;
     color: #1a1a1a;
 }

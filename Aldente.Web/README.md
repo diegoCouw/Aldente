@@ -326,6 +326,29 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     bereikt de staat "activated", de Cache Storage API bevat effectief de gecachte bestanden (63 stuks) na een
     eerste bezoek, de app zelf blijft normaal werken vanaf de gepubliceerde build, en beide iconen zijn
     bereikbaar met een niet-leeg bestand.
+15. **Lettertype** (roadmap-stap 10): Century Gothic zelf is gelicentieerd (Monotype/URW) en dus niet vrij mee
+    te leveren. Gekozen: **Jost** (SIL Open Font License — vrij te gebruiken en te herverdelen), het dichtste
+    gratis alternatief qua vormgeving (geometrisch, enkelvoudige "a"/"g"). Toegepast op **alle tekst** van de
+    app, niet enkel de A4-weergave (die eerder nog `Spectral`/`Georgia` als fallback had — vervangen door
+    Jost/Century Gothic/sans-serif).
+    - `FE/wwwroot/fonts/`: één variabel lettertype-bestand per stijl (`jost-variable-latin.woff2` voor
+      normaal, `jost-variable-latin-italic.woff2` voor cursief — beide dekken het volledige gewicht-bereik
+      100-900, dus ook de bestaande `font-weight: 600`), plus `OFL.txt` (de licentie). Enkel de "latin"-subset
+      nodig: die dekt al alle Nederlandse diakritische tekens (é, ë, ï, ö, …).
+    - `FE/wwwroot/css/app.css`: `@font-face`-declaraties + `font-family: 'Jost', 'Century Gothic', sans-serif`
+      op `html, body` (de `'Century Gothic'`-naam blijft als fallback staan voor het zeldzame geval dat iemand
+      het zelf al geïnstalleerd heeft).
+    - Componenten die zelf al een eigen `font-family` zetten (en dus niet overerven van `html`/`body`) zijn
+      stuk voor stuk aangepast: `QuotePreview.razor.css` (de A4-weergave) en de `font-family: system-ui, ...`
+      in `PrintSettingsDialog.razor.css`, `QuoteCheckDialog.razor.css`, `QuoteLibraryDialog.razor.css` en
+      `QuoteEditor.razor.css` (werkbalk + formulier).
+    Getest: `dotnet build` + `dotnet test` (73 tests, groen); visueel via headless Edge (CDP) — `document.fonts`
+    bevestigt dat Jost effectief geladen is (niet enkel aangevraagd), `getComputedStyle` op zowel `<body>` als
+    `.preview` toont de juiste `font-family`, en een ingezoomde screenshot van de A4-weergave toont duidelijk
+    het geometrische, schreefloze lettertype (geen fallback naar een systeemlettertype). Daarbij een echte fout
+    gevonden en opgelost: het eerste pad naar de lettertype-bestanden (`url('fonts/...')` in `app.css`) was
+    relatief t.o.v. `wwwroot/css/` (waar `app.css` zelf staat), niet t.o.v. `wwwroot/` — moest `url('../fonts/...')`
+    zijn.
 
 ## 5. Techniek
 
@@ -367,8 +390,8 @@ Mirror van de stappen in App/README.md §4, opnieuw opgebouwd in Blazor, **commi
 voor de volledige uitleg per punt; hier enkel de samenvatting, volgorde binnenin nog vrij te kiezen bij het
 plannen):
 
-10. **Lettertype**: een gratis lettertype dat zoveel mogelijk op Century Gothic lijkt, voor alle tekst
-    (Century Gothic zelf is niet vrij te gebruiken/mee te leveren).
+10. ~~**Lettertype**: een gratis lettertype dat zoveel mogelijk op Century Gothic lijkt, voor alle tekst~~ —
+    klaar, **Jost** gekozen (zie §4 punt 15).
 11. **Financiële velden per regel (enkel intern)**: verkoopprijs excl. btw (bestaat al), btw% (zelf in te
     geven), marge (keuze tussen % of vast bedrag), en de daaruit berekende kostprijs. Nooit mee afgedrukt of
     in de PDF — de klant ziet enkel wat vandaag al zichtbaar is.
@@ -425,10 +448,7 @@ de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 **Nieuwe ideeën van Diego (`notas.txt`) — uitgeklaard, zie roadmap §6 punten 10-16 en 18**
 Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16) en ná
 (punt 18) de gedeelde opslag geplaatst — zie §6 voor de volledige lijst. Details per punt:
-- **Lettertype** (§6-10): Century Gothic zelf is gelicentieerd (Monotype/URW), dus niet vrij mee te leveren.
-  Te gebruiken: een gratis lettertype dat er zoveel mogelijk op lijkt (bv. Jost of Poppins — Google Fonts,
-  definitief te kiezen/visueel te vergelijken bij het bouwen van die stap), voor **alle tekst**, niet enkel de
-  A4-weergave.
+- ~~**Lettertype**~~ (§6-10) — **klaar**, zie §4 punt 15.
 - **Financiële velden per regel** (§6-11): verkoopprijs excl. btw (bestaat al) + btw% (zelf ingeven) + marge
   (keuze % of vast bedrag) → berekende kostprijs. Enkel intern, nooit op de afgedrukte offerte/PDF.
 - **Korting per regel/stuk** (§6-12): keuze tussen % of vast bedrag.
