@@ -129,13 +129,23 @@
                             <div class="unit">
                                 @if (ShowUnit(measureLine))
                                 {
+                                    @if (QuoteCalculations.HasDiscount(measureLine))
+                                    {
+                                        <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(measureLine)!.Value)</span>
+                                    }
                                     @Money(QuoteCalculations.DiscountedUnitPrice(measureLine))
                                 }
                             </div>
                             <div class="total">
                                 @if (measureLine.UnitPrice is not null)
                                 {
-                                    <div>@Money(QuoteCalculations.LineTotal(measureLine))</div>
+                                    <div>
+                                        @if (QuoteCalculations.HasDiscount(measureLine))
+                                        {
+                                            <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(measureLine)!.Value * measureLine.Qty)</span>
+                                        }
+                                        @Money(QuoteCalculations.LineTotal(measureLine))
+                                    </div>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(measureLine.PriceNote))
                                 {
@@ -300,13 +310,23 @@
                                         <div class="unit">
                                             @if (ShowUnit(line))
                                             {
+                                                @if (QuoteCalculations.HasDiscount(line))
+                                                {
+                                                    <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(line)!.Value)</span>
+                                                }
                                                 @Money(QuoteCalculations.DiscountedUnitPrice(line))
                                             }
                                         </div>
                                         <div class="total">
                                             @if (line.UnitPrice is not null)
                                             {
-                                                <div>@Money(QuoteCalculations.LineTotal(line))</div>
+                                                <div>
+                                                    @if (QuoteCalculations.HasDiscount(line))
+                                                    {
+                                                        <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(line)!.Value * line.Qty)</span>
+                                                    }
+                                                    @Money(QuoteCalculations.LineTotal(line))
+                                                </div>
                                             }
                                             @if (!string.IsNullOrWhiteSpace(line.PriceNote))
                                             {

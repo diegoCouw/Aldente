@@ -723,6 +723,34 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       specificiteit. Opgelost door de `display: flex`-regel enkel nog te laten gelden op `.d-dialog[open]`.
       Getest via headless Edge: een echte klik (niet via JS) op "Annuleren" laat geen enkele `<dialog>` meer
       zichtbaar of met hoogte > 0 achter.
+30. **Prijsberekening per regel omgedraaid: kostprijs + marge → verkoopprijs, korting zichtbaar op de offerte**
+    (op vraag van Diego). Vroeger typte je rechtstreeks de verkoopprijs in, en btw/marge waren louter
+    informatieve getallen die er *achteraf* uit berekend werden (nooit zichtbaar op de offerte, ook niet
+    verwerkt in het totaal). Dat is nu omgekeerd:
+    - Het veld `UnitPrice` (zelfde naam gebleven, voor compatibiliteit met al opgeslagen offertes) betekent nu
+      **kostprijs per stuk**, in de dialoog hernoemd naar "Kostprijs per stuk (€)".
+    - **Marge** (ongewijzigd invoerveld, in "Interne gegevens") telt nu mee op bij de kostprijs tot de
+      **verkoopprijs excl. btw** (`QuoteCalculations.SalePriceExclVat`) - dit ís de prijs die (na korting) op
+      de offerte/pdf komt.
+    - **Korting** wordt toegepast op die verkoopprijs (niet meer rechtstreeks op de kostprijs) en is nu **zichtbaar
+      op de offerte zelf**: de oorspronkelijke prijs doorgestreept, met de nieuwe (kortings)prijs ernaast -
+      zowel op scherm als in de afdruk/pdf (geen `@media print`-uitzondering nodig, want dit hoort net wél
+      zichtbaar te zijn voor de klant).
+    - **Btw** (ongewijzigd invoerveld) wordt nu berekend over de prijs **na** korting, tot een **verkoopprijs
+      incl. btw** (`QuoteCalculations.PriceInclVat`) - deze blijft, net als het btw-percentage/de marge zelf,
+      **enkel zichtbaar voor de gebruiker** in de dialoog ("Interne gegevens"), nooit op de offerte of in de pdf.
+    - De oude `QuoteCalculations.CostPrice` (die de kostprijs *achteraf* uit de verkoopprijs berekende) is
+      vervangen door `SalePriceExclVat` (de omgekeerde richting) en een nieuwe `HasDiscount`-helper.
+    - `ComputeTotals`/`LineTotal` blijven ongewijzigd van buitenaf (ze gebruiken nog steeds
+      `DiscountedUnitPrice`), maar die rekent nu met de nieuwe keten (kostprijs → marge → korting) in plaats
+      van rechtstreeks met `UnitPrice`; zonder marge ingevuld (het gebruikelijke geval tot nu toe) verandert er
+      voor bestaande offertes niets aan het totaal.
+    Getest: unit tests in `QuoteCalculationsTests.cs` herschreven/uitgebreid voor de nieuwe keten (99 tests,
+    was 97) en via headless Edge: een regel met kostprijs € 100, marge 25% (→ € 125), korting 10% (→ € 112,5)
+    en btw 21% ingevuld - de dialoog toont correct "Verkoopprijs excl. btw: € 125 → € 113", "→ incl. btw:
+    € 136" en "→ verkoopprijs excl. btw: € 125"; de offerte zelf toont enkel "€ 125" doorgestreept naast
+    "€ 112,5", zonder enig spoor van btw/marge. `dotnet build` 0/0.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis

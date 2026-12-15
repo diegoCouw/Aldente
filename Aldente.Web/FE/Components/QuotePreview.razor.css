@@ -458,6 +458,13 @@
     white-space: nowrap;
 }
 
+.old-price {
+    display: block;
+    text-decoration: line-through;
+    color: #888;
+    font-size: 8.2pt;
+}
+
 .line .note {
     font-style: italic;
     font-size: 8.2pt;

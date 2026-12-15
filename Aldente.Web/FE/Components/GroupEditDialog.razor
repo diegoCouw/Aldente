@@ -126,7 +126,7 @@
                 <div class="d-content">
                     <div class="d-grid">
                         <div class="d-field s6">
-                            <label>Verkoopprijs per stuk (€)
+                            <label>Kostprijs per stuk (€)
                                 <input type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" />
                             </label>
                         </div>
@@ -147,7 +147,15 @@
                             </label>
                         </div>
                     </div>
-                    <p class="d-hint">@(l.UnitPrice is null ? "Nog geen prijs ingevuld." : $"Totaal voor deze regel: {Money(QuoteCalculations.LineTotal(l))}")</p>
+                    @if (l.UnitPrice is null)
+                    {
+                        <p class="d-hint">Nog geen prijs ingevuld.</p>
+                    }
+                    else
+                    {
+                        <p class="d-hint">Verkoopprijs excl. btw: @(QuoteCalculations.HasDiscount(l) ? $"{Money(QuoteCalculations.SalePriceExclVat(l)!.Value)} → " : "")@Money(QuoteCalculations.DiscountedUnitPrice(l))</p>
+                        <p class="d-hint">Totaal voor deze regel: @Money(QuoteCalculations.LineTotal(l))</p>
+                    }
                 </div>
 
                 <div class="d-stitle"><span class="d-ico"><Icon Name="note" /></span>Opmerkingen</div>
@@ -160,7 +168,7 @@
                 <div class="d-content" style="padding-top:0">
                     <details>
                         <summary>
-                            <span>Interne gegevens<span class="d-minor">Btw, marge en kostprijs — niet zichtbaar op de offerte</span></span>
+                            <span>Interne gegevens<span class="d-minor">Btw en marge — deze cijfers zelf nooit zichtbaar op de offerte</span></span>
                             <Icon Name="chevron-down" />
                         </summary>
                         <div class="d-content">
@@ -181,7 +189,7 @@
                                             </select>
                                         </div>
                                     </label>
-                                    <p class="d-hint">→ kostprijs: @(QuoteCalculations.CostPrice(l) is decimal cost ? Money(cost) : "-")</p>
+                                    <p class="d-hint">→ verkoopprijs excl. btw: @(QuoteCalculations.SalePriceExclVat(l) is decimal sale ? Money(sale) : "-")</p>
                                 </div>
                             </div>
                         </div>

@@ -7,11 +7,25 @@ namespace Aldente.Web.Models;
 /// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
 public static class QuoteCalculations
 {
-    /// Eenheidsprijs na korting per stuk (percentage of vast bedrag, zie <see cref="QuoteLine.DiscountKind"/>).
-    /// Nooit negatief.
+    /// Verkoopprijs excl. btw per stuk, vóór korting: kostprijs (<see cref="QuoteLine.UnitPrice"/>) + marge
+    /// (een opslag bovenop, niet een aftrek). Dit is de prijs die (na korting) op de offerte komt.
+    public static decimal? SalePriceExclVat(QuoteLine line)
+    {
+        if (line.UnitPrice is not decimal cost) return null;
+        var marginAmount = line.MarginKind == PercentOrAmount.Percentage
+            ? cost * (line.Margin ?? 0) / 100m
+            : (line.Margin ?? 0);
+        return cost + marginAmount;
+    }
+
+    /// Of er een korting op deze regel staat (dus of de offerte de doorgestreepte oude prijs moet tonen).
+    public static bool HasDiscount(QuoteLine line) => line.UnitPrice is not null && line.Discount is decimal d && d != 0;
+
+    /// Eenheidsprijs na korting per stuk (percentage of vast bedrag, zie <see cref="QuoteLine.DiscountKind"/>),
+    /// toegepast op <see cref="SalePriceExclVat"/>. Dit is de echte, afgedrukte prijs excl. btw. Nooit negatief.
     public static decimal DiscountedUnitPrice(QuoteLine line)
     {
-        var price = line.UnitPrice ?? 0;
+        var price = SalePriceExclVat(line) ?? 0;
         if (line.Discount is not decimal discount || discount == 0) return price;
         var reduced = line.DiscountKind == PercentOrAmount.Percentage
             ? price * (1 - discount / 100m)
@@ -21,23 +35,12 @@ public static class QuoteCalculations
 
     public static decimal LineTotal(QuoteLine line) => DiscountedUnitPrice(line) * line.Qty;
 
-    /// Verkoopprijs incl. btw per stuk (enkel intern, ter referentie - de offerte zelf toont enkel excl. btw).
+    /// Verkoopprijs incl. btw per stuk, na korting (enkel zichtbaar voor de gebruiker bij het bewerken van de
+    /// groep - nooit afgedrukt, de offerte zelf toont enkel excl. btw).
     public static decimal? PriceInclVat(QuoteLine line)
     {
-        if (line.UnitPrice is not decimal price) return null;
-        return price * (1 + (line.VatPercent ?? 0) / 100m);
-    }
-
-    /// Interne kostprijs per stuk (enkel intern, nooit afgedrukt): verkoopprijs incl. btw + marge (een opslag
-    /// bovenop, niet een aftrek). Bv. verkoopprijs € 100, btw 10%, marge 25% → € 100 + € 10 + € 25 = € 135.
-    public static decimal? CostPrice(QuoteLine line)
-    {
-        if (PriceInclVat(line) is not decimal inclVat) return null;
-        var price = line.UnitPrice!.Value;
-        var marginAmount = line.MarginKind == PercentOrAmount.Percentage
-            ? price * (line.Margin ?? 0) / 100m
-            : (line.Margin ?? 0);
-        return inclVat + marginAmount;
+        if (line.UnitPrice is null) return null;
+        return DiscountedUnitPrice(line) * (1 + (line.VatPercent ?? 0) / 100m);
     }
 
     /// Prijs van een dienst: het vaste bedrag, of het uurtarief x aantal uur.

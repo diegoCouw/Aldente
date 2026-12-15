@@ -149,23 +149,56 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
-    public void DiscountedUnitPrice_zonder_korting_is_de_gewone_prijs()
+    public void SalePriceExclVat_is_null_zonder_kostprijs()
     {
-        var line = new QuoteLine { UnitPrice = 100 };
+        var line = new QuoteLine { UnitPrice = null, Margin = 10 };
 
-        Assert.Equal(100m, QuoteCalculations.DiscountedUnitPrice(line));
+        Assert.Null(QuoteCalculations.SalePriceExclVat(line));
     }
 
     [Fact]
-    public void DiscountedUnitPrice_percentage_trekt_het_percentage_af()
+    public void SalePriceExclVat_is_de_kostprijs_zolang_er_geen_marge_is()
     {
+        var line = new QuoteLine { UnitPrice = 150 };
+
+        Assert.Equal(150m, QuoteCalculations.SalePriceExclVat(line));
+    }
+
+    [Fact]
+    public void SalePriceExclVat_telt_marge_percentage_op_bij_de_kostprijs()
+    {
+        var line = new QuoteLine { UnitPrice = 100, Margin = 25, MarginKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(125m, QuoteCalculations.SalePriceExclVat(line));
+    }
+
+    [Fact]
+    public void SalePriceExclVat_telt_marge_als_vast_bedrag_op_bij_de_kostprijs()
+    {
+        var line = new QuoteLine { UnitPrice = 100, Margin = 40, MarginKind = PercentOrAmount.Amount };
+
+        Assert.Equal(140m, QuoteCalculations.SalePriceExclVat(line));
+    }
+
+    [Fact]
+    public void DiscountedUnitPrice_zonder_korting_is_de_verkoopprijs_excl_btw()
+    {
+        var line = new QuoteLine { UnitPrice = 100, Margin = 25, MarginKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(125m, QuoteCalculations.DiscountedUnitPrice(line));
+    }
+
+    [Fact]
+    public void DiscountedUnitPrice_percentage_trekt_het_percentage_af_van_de_verkoopprijs()
+    {
+        // Kostprijs € 200, geen marge -> verkoopprijs excl. btw € 200, korting 10% -> € 180.
         var line = new QuoteLine { UnitPrice = 200, Discount = 10, DiscountKind = PercentOrAmount.Percentage };
 
         Assert.Equal(180m, QuoteCalculations.DiscountedUnitPrice(line));
     }
 
     [Fact]
-    public void DiscountedUnitPrice_vast_bedrag_trekt_het_bedrag_af()
+    public void DiscountedUnitPrice_vast_bedrag_trekt_het_bedrag_af_van_de_verkoopprijs()
     {
         var line = new QuoteLine { UnitPrice = 200, Discount = 30, DiscountKind = PercentOrAmount.Amount };
 
@@ -189,41 +222,21 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
-    public void CostPrice_is_null_zonder_verkoopprijs()
+    public void HasDiscount_is_false_zonder_prijs_of_zonder_korting()
     {
-        var line = new QuoteLine { UnitPrice = null, Margin = 10 };
-
-        Assert.Null(QuoteCalculations.CostPrice(line));
+        Assert.False(QuoteCalculations.HasDiscount(new QuoteLine { UnitPrice = null, Discount = 10 }));
+        Assert.False(QuoteCalculations.HasDiscount(new QuoteLine { UnitPrice = 100, Discount = null }));
+        Assert.False(QuoteCalculations.HasDiscount(new QuoteLine { UnitPrice = 100, Discount = 0 }));
     }
 
     [Fact]
-    public void CostPrice_is_de_prijs_incl_btw_zolang_er_geen_marge_is()
+    public void HasDiscount_is_true_met_prijs_en_korting()
     {
-        var line = new QuoteLine { UnitPrice = 150 };
-
-        Assert.Equal(150m, QuoteCalculations.CostPrice(line));
+        Assert.True(QuoteCalculations.HasDiscount(new QuoteLine { UnitPrice = 100, Discount = 10 }));
     }
 
     [Fact]
-    public void CostPrice_telt_btw_en_marge_percentage_op_bij_de_verkoopprijs()
-    {
-        // Verkoopprijs € 100, btw 10% (€ 10), marge 25% (€ 25) -> kostprijs € 135.
-        var line = new QuoteLine { UnitPrice = 100, VatPercent = 10, Margin = 25, MarginKind = PercentOrAmount.Percentage };
-
-        Assert.Equal(135m, QuoteCalculations.CostPrice(line));
-    }
-
-    [Fact]
-    public void CostPrice_telt_btw_en_marge_als_vast_bedrag_op_bij_de_verkoopprijs()
-    {
-        // Verkoopprijs € 100, btw 10% (€ 10), marge € 40 vast -> kostprijs € 150.
-        var line = new QuoteLine { UnitPrice = 100, VatPercent = 10, Margin = 40, MarginKind = PercentOrAmount.Amount };
-
-        Assert.Equal(150m, QuoteCalculations.CostPrice(line));
-    }
-
-    [Fact]
-    public void PriceInclVat_is_null_zonder_verkoopprijs()
+    public void PriceInclVat_is_null_zonder_kostprijs()
     {
         var line = new QuoteLine { UnitPrice = null, VatPercent = 21 };
 
@@ -239,9 +252,18 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
-    public void PriceInclVat_telt_het_btw_percentage_op_bij_de_verkoopprijs()
+    public void PriceInclVat_telt_het_btw_percentage_op_bij_de_verkoopprijs_na_korting()
     {
-        var line = new QuoteLine { UnitPrice = 100, VatPercent = 21 };
+        // Kostprijs € 100, marge 25% -> verkoopprijs € 125, korting 20% -> € 100, btw 21% -> € 121.
+        var line = new QuoteLine
+        {
+            UnitPrice = 100,
+            Margin = 25,
+            MarginKind = PercentOrAmount.Percentage,
+            Discount = 20,
+            DiscountKind = PercentOrAmount.Percentage,
+            VatPercent = 21,
+        };
 
         Assert.Equal(121m, QuoteCalculations.PriceInclVat(line));
     }

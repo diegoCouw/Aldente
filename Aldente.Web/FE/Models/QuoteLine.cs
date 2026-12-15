@@ -23,22 +23,26 @@ public class QuoteLine
     /// Vrije opmerkingen onder de omschrijving, één per regel.
     public string? Details { get; set; }
 
-    /// Eenheidsprijs excl. btw. null = nog geen prijs.
+    /// Kostprijs per stuk, excl. btw. null = nog geen prijs. De verkoopprijs (wat de klant ziet/betaalt) wordt
+    /// hieruit berekend: kostprijs + marge, zie <see cref="QuoteCalculations.SalePriceExclVat"/>.
     public decimal? UnitPrice { get; set; }
 
     /// Vrije tekst die onder de prijs komt, bv. "in afwachting".
     public string? PriceNote { get; set; }
 
-    /// Korting per stuk (optioneel): telt mee in de echte prijs/het totaal van de offerte.
+    /// Korting per stuk (optioneel), toegepast op de verkoopprijs excl. btw: telt mee in de echte prijs/het
+    /// totaal van de offerte en wordt zichtbaar afgedrukt (doorgestreepte oude prijs + nieuwe prijs).
     public decimal? Discount { get; set; }
 
     public PercentOrAmount DiscountKind { get; set; } = PercentOrAmount.Percentage;
 
-    /// Enkel voor intern gebruik (nooit afgedrukt): btw-percentage, voor de informatieve prijs incl. btw.
+    /// Enkel voor intern gebruik (het percentage zelf wordt nooit afgedrukt): btw-percentage, voor de prijs
+    /// incl. btw die enkel aan de gebruiker getoond wordt (nooit op de offerte/pdf).
     public decimal? VatPercent { get; set; }
 
-    /// Enkel voor intern gebruik (nooit afgedrukt): marge t.o.v. de verkoopprijs excl. btw, waaruit de
-    /// kostprijs berekend wordt (zie <see cref="QuoteCalculations.CostPrice"/>).
+    /// Enkel voor intern gebruik (het percentage/bedrag zelf wordt nooit afgedrukt): marge bovenop de
+    /// kostprijs, waaruit de verkoopprijs excl. btw berekend wordt (zie
+    /// <see cref="QuoteCalculations.SalePriceExclVat"/>) - die verkoopprijs komt wel op de offerte.
     public decimal? Margin { get; set; }
 
     public PercentOrAmount MarginKind { get; set; } = PercentOrAmount.Percentage;
