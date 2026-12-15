@@ -41,6 +41,10 @@
             <Icon Name="box" /> Stockdatabank
         </button>
 
+        <button type="button" class="pill" @onclick="OpenClients" title="Het klantenbestand: alle bewaarde klanten en hun gegevens">
+            <Icon Name="user" /> Klanten
+        </button>
+
         <details class="dd">
             <summary class="pill" title="Minder gebruikte functies">
                 <Icon Name="settings" /> Meer opties <Icon Name="chevron-down" />
@@ -211,6 +215,8 @@
     }
 
     private void OpenStockDatabase() => Nav.NavigateTo("/stockdatabank");
+
+    private void OpenClients() => Nav.NavigateTo("/klanten");
 
     private async Task OpenCustomerDialog()
     {

@@ -6,6 +6,7 @@
    klantenbestand) en "Bewaar als klant", zoals voorheen in het zijformulier (roadmap-stap 15). *@
 @inject IJSRuntime JS
 @inject ClientStore Clients
+@inject NavigationManager Nav
 
 <dialog @ref="_dialogRef" class="d-dialog">
     <header class="d-head">
@@ -77,26 +78,16 @@
             </div>
         </section>
 
-        @if (Clients.Clients.Count > 0)
-        {
-            <details>
-                <summary>
-                    <span>Klantenbestand beheren<span class="d-minor">@Clients.Clients.Count klant(en)</span></span>
-                    <Icon Name="chevron-down" />
-                </summary>
-                <div class="d-content">
-                    <ul class="catalog">
-                        @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                        {
-                            <li>
-                                <span>@c.Name</span>
-                                <button type="button" class="d-ghost-btn danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)"><Icon Name="x" /></button>
-                            </li>
-                        }
-                    </ul>
-                </div>
-            </details>
-        }
+        <details>
+            <summary>
+                <span>Klantenbestand beheren<span class="d-minor">@Clients.Clients.Count klant(en)</span></span>
+                <Icon Name="chevron-down" />
+            </summary>
+            <div class="d-content">
+                <p class="d-hint">Gegevens bijwerken of een klant verwijderen doe je in het klantenscherm.</p>
+                <button type="button" class="d-btn primary" @onclick="OpenClients">Klanten openen →</button>
+            </div>
+        </details>
     </div>
 
     <footer class="d-footer">
@@ -164,7 +155,11 @@
     private Task SaveAsClient() =>
         string.IsNullOrWhiteSpace(_name) ? Task.CompletedTask : Clients.SaveFieldsAsync(_name, _street, _postalCode, _city, _phone, _email);
 
-    private Task RemoveClient(string id) => Clients.RemoveAsync(id);
+    private async Task OpenClients()
+    {
+        await Close();
+        Nav.NavigateTo("/klanten");
+    }
 
     private async Task Close()
     {

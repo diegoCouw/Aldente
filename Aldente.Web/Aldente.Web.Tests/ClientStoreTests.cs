@@ -129,6 +129,83 @@ public class ClientStoreTests
     }
 
     [Fact]
+    public async Task AddClientAsync_voegt_een_nieuwe_klant_rechtstreeks_toe()
+    {
+        var store = new ClientStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.AddClientAsync("Kim De Vogel", "Eeckelstraat 1", "1755", "Gooik", "04 87/87 87 27", "kim@example.com");
+
+        Assert.Single(store.Clients);
+        Assert.Equal("Kim De Vogel", store.Clients[0].Name);
+        Assert.Equal("Gooik", store.Clients[0].City);
+    }
+
+    [Fact]
+    public async Task AddClientAsync_doet_niets_bij_een_lege_naam()
+    {
+        var store = new ClientStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.AddClientAsync("   ", "", "", "", null, null);
+
+        Assert.Empty(store.Clients);
+    }
+
+    [Fact]
+    public async Task AddClientAsync_doet_niets_bij_een_naam_die_al_bestaat_ongeacht_hoofdletters()
+    {
+        var store = new ClientStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddClientAsync("Kim De Vogel", "Eeckelstraat 1", "1755", "Gooik", null, null);
+
+        await store.AddClientAsync("kim de vogel", "Andere straat 2", "1000", "Brussel", null, null);
+
+        Assert.Single(store.Clients);
+        Assert.Equal("Gooik", store.Clients[0].City);
+    }
+
+    [Fact]
+    public async Task UpdateClientAsync_werkt_de_gegevens_van_de_klant_bij()
+    {
+        var store = new ClientStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddClientAsync("Kim De Vogel", "Eeckelstraat 1", "1755", "Gooik", null, null);
+        var id = store.Clients[0].Id;
+
+        await store.UpdateClientAsync(id, "Kim De Vogel", "Eeckelstraat 1", "1755", "Dilbeek", "04 87/87 87 27", "kim@example.com");
+
+        Assert.Single(store.Clients);
+        Assert.Equal("Dilbeek", store.Clients[0].City);
+        Assert.Equal("kim@example.com", store.Clients[0].Email);
+    }
+
+    [Fact]
+    public async Task UpdateClientAsync_kan_de_klant_hernoemen_zonder_een_tweede_klant_aan_te_maken()
+    {
+        var store = new ClientStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+        await store.AddClientAsync("Kim De Vogel", "Eeckelstraat 1", "1755", "Gooik", null, null);
+        var id = store.Clients[0].Id;
+
+        await store.UpdateClientAsync(id, "Kim Peeters", "Eeckelstraat 1", "1755", "Gooik", null, null);
+
+        Assert.Single(store.Clients);
+        Assert.Equal("Kim Peeters", store.Clients[0].Name);
+    }
+
+    [Fact]
+    public async Task UpdateClientAsync_doet_niets_voor_een_onbestaand_id()
+    {
+        var store = new ClientStore(new FakeLocalStorageJsRuntime());
+        await store.EnsureLoadedAsync();
+
+        await store.UpdateClientAsync("onbestaand-id", "Kim De Vogel", "", "", "", null, null);
+
+        Assert.Empty(store.Clients);
+    }
+
+    [Fact]
     public void ApplyToQuote_vult_de_klantgegevens_van_de_offerte()
     {
         var client = new Client

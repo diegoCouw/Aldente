@@ -1,0 +1,157 @@
+@* Eigen, volledig scherm voor het klantenbestand, bereikbaar via de knop "Klanten" in de werkbalk - zelfde
+   opzet als de stockdatabank (StockDatabasePage.razor): lijst van klanten (alfabetisch), elk een gewone
+   <details>; een klant aanklikken plooit zijn gegevens open, rechtstreeks bewerkbaar. *@
+@page "/klanten"
+@inject ClientStore Clients
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<div class="stock-page clients-page">
+    <header class="stock-head">
+        <button type="button" class="d-ghost-btn" title="Terug naar de offerte" @onclick="GoBack"><Icon Name="x" /></button>
+        <div class="stock-heading">
+            <span class="d-mark"><Icon Name="user" /></span>
+            <div>
+                <h1>Klanten</h1>
+                <p class="stock-sub">Het klantenbestand, alfabetisch. Een klant aanklikken plooit zijn gegevens open.</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="stock-body">
+        <div class="stock-add-item clients-add">
+            <input @bind="_newClient.Name" @bind:event="oninput" placeholder="Naam" />
+            <input @bind="_newClient.Street" @bind:event="oninput" placeholder="Straat + nr" />
+            <input @bind="_newClient.PostalCode" @bind:event="oninput" placeholder="Postcode" />
+            <input @bind="_newClient.City" @bind:event="oninput" placeholder="Stad" />
+            <input @bind="_newClient.Phone" @bind:event="oninput" placeholder="Telefoon" />
+            <input @bind="_newClient.Email" @bind:event="oninput" placeholder="E-mail" type="email" />
+            <button type="button" class="d-btn primary" @onclick="AddClient">+ Klant toevoegen</button>
+        </div>
+
+        @if (Clients.Clients.Count == 0)
+        {
+            <p class="d-hint">Nog geen klanten in het klantenbestand. Voeg er hierboven een toe.</p>
+        }
+
+        @foreach (var client in Clients.Clients.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var draft = DraftFor(client);
+            <details class="stock-item client-item">
+                <summary>
+                    <span class="grow">@client.Name</span>
+                    @if (!string.IsNullOrWhiteSpace(client.City))
+                    {
+                        <span class="d-minor">@client.City</span>
+                    }
+                    <Icon Name="chevron-down" />
+                </summary>
+                <div class="d-content">
+                    <div class="stock-item-fields">
+                        <label>Naam
+                            <input @bind="draft.Name" @bind:event="oninput" />
+                        </label>
+                        <label>Straat + nr
+                            <input @bind="draft.Street" @bind:event="oninput" />
+                        </label>
+                        <label>Postcode
+                            <input @bind="draft.PostalCode" @bind:event="oninput" />
+                        </label>
+                        <label>Stad
+                            <input @bind="draft.City" @bind:event="oninput" />
+                        </label>
+                        <label>Telefoon
+                            <input @bind="draft.Phone" @bind:event="oninput" />
+                        </label>
+                        <label>E-mail
+                            <input @bind="draft.Email" @bind:event="oninput" type="email" />
+                        </label>
+                    </div>
+                    <div class="stock-row-actions">
+                        <button type="button" class="d-btn primary" @onclick="() => SaveClient(client)">Opslaan</button>
+                        <button type="button" class="d-danger-action" @onclick="() => RemoveClient(client)"><Icon Name="trash" /> Verwijderen</button>
+                    </div>
+                </div>
+            </details>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly Dictionary<string, ClientDraft> _draftById = new();
+    private ClientDraft _newClient = new();
+
+    private sealed class ClientDraft
+    {
+        public string Name = "";
+        public string Street = "";
+        public string PostalCode = "";
+        public string City = "";
+        public string Phone = "";
+        public string Email = "";
+    }
+
+    private void GoBack() => Nav.NavigateTo("/");
+
+    private ClientDraft DraftFor(Client client)
+    {
+        if (!_draftById.TryGetValue(client.Id, out var draft))
+        {
+            draft = new ClientDraft
+            {
+                Name = client.Name,
+                Street = client.Street,
+                PostalCode = client.PostalCode,
+                City = client.City,
+                Phone = client.Phone ?? "",
+                Email = client.Email ?? "",
+            };
+            _draftById[client.Id] = draft;
+        }
+
+        return draft;
+    }
+
+    private async Task AddClient()
+    {
+        await Clients.AddClientAsync(_newClient.Name, _newClient.Street, _newClient.PostalCode, _newClient.City,
+            NullIfBlank(_newClient.Phone), NullIfBlank(_newClient.Email));
+        _newClient = new ClientDraft();
+    }
+
+    private async Task SaveClient(Client client)
+    {
+        if (!_draftById.TryGetValue(client.Id, out var draft))
+        {
+            return;
+        }
+
+        await Clients.UpdateClientAsync(client.Id, draft.Name, draft.Street, draft.PostalCode, draft.City,
+            NullIfBlank(draft.Phone), NullIfBlank(draft.Email));
+        _draftById.Remove(client.Id);
+    }
+
+    private async Task RemoveClient(Client client)
+    {
+        var naam = string.IsNullOrWhiteSpace(client.Name) ? "zonder naam" : client.Name;
+        if (await Confirm($"Ben je zeker dat je \"{naam}\" uit het klantenbestand wilt verwijderen?"))
+        {
+            await Clients.RemoveAsync(client.Id);
+            _draftById.Remove(client.Id);
+        }
+    }
+
+    private static string? NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private async Task<bool> Confirm(string message)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", message);
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+}

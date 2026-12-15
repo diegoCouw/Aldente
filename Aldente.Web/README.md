@@ -880,6 +880,49 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     prijs in zijn samenvatting; uitklappen toont alle velden bewerkbaar plus Opslaan/Verwijderen; categorie
     heeft werkende hernoem-/verwijderknoppen. `dotnet build` 0/0.
 
+35. **Bij verwijderen altijd bevestiging vragen** (op vraag van Diego). Controle van alle verwijder-knoppen in
+    de app wees uit dat enkel het verwijderen van een klant uit het klantenbestand geen bevestiging vroeg
+    (overal elders - merk/categorie/meubel in de stockdatabank, groep met regels, groep uit de groepenlijst,
+    opgeslagen offerte - gebeurde dat al). `RemoveClient` in zowel `CustomerEditDialog.razor` als
+    `CatalogManagementDialog.razor` (het klantenbestand staat op beide plekken) vraagt nu eerst
+    `Ben je zeker dat je "{naam}" uit het klantenbestand wilt verwijderen?` via dezelfde `Confirm`-aanpak
+    (`JS.InvokeAsync<bool>("confirm", ...)`) als de andere verwijder-acties.
+    **Bewuste afbakening** (op vraag van Diego, na een scope-vraag): dit geldt voor **definitieve** verwijdering
+    uit een lijst/bestand, niet voor het weghalen van een losse regel binnen een dialoog vóór opslaan (bv. een
+    regel in "Groep bewerken", een dienst, een extra regel) - daar kan je de dialoog nog sluiten zonder op te
+    slaan, dus die blijven bewust zonder bevestiging.
+    Getest via headless Edge: klant opgeslagen, verwijderknop geklikt → bevestigingsvenster met de juiste naam
+    verschijnt; geannuleerd → klant blijft in de lijst; opnieuw verwijderd en bevestigd → klant verdwijnt.
+    `dotnet build` 0/0, 125 tests ongewijzigd.
+
+36. **Klantenbestand als eigen, volledig scherm** (op vraag van Diego: "kan je de klantenlijst ook doen zoals
+    de stock db, een apart scherm met alle klanten alfabetisch en dan dropdown als je klikt met klant
+    details"). Zelfde opzet als de stockdatabank, maar één niveau diep (geen categorieën nodig):
+    - Nieuw `Pages/ClientsPage.razor` (route `/klanten`) + `ClientsPage.razor.css`: klanten alfabetisch, elk
+      een `<details>` (toegeklapt, met de stad als voorvertoning in de samenvatting); aanklikken plooit de
+      volledige gegevens open (naam/straat/postcode/stad/telefoon/e-mail), rechtstreeks bewerkbaar met
+      Opslaan/Verwijderen (met bevestiging, zie punt 35), en een rij bovenaan om een nieuwe klant toe te
+      voegen. CSS-isolatie is per component, dus de basisopmaak van `StockDatabasePage.razor.css` is hier
+      herhaald (zelfde klassenamen `.stock-page`/`.stock-item`/...) i.p.v. overgeërfd.
+    - **`ClientStore`**: nieuwe `AddClientAsync` (nieuwe klant, faalt stil bij lege naam of een naam die al
+      bestaat - zelfde patroon als `CatalogStore.AddBrandItemAsync`) en `UpdateClientAsync` (zoekt op `Id`
+      i.p.v. op naam zoals het bestaande `SaveFieldsAsync`, zodat een klant ook hernoemd kan worden zonder
+      per ongeluk een tweede klant aan te maken).
+    - **Opgeruimd**: de klantenbestand-sectie in `CatalogManagementDialog` ("Lijsten beheren") is, net als
+      voorheen bij de stockdatabank, vervangen door een korte samenvatting met een knop naar dit nieuwe scherm.
+      In `CustomerEditDialog` (de klantdialoog op de offerte zelf) blijft "Bestaande klant kiezen" en "Bewaar
+      als klant" (★) ongewijzigd - dat is de eigenlijke *gebruik*-flow voor een offerte; enkel de aparte
+      "Klantenbestand beheren"-lijst daaronder (die enkel kon verwijderen) is vervangen door dezelfde
+      samenvatting+knop.
+    - **Toolbar**: een rechtstreekse "Klanten"-knop naast "Stockdatabank" (zelfde discoverability-les als punt
+      31: een belangrijk scherm hoort rechtstreeks in de werkbalk, niet achter een dropdown).
+    Getest: 6 nieuwe tests in `ClientStoreTests.cs` voor `AddClientAsync`/`UpdateClientAsync` (toevoegen,
+    lege/dubbele naam genegeerd, bijwerken, hernoemen zonder verdubbeling, onbestaand id genegeerd) -
+    **131 tests**, was 125. Via headless Edge: twee klanten toegevoegd, alfabetisch gesorteerd; een klant
+    uitgeklapt toont alle velden vooringevuld; stad aangepast en Opslaan bijgewerkt de samenvatting; Verwijderen
+    vraagt bevestiging (geannuleerd → blijft, bevestigd → weg); "Klanten"-knop in de werkbalk navigeert naar
+    `/klanten`. `dotnet build` 0/0.
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis

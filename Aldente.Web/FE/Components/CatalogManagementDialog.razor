@@ -63,27 +63,19 @@
             </div>
         </details>
 
-        @if (Clients.Clients.Count > 0)
-        {
-            <details>
-                <summary>
-                    <span>Klantenbestand<span class="d-minor">@Clients.Clients.Count klant(en)</span></span>
-                    <Icon Name="chevron-down" />
-                </summary>
-                <div class="d-content">
-                    <p class="d-hint">Een klant bewaren doe je via de klantdialoog op de offerte zelf (★).</p>
-                    <ul class="catalog">
-                        @foreach (var c in Clients.Clients.OrderBy(c => c.Name))
-                        {
-                            <li>
-                                <span>@c.Name</span>
-                                <button type="button" class="d-ghost-btn danger" title="Uit het klantenbestand verwijderen" @onclick="() => RemoveClient(c.Id)"><Icon Name="x" /></button>
-                            </li>
-                        }
-                    </ul>
-                </div>
-            </details>
-        }
+        <details open>
+            <summary>
+                <span>Klantenbestand<span class="d-minor">@Clients.Clients.Count klant(en)</span></span>
+                <Icon Name="chevron-down" />
+            </summary>
+            <div class="d-content">
+                <p class="d-hint">
+                    Alle bewaarde klanten, met adres/telefoon/e-mail: een eigen, volledig scherm, rechtstreeks
+                    te raadplegen vanuit de offerte zelf.
+                </p>
+                <button type="button" class="d-btn primary" @onclick="OpenClients">Klanten openen →</button>
+            </div>
+        </details>
     </div>
 
     <footer class="d-footer">
@@ -165,8 +157,12 @@
         Nav.NavigateTo("/stockdatabank");
     }
 
-    // ---- klantenbestand ----
-    private Task RemoveClient(string id) => Clients.RemoveAsync(id);
+    // ---- klantenbestand: eigen scherm, zie CatalogManagementDialog.razor-commentaar ----
+    private async Task OpenClients()
+    {
+        await Close();
+        Nav.NavigateTo("/klanten");
+    }
 
     /// Dubbele bevestiging voor het terugzetten van een lijst: eerst een bevestiging met wat er verloren gaat,
     /// daarna moet het woord HERSTEL getypt worden. Zo gebeurt dit nooit per ongeluk (zie README §4).

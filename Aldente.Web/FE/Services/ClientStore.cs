@@ -78,6 +78,50 @@ public sealed class ClientStore
         return SaveAsync();
     }
 
+    /// Nieuwe klant rechtstreeks aanmaken (vanuit het klantenscherm, los van een offerte). Faalt stil bij een
+    /// lege naam of een naam die al bestaat (hoofdletterongevoelig) - net als de andere lijsten (CatalogStore).
+    public Task AddClientAsync(string name, string street, string postalCode, string city, string? phone, string? email)
+    {
+        var trimmed = name.Trim();
+        if (trimmed.Length == 0 || FindByName(trimmed) is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        Clients.Add(new Client
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Name = trimmed,
+            Street = street,
+            PostalCode = postalCode,
+            City = city,
+            Phone = phone,
+            Email = email,
+        });
+        return SaveAsync();
+    }
+
+    /// Bestaande klant bijwerken op basis van zijn Id (ook een naamswijziging/hernoemen), i.p.v. zoeken op naam
+    /// zoals <see cref="SaveFieldsAsync"/> - anders zou een hernoeming een nieuwe klant aanmaken i.p.v. de
+    /// bestaande bij te werken.
+    public Task UpdateClientAsync(string id, string name, string street, string postalCode, string city, string? phone, string? email)
+    {
+        var client = Clients.FirstOrDefault(c => c.Id == id);
+        var trimmed = name.Trim();
+        if (client is null || trimmed.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        client.Name = trimmed;
+        client.Street = street;
+        client.PostalCode = postalCode;
+        client.City = city;
+        client.Phone = phone;
+        client.Email = email;
+        return SaveAsync();
+    }
+
     /// Vult de klantgegevens van de offerte met die van de gekozen klant (kopie, geen verwijzing).
     public static void ApplyToQuote(Client client, Quote quote)
     {
