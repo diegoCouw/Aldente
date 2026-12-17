@@ -1091,15 +1091,15 @@ plannen):
     diensten, groepen/regels per groep in één dialoog, extra regels, voorwaarden); het zijformulier is
     verdwenen. Lijstbeheer (groepen/merken/meubels/klantenbestand) zit in een eigen dialoog ("Lijsten
     beheren" in de werkbalk), los van één specifieke offerte.
-17. **Totale marge analytisch beschikbaar**: de marge (verkoop- min aankoopprijs) moet niet enkel in de
-    prijsberekening van één regel zichtbaar zijn, maar ook **samengevat per volledig project/offerte** en
-    **doorzoekbaar per meubel** (welke marge haalt dit meubel-model over alle offertes heen). Vereist
-    waarschijnlijk een eigen overzichtsscherm; moet nog verder uitgeklaard worden met Diego (welke periode,
-    welke filters, enkel afgewerkte/verkochte offertes of ook concepten).
-18. **Incl./excl. btw-knop**: een algemene schakelaar (vermoedelijk in de werkbalk, naast de papiersoort) die
-    alle getoonde/afgedrukte prijzen omschakelt tussen incl. en excl. btw. Nu staat alles enkel excl. btw (zie
-    §4). Nog te verduidelijken: geldt dit enkel voor het scherm, of ook voor wat er afgedrukt/als PDF bewaard
-    wordt; en welk btw-percentage (vast 21%, of per regel/project instelbaar).
+17. **Margeknop bij het totaal** (verduidelijkt door Diego, 2026-12-17): naast/bij het totaalbedrag een knop die
+    een beknopt overzicht toont van de marge (verkoop- min aankoopprijs) **per meubel**, en daaronder de marge
+    **op het totaal van het project**, telkens met een kolom incl. btw en een kolom excl. btw. Puur informatief
+    voor de gebruiker zelf (wat verdien je op dit project) - niet bedoeld om af te drukken. Nog uit te klaren:
+    exacte lay-out (tabel in een klein paneel/popover?) en of dit per groep of alleen in totaal getoond wordt.
+18. **Incl./excl. btw-checkbox naast de afdrukknop** (verduidelijkt door Diego, 2026-12-17): een checkbox in de
+    werkbalk, naast "Afdrukken", die bepaalt of de offerte (scherm én afdruk/PDF) met of zonder btw getoond
+    wordt. Nu staat alles enkel excl. btw (zie §4). Nog uit te klaren: welk btw-percentage (vast 21%, of
+    instelbaar) en of de keuze van de checkbox bij de offerte zelf bewaard moet worden.
 19. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure. **Niet dringend** (op
     vraag van Diego, 2026-12-17): de app wordt eerst op **één pc** gereleaset/in gebruik genomen; dit punt komt
     pas daarna aan bod, zie §7 "Huidig doel: release op 1 pc".
@@ -1164,8 +1164,8 @@ gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./exc
 - **Magazijn/stockluik** (§6-20): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
   historiek, raadpleegbaar vanuit de offerte) — expliciet pas **ná** de gedeelde opslag/BE gepland, bewust
   een klein, apart onderdeel, niet de hoofdfunctie van de app.
-- **Totale marge analytisch + per meubel** (§6-17) en **incl./excl. btw-knop** (§6-18): nieuw op 2026-12-17,
-  nog niet verder uitgeklaard (zie §6 voor de open vragen per punt).
+- **Margeknop bij het totaal** (§6-17) en **incl./excl. btw-checkbox naast "Afdrukken"** (§6-18): verduidelijkt
+  door Diego op 2026-12-17 (zie §6 voor de concrete omschrijving per punt) — nog te bouwen.
 
 **Gerapporteerde problemen (`notas.txt`, 2026-12-17)**
 - ~~**Afdrukken is niet 1:1-schaal**~~ — **bevestigd in orde** door Diego op een echte afdruk, zie §4 punt 45.
