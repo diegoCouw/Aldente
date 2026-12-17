@@ -174,6 +174,7 @@
                             <div class="row"><span>@extra.Label</span><span>@Money(DisplayAmount(extra.Amount))</span></div>
                         }
                         <div class="row net"><span>@NetLabel</span><span>@Money(DisplayAmount(Totals.NetExclVat))</span></div>
+                        @MarginPanel()
                         <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                     </div>
                     break;
@@ -362,6 +363,7 @@
                                         <div class="row"><span>@extra.Label</span><span>@Money(DisplayAmount(extra.Amount))</span></div>
                                     }
                                     <div class="row net"><span>@NetLabel</span><span>@Money(DisplayAmount(Totals.NetExclVat))</span></div>
+                                    @MarginPanel()
                                     <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                                 </div>
                                 break;
@@ -559,6 +561,52 @@
     private string NetLabel => ShowInclVat ? "Totaal netto incl. btw" : "Totaal netto excl. btw";
 
     private decimal DisplayAmount(decimal exclVat) => ShowInclVat ? exclVat * (1 + QuoteCalculations.VatRate / 100m) : exclVat;
+
+    /// Marge per meubel (roadmap-stap 17): puur informatief voor de gebruiker zelf, nooit afgedrukt (zie
+    /// MarginPanel, enkel zichtbaar op het scherm). Variant-regels en regels zonder kostprijs tellen niet mee,
+    /// net als bij Totals hierboven.
+    private IReadOnlyList<(string Name, decimal MarginExclVat)> MarginRows =>
+        Quote.Groups.SelectMany(g => g.Lines)
+            .Where(l => !l.IsVariant && l.UnitPrice is not null)
+            .Select(l => (
+                Name: string.IsNullOrWhiteSpace(l.Description) ? (l.Brand ?? "Meubel") : l.Description,
+                MarginExclVat: QuoteCalculations.RealizedMarginTotal(l)))
+            .ToList();
+
+    private decimal TotalMarginExclVat => MarginRows.Sum(r => r.MarginExclVat);
+
+    private bool _showMarginPanel;
+
+    private void ToggleMarginPanel() => _showMarginPanel = !_showMarginPanel;
+
+    private static decimal InclVat(decimal exclVat) => exclVat * (1 + QuoteCalculations.VatRate / 100m);
+
+    private RenderFragment MarginPanel() => __builder =>
+    {
+        <button type="button" class="margin-btn" @onclick:stopPropagation="true" @onclick="ToggleMarginPanel"
+                title="Marge per meubel en op het totaal (enkel voor jezelf - komt niet op de offerte/afdruk)">
+            Marge @(_showMarginPanel ? "▲" : "▼")
+        </button>
+        @if (_showMarginPanel)
+        {
+            <div class="margin-popover" @onclick:stopPropagation="true">
+                <table>
+                    <thead>
+                        <tr><th>Meubel</th><th>excl. btw</th><th>incl. btw</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in MarginRows)
+                        {
+                            <tr><td>@row.Name</td><td>@Money(row.MarginExclVat)</td><td>@Money(InclVat(row.MarginExclVat))</td></tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><td>Totaal</td><td>@Money(TotalMarginExclVat)</td><td>@Money(InclVat(TotalMarginExclVat))</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    };
 
     private static readonly CultureInfo NlBe = CultureInfo.GetCultureInfo("nl-BE");
 

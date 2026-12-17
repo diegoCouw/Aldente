@@ -513,6 +513,7 @@
 
 /* Extra regels bewerken (roadmap-stap 16): het hele totalen-blok is klikbaar. */
 .totals {
+    position: relative;
     cursor: pointer;
     margin-top: 4mm;
     border-top: 0.3mm solid #1a1a1a;
@@ -522,6 +523,67 @@
     background: #faf9f6;
     padding: 2mm 1.5mm 1mm;
     transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Margeknop (roadmap-stap 17): puur voor de gebruiker zelf, nooit afgedrukt. De popover staat los van de
+   normale document-flow (position: absolute) zodat ze de hoogte van het totalen-blok niet beïnvloedt - dat
+   blok wordt immers gemeten voor de paginering (zie QuotePreviewPagination), en een in- en uitklappend paneel
+   zou die meting telkens laten verspringen. */
+.margin-btn {
+    margin-top: 1.5mm;
+    font: inherit;
+    font-size: 8pt;
+    padding: 0.8mm 2mm;
+    border-radius: 1mm;
+    border: 0.3mm solid #8a6d00;
+    background: #fff;
+    color: #8a6d00;
+    cursor: pointer;
+}
+
+.margin-btn:hover {
+    background: #fdf6e3;
+}
+
+.margin-popover {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 1mm);
+    left: 0;
+    min-width: 55mm;
+    padding: 2mm;
+    border: 0.3mm solid #8a6d00;
+    border-radius: 1.5mm;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+    font-size: 8pt;
+    cursor: default;
+}
+
+.margin-popover table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.margin-popover th, .margin-popover td {
+    padding: 0.5mm 1.5mm;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.margin-popover th:first-child, .margin-popover td:first-child {
+    text-align: left;
+}
+
+.margin-popover tfoot td {
+    font-weight: 600;
+    border-top: 0.3mm solid #ccc;
+}
+
+@media print {
+    .margin-btn, .margin-popover {
+        display: none;
+    }
 }
 
 .totals:hover, .totals:focus-visible {

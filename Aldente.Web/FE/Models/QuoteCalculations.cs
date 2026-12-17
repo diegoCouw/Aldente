@@ -72,6 +72,16 @@ public static class QuoteCalculations
 
     public static decimal LineTotal(QuoteLine line) => DiscountedUnitPrice(line) * line.Qty;
 
+    /// Werkelijke marge op deze regel, per stuk: verkoopprijs na korting min kostprijs. Dit is wat er écht op
+    /// deze regel verdiend wordt (zie de margeknop bij het totaal) - in tegenstelling tot
+    /// <see cref="MarginAmount"/>, die de opslag zelf is, los van een eventuele korting erna. Nul zonder
+    /// kostprijs.
+    public static decimal RealizedMarginPerUnit(QuoteLine line) =>
+        line.UnitPrice is decimal cost ? DiscountedUnitPrice(line) - cost : 0;
+
+    /// Werkelijke marge op deze regel, voor het volledige aantal stuks.
+    public static decimal RealizedMarginTotal(QuoteLine line) => RealizedMarginPerUnit(line) * line.Qty;
+
     /// Verkoopprijs incl. btw per stuk, na korting (enkel zichtbaar voor de gebruiker bij het bewerken van de
     /// groep - nooit afgedrukt, de offerte zelf toont enkel excl. btw).
     public static decimal? PriceInclVat(QuoteLine line)

@@ -344,5 +344,37 @@ public class QuoteCalculationsTests
         Assert.Equal("€40", QuoteCalculations.MarginLabel(amountLine, Money));
     }
 
+    [Fact]
+    public void RealizedMarginPerUnit_is_nul_zonder_kostprijs()
+    {
+        var line = new QuoteLine { UnitPrice = null, Margin = 25 };
+
+        Assert.Equal(0m, QuoteCalculations.RealizedMarginPerUnit(line));
+    }
+
+    [Fact]
+    public void RealizedMarginPerUnit_is_verkoopprijs_na_korting_min_kostprijs()
+    {
+        // Kostprijs € 100, marge 25% -> verkoopprijs € 125, korting 20% -> € 100 -> marge wordt 0.
+        var line = new QuoteLine
+        {
+            UnitPrice = 100,
+            Margin = 25,
+            MarginKind = PercentOrAmount.Percentage,
+            Discount = 20,
+            DiscountKind = PercentOrAmount.Percentage,
+        };
+
+        Assert.Equal(0m, QuoteCalculations.RealizedMarginPerUnit(line));
+    }
+
+    [Fact]
+    public void RealizedMarginTotal_vermenigvuldigt_met_het_aantal_stuks()
+    {
+        var line = new QuoteLine { Qty = 3, UnitPrice = 100, Margin = 25, MarginKind = PercentOrAmount.Percentage };
+
+        Assert.Equal(75m, QuoteCalculations.RealizedMarginTotal(line));
+    }
+
     private static string Money(decimal n) => $"€{n:0.##}";
 }
