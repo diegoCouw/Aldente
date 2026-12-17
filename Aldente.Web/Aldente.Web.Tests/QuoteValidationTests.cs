@@ -161,4 +161,65 @@ public class QuoteValidationTests
 
         Assert.DoesNotContain(issues, i => i.Message == "prijs ontbreekt");
     }
+
+    [Fact]
+    public void Validate_meldt_geen_ontbrekende_btw_als_requireVat_niet_aanstaat()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Rimadesio";
+        group.Lines[0].UnitPrice = 100;
+        group.Lines[0].VatPercent = null;
+        quote.Groups.Add(group);
+
+        var issues = QuoteValidation.Validate(quote);
+
+        Assert.DoesNotContain(issues, i => i.Message.Contains("btw"));
+    }
+
+    [Fact]
+    public void Validate_meldt_ontbrekende_btw_als_requireVat_aanstaat_en_de_regel_een_prijs_heeft()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Rimadesio";
+        group.Lines[0].UnitPrice = 100;
+        group.Lines[0].VatPercent = null;
+        quote.Groups.Add(group);
+
+        var issues = QuoteValidation.Validate(quote, requireVat: true);
+
+        Assert.Contains(issues, i => i.Where == "Groep 1 (Tafel), regel 1" && i.Message.Contains("btw"));
+    }
+
+    [Fact]
+    public void Validate_meldt_geen_ontbrekende_btw_als_requireVat_aanstaat_maar_de_btw_al_ingevuld_is()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Rimadesio";
+        group.Lines[0].UnitPrice = 100;
+        group.Lines[0].VatPercent = 21;
+        quote.Groups.Add(group);
+
+        var issues = QuoteValidation.Validate(quote, requireVat: true);
+
+        Assert.DoesNotContain(issues, i => i.Message.Contains("btw"));
+    }
+
+    [Fact]
+    public void Validate_meldt_geen_ontbrekende_btw_als_requireVat_aanstaat_maar_de_prijs_in_afwachting_is()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Rimadesio";
+        group.Lines[0].UnitPrice = null;
+        group.Lines[0].IsPricePending = true;
+        group.Lines[0].VatPercent = null;
+        quote.Groups.Add(group);
+
+        var issues = QuoteValidation.Validate(quote, requireVat: true);
+
+        Assert.DoesNotContain(issues, i => i.Message.Contains("btw"));
+    }
 }

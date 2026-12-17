@@ -516,7 +516,7 @@
     /// false terug (de aanroeper drukt dan niet af/maakt geen PDF).
     private async Task<bool> CheckCompleteAsync(string action)
     {
-        var issues = QuoteValidation.Validate(_quote, Catalog.GroupCatalog);
+        var issues = QuoteValidation.Validate(_quote, Catalog.GroupCatalog, requireVat: _showInclVat);
         if (issues.Count == 0)
         {
             return true;

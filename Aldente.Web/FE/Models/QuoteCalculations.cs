@@ -7,8 +7,10 @@ namespace Aldente.Web.Models;
 /// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
 public static class QuoteCalculations
 {
-    /// Vast btw-percentage voor de incl./excl. btw-checkbox op de offerte (roadmap-stap 18): nog niet
-    /// instelbaar per regel/project, enkel dit ene percentage voor de hele offerte.
+    /// Vast btw-percentage, enkel als terugvalwaarde voor diensten en extra regels (die geen eigen
+    /// <see cref="QuoteLine.VatPercent"/> hebben): voor offerteregels zelf wordt voortaan het btw-percentage
+    /// per regel gebruikt (zie <see cref="PriceInclVat"/>), verplicht ingevuld zodra de incl./excl.
+    /// btw-checkbox aanstaat (zie QuoteValidation.Validate, requireVat).
     public const decimal VatRate = 21m;
 
     /// Margebedrag per stuk, bovenop de kostprijs (een opslag, niet een aftrek). Nul zonder kostprijs of marge.
@@ -72,6 +74,15 @@ public static class QuoteCalculations
 
     public static decimal LineTotal(QuoteLine line) => DiscountedUnitPrice(line) * line.Qty;
 
+    /// Verkoopprijs incl. btw per stuk, vóór korting (het incl.-btw-equivalent van <see cref="SalePriceExclVat"/>,
+    /// voor de doorgestreepte oude prijs als de incl./excl. btw-checkbox aanstaat).
+    public static decimal? SalePriceInclVat(QuoteLine line) =>
+        SalePriceExclVat(line) is decimal price ? price * (1 + (line.VatPercent ?? 0) / 100m) : null;
+
+    /// Totaal incl. btw voor het volledige aantal stuks van deze regel (het incl.-btw-equivalent van
+    /// <see cref="LineTotal"/>).
+    public static decimal LineTotalInclVat(QuoteLine line) => (PriceInclVat(line) ?? 0) * line.Qty;
+
     /// Werkelijke marge op deze regel, per stuk: verkoopprijs na korting min kostprijs. Dit is wat er écht op
     /// deze regel verdiend wordt (zie de margeknop bij het totaal) - in tegenstelling tot
     /// <see cref="MarginAmount"/>, die de opslag zelf is, los van een eventuele korting erna. Nul zonder
@@ -82,8 +93,9 @@ public static class QuoteCalculations
     /// Werkelijke marge op deze regel, voor het volledige aantal stuks.
     public static decimal RealizedMarginTotal(QuoteLine line) => RealizedMarginPerUnit(line) * line.Qty;
 
-    /// Verkoopprijs incl. btw per stuk, na korting (enkel zichtbaar voor de gebruiker bij het bewerken van de
-    /// groep - nooit afgedrukt, de offerte zelf toont enkel excl. btw).
+    /// Verkoopprijs incl. btw per stuk, na korting: zowel voor de interne weergave bij het bewerken van de groep,
+    /// als voor de offerte zelf zodra de incl./excl. btw-checkbox aanstaat (roadmap-stap 18) - vereist dan wel
+    /// een ingevuld <see cref="QuoteLine.VatPercent"/> (zie QuoteValidation.Validate, requireVat).
     public static decimal? PriceInclVat(QuoteLine line)
     {
         if (line.UnitPrice is null) return null;
@@ -101,10 +113,16 @@ public static class QuoteCalculations
 
     public static QuoteTotals ComputeTotals(Quote quote)
     {
-        var totalExclVat = quote.Groups.SelectMany(g => g.Lines).Where(l => !l.IsVariant).Sum(LineTotal)
-            + quote.Services.Sum(ServiceLineTotal);
+        var lines = quote.Groups.SelectMany(g => g.Lines).Where(l => !l.IsVariant).ToList();
+        var totalExclVat = lines.Sum(LineTotal) + quote.Services.Sum(ServiceLineTotal);
         var netExclVat = totalExclVat + quote.ExtraLines.Sum(e => e.Amount);
-        return new QuoteTotals(totalExclVat, netExclVat);
+
+        // Incl. btw: per offerteregel haar eigen percentage (VatPercent); diensten en extra regels hebben geen
+        // eigen percentage, dus die vallen terug op VatRate (zie het commentaar daarbij).
+        var totalInclVat = lines.Sum(LineTotalInclVat) + quote.Services.Sum(s => ServiceLineTotal(s) * (1 + VatRate / 100m));
+        var netInclVat = totalInclVat + quote.ExtraLines.Sum(e => e.Amount * (1 + VatRate / 100m));
+
+        return new QuoteTotals(totalExclVat, netExclVat, totalInclVat, netInclVat);
     }
 
     /// Offertenummer: yyyyMMdd_&lt;NaamInCamelCase&gt;, bv. 20240729_KimDannyDeVogel.

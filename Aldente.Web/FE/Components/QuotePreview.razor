@@ -135,10 +135,10 @@
                                 {
                                     @if (QuoteCalculations.HasDiscount(measureLine))
                                     {
-                                        <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(measureLine)!.Value)</span>
-                                        <span class="discount-tag">@QuoteCalculations.DiscountLabel(measureLine, Money)</span>
+                                        <span class="old-price">@Money(DisplayOldPrice(measureLine))</span>
+                                        <span class="discount-tag">@DisplayDiscountLabel(measureLine, total: false)</span>
                                     }
-                                    @Money(QuoteCalculations.DiscountedUnitPrice(measureLine))
+                                    @Money(DisplayUnitPrice(measureLine))
                                 }
                             </div>
                             <div class="total">
@@ -147,10 +147,10 @@
                                     <div>
                                         @if (QuoteCalculations.HasDiscount(measureLine))
                                         {
-                                            <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(measureLine)!.Value * measureLine.Qty)</span>
-                                            <span class="discount-tag">@QuoteCalculations.DiscountLabel(measureLine, Money, total: true)</span>
+                                            <span class="old-price">@Money(DisplayOldPrice(measureLine) * measureLine.Qty)</span>
+                                            <span class="discount-tag">@DisplayDiscountLabel(measureLine, total: true)</span>
                                         }
-                                        @Money(QuoteCalculations.LineTotal(measureLine))
+                                        @Money(DisplayLineTotal(measureLine))
                                     </div>
                                 }
                                 @if (PriceNoteText(measureLine) is string measureNote)
@@ -168,12 +168,12 @@
                 case PreviewBlockKind.Totals:
                     <div class="blk totals" role="button" tabindex="0" title="Klik om extra regels te bewerken"
                          @onclick="EditExtraLines" @onkeydown="OnExtraLinesKeyDown">
-                        <div class="row"><span>@TotalLabel</span><span>@Money(DisplayAmount(Totals.TotalExclVat))</span></div>
+                        <div class="row"><span>@TotalLabel</span><span>@Money(ShowInclVat ? Totals.TotalInclVat : Totals.TotalExclVat)</span></div>
                         @foreach (var extra in Quote.ExtraLines)
                         {
-                            <div class="row"><span>@extra.Label</span><span>@Money(DisplayAmount(extra.Amount))</span></div>
+                            <div class="row"><span>@extra.Label</span><span>@Money(DisplayExtra(extra.Amount))</span></div>
                         }
-                        <div class="row net"><span>@NetLabel</span><span>@Money(DisplayAmount(Totals.NetExclVat))</span></div>
+                        <div class="row net"><span>@NetLabel</span><span>@Money(ShowInclVat ? Totals.NetInclVat : Totals.NetExclVat)</span></div>
                         @MarginPanel()
                         <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                     </div>
@@ -324,10 +324,10 @@
                                             {
                                                 @if (QuoteCalculations.HasDiscount(line))
                                                 {
-                                                    <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(line)!.Value)</span>
-                                                    <span class="discount-tag">@QuoteCalculations.DiscountLabel(line, Money)</span>
+                                                    <span class="old-price">@Money(DisplayOldPrice(line))</span>
+                                                    <span class="discount-tag">@DisplayDiscountLabel(line, total: false)</span>
                                                 }
-                                                @Money(QuoteCalculations.DiscountedUnitPrice(line))
+                                                @Money(DisplayUnitPrice(line))
                                             }
                                         </div>
                                         <div class="total">
@@ -336,10 +336,10 @@
                                                 <div>
                                                     @if (QuoteCalculations.HasDiscount(line))
                                                     {
-                                                        <span class="old-price">@Money(QuoteCalculations.SalePriceExclVat(line)!.Value * line.Qty)</span>
-                                                        <span class="discount-tag">@QuoteCalculations.DiscountLabel(line, Money, total: true)</span>
+                                                        <span class="old-price">@Money(DisplayOldPrice(line) * line.Qty)</span>
+                                                        <span class="discount-tag">@DisplayDiscountLabel(line, total: true)</span>
                                                     }
-                                                    @Money(QuoteCalculations.LineTotal(line))
+                                                    @Money(DisplayLineTotal(line))
                                                 </div>
                                             }
                                             @if (PriceNoteText(line) is string priceNote)
@@ -357,12 +357,12 @@
                             case PreviewBlockKind.Totals:
                                 <div class="blk totals" role="button" tabindex="0" title="Klik om extra regels te bewerken"
                                      @onclick="EditExtraLines" @onkeydown="OnExtraLinesKeyDown">
-                                    <div class="row"><span>@TotalLabel</span><span>@Money(DisplayAmount(Totals.TotalExclVat))</span></div>
+                                    <div class="row"><span>@TotalLabel</span><span>@Money(ShowInclVat ? Totals.TotalInclVat : Totals.TotalExclVat)</span></div>
                                     @foreach (var extra in Quote.ExtraLines)
                                     {
-                                        <div class="row"><span>@extra.Label</span><span>@Money(DisplayAmount(extra.Amount))</span></div>
+                                        <div class="row"><span>@extra.Label</span><span>@Money(DisplayExtra(extra.Amount))</span></div>
                                     }
-                                    <div class="row net"><span>@NetLabel</span><span>@Money(DisplayAmount(Totals.NetExclVat))</span></div>
+                                    <div class="row net"><span>@NetLabel</span><span>@Money(ShowInclVat ? Totals.NetInclVat : Totals.NetExclVat)</span></div>
                                     @MarginPanel()
                                     <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                                 </div>
@@ -560,26 +560,47 @@
     private string TotalLabel => ShowInclVat ? "Totaal incl. btw" : "Totaal zonder btw";
     private string NetLabel => ShowInclVat ? "Totaal netto incl. btw" : "Totaal netto excl. btw";
 
-    private decimal DisplayAmount(decimal exclVat) => ShowInclVat ? exclVat * (1 + QuoteCalculations.VatRate / 100m) : exclVat;
+    /// Extra regels hebben geen eigen btw-percentage (zie QuoteExtraLine), dus die vallen terug op het vaste
+    /// percentage (zie QuoteCalculations.VatRate) - in tegenstelling tot offerteregels, die hun eigen
+    /// VatPercent gebruiken (zie DisplayUnitPrice e.a. hieronder).
+    private decimal DisplayExtra(decimal exclVat) => ShowInclVat ? exclVat * (1 + QuoteCalculations.VatRate / 100m) : exclVat;
+
+    private decimal LineVatMultiplier(QuoteLine line) => 1 + (line.VatPercent ?? 0) / 100m;
+
+    private decimal DisplayUnitPrice(QuoteLine line) =>
+        ShowInclVat ? QuoteCalculations.PriceInclVat(line) ?? 0 : QuoteCalculations.DiscountedUnitPrice(line);
+
+    private decimal DisplayOldPrice(QuoteLine line) =>
+        ShowInclVat ? QuoteCalculations.SalePriceInclVat(line) ?? 0 : QuoteCalculations.SalePriceExclVat(line) ?? 0;
+
+    private decimal DisplayLineTotal(QuoteLine line) =>
+        ShowInclVat ? QuoteCalculations.LineTotalInclVat(line) : QuoteCalculations.LineTotal(line);
+
+    /// Korting als leesbare tekst, incl. btw als de checkbox aanstaat (enkel relevant voor een vast
+    /// kortingsbedrag - een percentage-korting blijft hetzelfde percentage, ongeacht btw).
+    private string? DisplayDiscountLabel(QuoteLine line, bool total) =>
+        QuoteCalculations.DiscountLabel(line, amount => Money(ShowInclVat ? amount * LineVatMultiplier(line) : amount), total);
 
     /// Marge per meubel (roadmap-stap 17): puur informatief voor de gebruiker zelf, nooit afgedrukt (zie
     /// MarginPanel, enkel zichtbaar op het scherm). Variant-regels en regels zonder kostprijs tellen niet mee,
-    /// net als bij Totals hierboven.
-    private IReadOnlyList<(string Name, decimal MarginExclVat)> MarginRows =>
+    /// net als bij Totals hierboven. Incl. btw gebruikt het btw-percentage van de regel zelf (0% zolang dat
+    /// nog niet ingevuld is) - dit paneel staat los van de incl./excl. btw-checkbox en vereist dus geen
+    /// ingevulde btw (in tegenstelling tot de offerte zelf, zie QuoteValidation.Validate).
+    private IReadOnlyList<(string Name, decimal MarginExclVat, decimal MarginInclVat)> MarginRows =>
         Quote.Groups.SelectMany(g => g.Lines)
             .Where(l => !l.IsVariant && l.UnitPrice is not null)
             .Select(l => (
                 Name: string.IsNullOrWhiteSpace(l.Description) ? (l.Brand ?? "Meubel") : l.Description,
-                MarginExclVat: QuoteCalculations.RealizedMarginTotal(l)))
+                MarginExclVat: QuoteCalculations.RealizedMarginTotal(l),
+                MarginInclVat: QuoteCalculations.RealizedMarginTotal(l) * LineVatMultiplier(l)))
             .ToList();
 
     private decimal TotalMarginExclVat => MarginRows.Sum(r => r.MarginExclVat);
+    private decimal TotalMarginInclVat => MarginRows.Sum(r => r.MarginInclVat);
 
     private bool _showMarginPanel;
 
     private void ToggleMarginPanel() => _showMarginPanel = !_showMarginPanel;
-
-    private static decimal InclVat(decimal exclVat) => exclVat * (1 + QuoteCalculations.VatRate / 100m);
 
     private RenderFragment MarginPanel() => __builder =>
     {
@@ -597,11 +618,11 @@
                     <tbody>
                         @foreach (var row in MarginRows)
                         {
-                            <tr><td>@row.Name</td><td>@Money(row.MarginExclVat)</td><td>@Money(InclVat(row.MarginExclVat))</td></tr>
+                            <tr><td>@row.Name</td><td>@Money(row.MarginExclVat)</td><td>@Money(row.MarginInclVat)</td></tr>
                         }
                     </tbody>
                     <tfoot>
-                        <tr><td>Totaal</td><td>@Money(TotalMarginExclVat)</td><td>@Money(InclVat(TotalMarginExclVat))</td></tr>
+                        <tr><td>Totaal</td><td>@Money(TotalMarginExclVat)</td><td>@Money(TotalMarginInclVat)</td></tr>
                     </tfoot>
                 </table>
             </div>

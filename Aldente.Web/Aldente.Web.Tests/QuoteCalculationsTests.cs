@@ -376,5 +376,77 @@ public class QuoteCalculationsTests
         Assert.Equal(75m, QuoteCalculations.RealizedMarginTotal(line));
     }
 
+    [Fact]
+    public void SalePriceInclVat_is_null_zonder_kostprijs()
+    {
+        var line = new QuoteLine { UnitPrice = null, VatPercent = 21 };
+
+        Assert.Null(QuoteCalculations.SalePriceInclVat(line));
+    }
+
+    [Fact]
+    public void SalePriceInclVat_telt_het_btw_percentage_op_bij_de_verkoopprijs_voor_korting()
+    {
+        // Kostprijs € 100, marge 25% -> verkoopprijs € 125, btw 21% -> € 151,25.
+        var line = new QuoteLine { UnitPrice = 100, Margin = 25, MarginKind = PercentOrAmount.Percentage, VatPercent = 21 };
+
+        Assert.Equal(151.25m, QuoteCalculations.SalePriceInclVat(line));
+    }
+
+    [Fact]
+    public void LineTotalInclVat_is_nul_zonder_kostprijs()
+    {
+        var line = new QuoteLine { Qty = 3, UnitPrice = null, VatPercent = 21 };
+
+        Assert.Equal(0m, QuoteCalculations.LineTotalInclVat(line));
+    }
+
+    [Fact]
+    public void LineTotalInclVat_telt_btw_op_en_vermenigvuldigt_met_het_aantal_stuks()
+    {
+        // Kostprijs € 100, geen marge/korting -> € 100 per stuk, btw 21% -> € 121, x 2 stuks -> € 242.
+        var line = new QuoteLine { Qty = 2, UnitPrice = 100, VatPercent = 21 };
+
+        Assert.Equal(242m, QuoteCalculations.LineTotalInclVat(line));
+    }
+
+    [Fact]
+    public void ComputeTotals_incl_btw_gebruikt_het_btw_percentage_per_regel()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        quote.Groups =
+        [
+            new QuoteGroup
+            {
+                Name = "Tafel",
+                Lines =
+                [
+                    new QuoteLine { Qty = 1, UnitPrice = 100, VatPercent = 21 },
+                    new QuoteLine { Qty = 1, UnitPrice = 100, VatPercent = 6 },
+                ],
+            },
+        ];
+        quote.ExtraLines = [];
+
+        var totals = QuoteCalculations.ComputeTotals(quote);
+
+        Assert.Equal(200m, totals.TotalExclVat);
+        Assert.Equal(227m, totals.TotalInclVat);
+    }
+
+    [Fact]
+    public void ComputeTotals_incl_btw_valt_voor_diensten_en_extra_regels_terug_op_het_vaste_percentage()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        quote.Groups = [];
+        quote.Services = [new ServiceLine { PriceKind = ServicePriceKind.Flat, Price = 100 }];
+        quote.ExtraLines = [new QuoteExtraLine { Label = "Levering", Amount = 50 }];
+
+        var totals = QuoteCalculations.ComputeTotals(quote);
+
+        Assert.Equal(121m, totals.TotalInclVat);
+        Assert.Equal(181.5m, totals.NetInclVat);
+    }
+
     private static string Money(decimal n) => $"€{n:0.##}";
 }

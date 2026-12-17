@@ -9,7 +9,12 @@ public static class QuoteValidation
     /// geef je hier null/leeg mee: dan wordt enkel gecontroleerd dat een groep een naam heeft, niet dat ze in
     /// een lijst voorkomt.
     /// </param>
-    public static List<QuoteIssue> Validate(Quote quote, IReadOnlyCollection<string>? groupCatalog = null)
+    /// <param name="requireVat">
+    /// Zodra de incl./excl. btw-checkbox aanstaat (roadmap-stap 18): de offerte toont dan de prijs incl. btw per
+    /// regel (zie QuoteCalculations.PriceInclVat), dus moet <see cref="QuoteLine.VatPercent"/> ingevuld zijn
+    /// voor elke regel met een prijs.
+    /// </param>
+    public static List<QuoteIssue> Validate(Quote quote, IReadOnlyCollection<string>? groupCatalog = null, bool requireVat = false)
     {
         var issues = new List<QuoteIssue>();
         void Add(string where, string message) => issues.Add(new QuoteIssue(where, message));
@@ -67,6 +72,10 @@ public static class QuoteValidation
                 if (line.Qty <= 0) Add(where, "aantal ontbreekt");
                 if (!line.IsBrandless && Blank(line.Brand)) Add(where, "merk ontbreekt");
                 if (!line.IsPricePending && line.UnitPrice is null) Add(where, "prijs ontbreekt");
+                if (requireVat && !line.IsPricePending && line.UnitPrice is not null && line.VatPercent is null)
+                {
+                    Add(where, "btw ontbreekt (nodig zolang \"Incl. btw\" aanstaat)");
+                }
             }
         }
 
