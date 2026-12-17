@@ -1077,7 +1077,9 @@ plannen):
     alle getoonde/afgedrukte prijzen omschakelt tussen incl. en excl. btw. Nu staat alles enkel excl. btw (zie
     §4). Nog te verduidelijken: geldt dit enkel voor het scherm, of ook voor wat er afgedrukt/als PDF bewaard
     wordt; en welk btw-percentage (vast 21%, of per regel/project instelbaar).
-19. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
+19. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure. **Niet dringend** (op
+    vraag van Diego, 2026-12-17): de app wordt eerst op **één pc** gereleaset/in gebruik genomen; dit punt komt
+    pas daarna aan bod, zie §7 "Huidig doel: release op 1 pc".
 20. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
     raadplegen vanuit de offerte, met de oorspronkelijke aankoopprijs en een `DateOnly`-veld ("in voorraad
     sinds") voor eventuele historiek. Bewust een **klein, apart onderdeel**, niet de hoofdfunctie van de app.
@@ -1091,13 +1093,20 @@ wensen). De `notas.txt`-ideeën zijn ondertussen uitgeklaard en als concrete sta
 de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 
 **Vóór `1.0`** (zie ook de voorwaarden in de root `CLAUDE.md`)
-1. **Kalibratie op echt papier.** Het tekstvlak (55 mm boven, 25 mm onder, 20 mm zijkant) is geschat uit een
-   scheve foto, nog niet gemeten op het echte voorgedrukte papier. Nodig: de testpagina (§4 punt 9) afdrukken
-   op het voorgedrukte blad, enkel- én dubbelzijdig, en de afwijking per zijde instellen.
-2. **Echte test op printer en gsm.** Alles tot nu toe is enkel in headless Edge gecontroleerd; mobiele layout
-   en het echt afdrukken/PDF-maken op een telefoon zijn nog niet op een echt toestel geprobeerd.
-3. **Gedeelde opslag werkt, of is bewust (nog) niet nodig** — zie roadmap-stap 17.
-4. **Diego gebruikt de app dagelijks** voor echte offertes.
+1. ~~**Kalibratie op echt papier.**~~ — **klaar**: getest en bevestigd op het echte voorgedrukte papier via een
+   echte printer; dit werkt.
+2. ~~**Echte test op printer.**~~ — **klaar**, zie punt 1 hierboven. **Gsm nog niet getest**: mobiele layout en
+   het echt afdrukken/PDF-maken op een telefoon zijn nog niet op een echt toestel geprobeerd.
+3. **Gedeelde opslag werkt, of is bewust (nog) niet nodig** — zie roadmap-stap 19. **Bewust uitgesteld**: Diego
+   wil de app eerst op **één pc** releasen/in gebruik nemen; de gedeelde opslag/BE is daarvoor niet dringend en
+   komt pas later aan bod.
+4. **Diego gebruikt de app dagelijks** voor echte offertes — nog bezig, zie hieronder het doel "release op 1 pc".
+
+**Huidig doel: release op 1 pc** (op vraag van Diego, 2026-12-17) — de app eerst bruikbaar/stabiel krijgen voor
+dagelijks gebruik op één pc, vóór de gedeelde opslag (roadmap-stap 19) en het magazijn/stockbeheer
+(roadmap-stap 20) aan bod komen. Concreet betekent dit: de drie **gerapporteerde problemen** hieronder
+(klantenbestand/stockdatabank, afdrukschaal, e-mail) en eventueel punten 17-18 (marge-analyse, btw-knop) eerst
+verder uitklaren/oplossen, vóór aan de gedeelde opslag begonnen wordt.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - **Merk per regel i.p.v. per groep** (nu staat merk/meubel al per regel in Blazor — even navragen of dit
