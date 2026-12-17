@@ -1062,6 +1062,11 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     headless Edge: juiste meubelnamen in de popover, paginacount (aantal bladen) blijft ongewijzigd bij
     openen/sluiten (de popover staat los van de document-flow, zodat de paginering er niet door verspringt).
 
+49. **Stockdatabank: hint bij de categorie-select als een merk nog geen categorie heeft** (gemeld door Diego,
+    na punt 46): toewijzen aan een categorie was al mogelijk sinds punt 46, maar bleef onduidelijk zolang er
+    voor dat merk nog geen enkele categorie bestond. Hover over de select toont nu "Geen categorie voor dit
+    merk beschikbaar - gebruik \"+ Nieuwe categorie...\" om er een aan te maken." in dat geval.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
@@ -1146,8 +1151,9 @@ de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 
 **Huidig doel: release op 1 pc** (op vraag van Diego, 2026-12-17) — de app eerst bruikbaar/stabiel krijgen voor
 dagelijks gebruik op één pc, vóór de gedeelde opslag (roadmap-stap 19) en het magazijn/stockbeheer
-(roadmap-stap 20) aan bod komen. Punten 17 en 18 (margeknop, btw-checkbox) zijn ondertussen klaar (§4 punten
-47-48); de stockdatabank blijft het enige nog openstaande punt hieronder vóór de gedeelde opslag.
+(roadmap-stap 20) aan bod komen. Alle gerapporteerde problemen hierboven zijn ondertussen opgelost (§4 punten
+42-49); enkel "gsm nog niet getest" (punt 2 hierboven) en "Diego gebruikt de app dagelijks" (punt 4) staan nog
+open vóór de gedeelde opslag.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - **Merk per regel i.p.v. per groep** (nu staat merk/meubel al per regel in Blazor — even navragen of dit
@@ -1187,10 +1193,11 @@ gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./exc
 
 **Gerapporteerde problemen (`notas.txt`, 2026-12-17)**
 - ~~**Afdrukken is niet 1:1-schaal**~~ — **bevestigd in orde** door Diego op een echte afdruk, zie §4 punt 45.
-- ~~**Klantenbestand werkt niet goed**~~ — twee concrete oorzaken gevonden en opgelost: de merk-dropdown bij een
-  offerteregel werkte niet (ontbrekende datalist, zie §4 punt 42) en een opgeslagen offerte zette zijn klant
-  niet automatisch in het klantenbestand (zie §4 punt 44). **Stockdatabank**: nog steeds vaag gemeld, nog te
-  verduidelijken wélk concreet probleem zich daar voordoet (welke actie, welke foutmelding/afwijkend gedrag).
+- ~~**Klantenbestand werkt niet goed, idem stockdatabank**~~ — drie concrete oorzaken gevonden en opgelost: de
+  merk-dropdown bij een offerteregel werkte niet (ontbrekende datalist, zie §4 punt 42), een opgeslagen offerte
+  zette zijn klant niet automatisch in het klantenbestand (zie §4 punt 44), en in de stockdatabank kon je een
+  bestaand meubel niet aan een categorie toevoegen (zie §4 punt 46, plus een hover-hint als een merk nog geen
+  categorie heeft).
 - ~~**E-mail komt niet proper over**~~ — bleek te gaan over het e-mailadres dat nergens op de offerte zelf
   stond: nu zichtbaar onder het adres, zie §4 punt 43.
 
