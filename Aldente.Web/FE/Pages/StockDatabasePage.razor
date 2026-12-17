@@ -293,6 +293,7 @@
     {
         var key = brand + "␟" + item.Name;
         var draft = ItemDraftFor(key, item);
+        var categories = Catalog.CategoriesFor(brand);
         <details class="stock-item">
             <summary>
                 <span class="grow">@item.Name</span>
@@ -308,9 +309,10 @@
                         <input @bind="draft.Name" @bind:event="oninput" />
                     </label>
                     <label>Categorie
-                        <select @bind="draft.Category" @bind:event="oninput">
+                        <select @bind="draft.Category" @bind:event="oninput"
+                                title="@(categories.Count == 0 ? "Geen categorie voor dit merk beschikbaar - gebruik \"+ Nieuwe categorie...\" om er een aan te maken." : null)">
                             <option value="">Geen categorie</option>
-                            @foreach (var c in Catalog.CategoriesFor(brand))
+                            @foreach (var c in categories)
                             {
                                 <option value="@c">@c</option>
                             }
