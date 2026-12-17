@@ -40,6 +40,10 @@
                                     {
                                         <div>Tel: @Quote.Phone</div>
                                     }
+                                    @if (!string.IsNullOrWhiteSpace(Quote.Email))
+                                    {
+                                        <div>@Quote.Email</div>
+                                    }
                                     @if (MissingCustomerFields().Count > 0)
                                     {
                                         <div class="missing">⚠ nog in te vullen: @string.Join(", ", MissingCustomerFields())</div>
@@ -219,6 +223,10 @@
                                                 @if (!string.IsNullOrWhiteSpace(Quote.Phone))
                                                 {
                                                     <div>Tel: @Quote.Phone</div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(Quote.Email))
+                                                {
+                                                    <div>@Quote.Email</div>
                                                 }
                                                 @if (MissingCustomerFields().Count > 0)
                                                 {
