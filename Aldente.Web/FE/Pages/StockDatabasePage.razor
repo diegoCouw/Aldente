@@ -156,10 +156,16 @@
     {
         public string Name = "";
         public string Category = "";
+        public string NewCategoryName = "";
         public decimal? Price;
         public decimal?[] Dim = new decimal?[3];
         public DimUnit DimUnit = DimUnit.Cm;
     }
+
+    /// Sentinel-waarde voor de optie "+ Nieuwe categorie..." in de Categorie-select van een bestaand meubel:
+    /// laat toe om meteen vanuit dat meubel een nieuwe categorie aan te maken, zonder eerst naar de
+    /// "Nieuwe categorie"-knop bovenaan het merk te moeten gaan.
+    private const string NewCategorySentinel = "__nieuw__";
 
     private void GoBack() => Nav.NavigateTo("/");
 
@@ -308,8 +314,15 @@
                             {
                                 <option value="@c">@c</option>
                             }
+                            <option value="@NewCategorySentinel">+ Nieuwe categorie...</option>
                         </select>
                     </label>
+                    @if (draft.Category == NewCategorySentinel)
+                    {
+                        <label>Nieuwe categorie
+                            <input @bind="draft.NewCategoryName" @bind:event="oninput" placeholder="bv. Zetels" />
+                        </label>
+                    }
                     <label>Prijs
                         <input type="number" min="0" step="any" @bind="draft.Price" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" />
                     </label>
@@ -385,11 +398,17 @@
     private static CatalogItem ToCatalogItem(ItemDraft draft, string name) => new()
     {
         Name = name,
-        Category = string.IsNullOrWhiteSpace(draft.Category) ? null : draft.Category.Trim(),
+        Category = ResolveCategory(draft),
         Price = draft.Price,
         Dim = [.. draft.Dim],
         DimUnit = draft.DimUnit,
     };
+
+    private static string? ResolveCategory(ItemDraft draft)
+    {
+        var raw = draft.Category == NewCategorySentinel ? draft.NewCategoryName : draft.Category;
+        return string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
+    }
 
     // ---- nieuw meubel toevoegen, binnen een categorie (of "Geen categorie") ----
     private RenderFragment AddItemRow(string brand, string? category) => __builder =>
