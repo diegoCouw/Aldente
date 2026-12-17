@@ -417,6 +417,7 @@
             var record = await Repo.SaveAsync(_quote);
             _quote.Id = record.Id;
             await SaveDraftAsync();
+            await Clients.SaveFromQuoteAsync(_quote);
             _baseline = JsonSerializer.Serialize(_quote);
             var savedAt = DateTime.Parse(record.SavedAt, null, DateTimeStyles.RoundtripKind);
             Notify($"Opgeslagen om {savedAt.ToLocalTime():HH:mm}");
