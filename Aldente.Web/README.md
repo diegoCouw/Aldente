@@ -1039,8 +1039,17 @@ plannen):
     diensten, groepen/regels per groep in één dialoog, extra regels, voorwaarden); het zijformulier is
     verdwenen. Lijstbeheer (groepen/merken/meubels/klantenbestand) zit in een eigen dialoog ("Lijsten
     beheren" in de werkbalk), los van één specifieke offerte.
-17. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
-18. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
+17. **Totale marge analytisch beschikbaar**: de marge (verkoop- min aankoopprijs) moet niet enkel in de
+    prijsberekening van één regel zichtbaar zijn, maar ook **samengevat per volledig project/offerte** en
+    **doorzoekbaar per meubel** (welke marge haalt dit meubel-model over alle offertes heen). Vereist
+    waarschijnlijk een eigen overzichtsscherm; moet nog verder uitgeklaard worden met Diego (welke periode,
+    welke filters, enkel afgewerkte/verkochte offertes of ook concepten).
+18. **Incl./excl. btw-knop**: een algemene schakelaar (vermoedelijk in de werkbalk, naast de papiersoort) die
+    alle getoonde/afgedrukte prijzen omschakelt tussen incl. en excl. btw. Nu staat alles enkel excl. btw (zie
+    §4). Nog te verduidelijken: geldt dit enkel voor het scherm, of ook voor wat er afgedrukt/als PDF bewaard
+    wordt; en welk btw-percentage (vast 21%, of per regel/project instelbaar).
+19. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure.
+20. **Magazijn/stockbeheer** (nieuwe, aparte feature, pas ná de gedeelde opslag): voorraad bijhouden en
     raadplegen vanuit de offerte, met de oorspronkelijke aankoopprijs en een `DateOnly`-veld ("in voorraad
     sinds") voor eventuele historiek. Bewust een **klein, apart onderdeel**, niet de hoofdfunctie van de app.
 
@@ -1074,9 +1083,10 @@ de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 - Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (het technische `Id` is wel uniek); eventueel
   een volgnummer toevoegen.
 
-**Nieuwe ideeën van Diego (`notas.txt`) — uitgeklaard, zie roadmap §6 punten 10-16 en 18**
-Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16) en ná
-(punt 18) de gedeelde opslag geplaatst — zie §6 voor de volledige lijst. Details per punt:
+**Nieuwe ideeën van Diego (`notas.txt`) — uitgeklaard, zie roadmap §6 punten 10-16, 17-18 en 20**
+Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16), nog vóór de
+gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./excl. btw) en ná de gedeelde opslag
+(punt 20) geplaatst — zie §6 voor de volledige lijst. Details per punt:
 - ~~**Lettertype**~~ (§6-10) — **klaar**, zie §4 punt 15.
 - ~~**Financiële velden per regel**~~ (§6-11) en ~~**Korting per regel/stuk**~~ (§6-12) — **klaar**, zie §4 punt 16.
 - ~~**Variant-checkbox per regel**~~ (§6-13): dit **is** de vroeger verwijderde "variant"-functie, nu duidelijker
@@ -1090,9 +1100,22 @@ Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóó
   §4 punt 18.
 - ~~**Interactieve invoer**~~ (§6-16): klik-op-de-plaats-zelf-invullen i.p.v. het zijformulier. **Klaar**, zie
   §4 punten 19-23 (het zijformulier is volledig verdwenen).
-- **Magazijn/stockluik** (§6-18): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
+- **Magazijn/stockluik** (§6-20): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
   historiek, raadpleegbaar vanuit de offerte) — expliciet pas **ná** de gedeelde opslag/BE gepland, bewust
   een klein, apart onderdeel, niet de hoofdfunctie van de app.
+- **Totale marge analytisch + per meubel** (§6-17) en **incl./excl. btw-knop** (§6-18): nieuw op 2026-12-17,
+  nog niet verder uitgeklaard (zie §6 voor de open vragen per punt).
+
+**Gerapporteerde problemen (`notas.txt`, 2026-12-17) — nog te reproduceren/verduidelijken met Diego**
+- **Afdrukken is niet 1:1-schaal**: de afgedrukte/PDF-grootte komt niet overeen met de echte A4-afmetingen
+  (vermoedelijk de browser's eigen afdrukschaal/"passend maken op de pagina" i.p.v. 100%/werkelijke grootte -
+  te controleren of dit via `printInterop`/een afdrukinstelling te forceren is, of dat Diego dit zelf in het
+  afdrukvenster moet aanvinken).
+- **Klantenbestand werkt niet goed, idem voor de stockdatabank**: vaag gemeld, nog te verduidelijken wélk
+  concreet probleem (welke actie, welke foutmelding/afwijkend gedrag) vooraleer dit opgelost kan worden.
+- **E-mail komt niet proper over**: mailen gebeurt niet meer vanuit de app zelf (zie roadmap-stap 7, bewust
+  geschrapt) - te verduidelijken of dit over de legacy Angular-app (`App/`) gaat, of over hoe de PDF/afdruk
+  eruitziet nadat Diego ze zelf buiten de app om mailt.
 
 **Kleinere technische verbeteringen**
 - `App/` (legacy) blijft ongewijzigd tot de Blazor-versie dezelfde functies heeft — dan pas beslissen of/hoe
