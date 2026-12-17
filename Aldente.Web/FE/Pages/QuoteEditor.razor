@@ -29,12 +29,8 @@
             </div>
         </details>
 
-        <button type="button" class="pill accent" @onclick="PrintQuote" title="Offerte afdrukken">
+        <button type="button" class="pill accent" @onclick="PrintQuote" title="Offerte afdrukken - kies in het afdrukvenster zelf een printer of 'Opslaan als PDF'">
             <Icon Name="printer" /> Afdrukken
-        </button>
-
-        <button type="button" class="pill" @onclick="ExportPdf" title="Offerte als PDF opslaan (volledig, ongeacht de afdrukopties hieronder)">
-            <Icon Name="file-pdf" /> PDF
         </button>
 
         <button type="button" class="pill" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, categorie, standaardprijs en -afmetingen">
@@ -113,12 +109,6 @@
 <QuoteLibraryDialog @ref="_libraryDialog" QuoteIsDirty="IsDirty" CurrentQuoteId="_quote.Id"
                      OnOpenQuote="OpenSavedQuote" OnDuplicateQuote="DuplicateSavedQuote" OnQuoteDeleted="HandleQuoteDeleted"
                      OnCatalogChanged="StateHasChanged" />
-
-@* Verborgen, volledige weergave (blanco papier + achterzijde) voor de PDF-export: de PDF is altijd volledig,
-   ongeacht de gekozen afdrukmodus/achterzijde-optie hierboven (zie README §4 "Afdrukken"). *@
-<div class="export-stage" aria-hidden="true">
-    <QuotePreview Quote="_quote" Mode="PrintMode.Blank" ShowBack="true" />
-</div>
 
 <div class="preview-pane">
     <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack"
@@ -495,25 +485,6 @@
         try
         {
             await JS.InvokeVoidAsync("printInterop.printWithTitle", _quote.Number);
-        }
-        catch (JSDisconnectedException)
-        {
-            // Pagina is ondertussen weg: niets meer te doen.
-        }
-    }
-
-    /// Drukt de verborgen, altijd-volledige weergave af ("export-stage" hierboven) via de browser's eigen
-    /// "Opslaan als PDF"; zo blijft de tekst selecteerbaar, zonder een aparte PDF-library nodig te hebben.
-    private async Task ExportPdf()
-    {
-        if (!await CheckCompleteAsync("een PDF maakt"))
-        {
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("printInterop.printExport", _quote.Number);
         }
         catch (JSDisconnectedException)
         {

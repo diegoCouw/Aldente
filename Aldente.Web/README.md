@@ -930,6 +930,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     1 nieuwe unit test (`Validate_merkloze_regel_meldt_geen_ontbrekend_merk`) - **132 tests**, was 131.
     `dotnet build` 0/0. Getest via headless Edge: vinkje aanvinken schakelt het Merk-veld meteen uit.
 
+38. **PDF-knop weggehaald: enkel nog "Afdrukken"** (op vraag van Diego: Afdrukken en "als PDF opslaan" komen op
+    hetzelfde neer, want de browser's eigen afdrukvenster laat je bij "Afdrukken" al kiezen tussen een echte
+    printer en "Opslaan als PDF"). De aparte "PDF"-knop, `ExportPdf()`, de verborgen altijd-volledige
+    "export-stage"-weergave (`<QuotePreview Mode="PrintMode.Blank" ShowBack="true" />`) en de bijhorende
+    `printInterop.printExport`/`exporting-pdf`-CSS zijn verwijderd; "Afdrukken" drukt nu gewoon de zichtbare
+    weergave af (met de huidige papiersoort/achterzijde-keuze), net als een gewone afdruk voorheen al deed.
+    `dotnet build` 0/0, 132 tests ongewijzigd. Getest via headless Edge: werkbalk toont enkel nog "Afdrukken".
+
 
 ## 5. Techniek
 
