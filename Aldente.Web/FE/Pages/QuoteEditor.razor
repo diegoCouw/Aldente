@@ -78,10 +78,10 @@
             </select>
         </label>
 
-        <label class="switch" title="Voorwaarden op de achterzijde tonen en afdrukken">
-            <input type="checkbox" @bind="_showBack" @bind:event="oninput" @bind:after="SaveShowBackPreference" />
+        <label class="switch" title="Toont/verbergt de achterzijde enkel hier op het scherm; heeft geen invloed op wat er afgedrukt/als PDF bewaard wordt - dat volgt altijd uit de papiersoort hierboven">
+            <input type="checkbox" @bind="_showBackOnScreen" @bind:event="oninput" @bind:after="SaveShowBackOnScreenPreference" />
             <span class="switch-track"><span class="switch-thumb"></span></span>
-            Achterzijde (voorwaarden)
+            Achterzijde tonen (scherm)
         </label>
     </div>
 </header>
@@ -111,7 +111,7 @@
                      OnCatalogChanged="StateHasChanged" />
 
 <div class="preview-pane">
-    <QuotePreview Quote="_quote" Mode="_mode" ShowBack="_showBack"
+    <QuotePreview Quote="_quote" Mode="_mode" ShowBackOnScreen="_showBackOnScreen"
                   OnEditCustomer="OpenCustomerDialog" OnEditPlaceDate="OpenPlaceDateDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog"
                   OnEditGroup="OpenGroupDialog" OnGroupsReordered="Touch" OnEditExtraLines="OpenExtraLinesDialog" OnEditTerms="OpenTermsDialog" />
 </div>
@@ -123,7 +123,7 @@
 
     private Quote _quote = QuoteFactory.EmptyQuote();
     private PrintMode _mode = PrintMode.Preprinted;
-    private bool _showBack;
+    private bool _showBackOnScreen = true;
     private PrintSettingsDialog? _printSettingsDialog;
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
@@ -162,23 +162,26 @@
         await Clients.EnsureLoadedAsync();
 
         _mode = SettingsStore.Current.Mode;
-        _showBack = SettingsStore.Current.ShowBack;
+        _showBackOnScreen = SettingsStore.Current.ShowBackOnScreen;
 
         _baseline = InitialBaseline();
     }
 
-    /// Bewaart de gekozen afdrukmodus/achterzijde als voorkeur (`aldente.print`, net als de marges/kalibratie),
-    /// zodat een volgende offerte/sessie er meteen mee start i.p.v. telkens terug te vallen op de ingebakken
-    /// standaardwaarden in PrintSettingsData.
+    /// Bewaart de gekozen afdrukmodus als voorkeur (`aldente.print`, net als de marges/kalibratie), zodat een
+    /// volgende offerte/sessie er meteen mee start i.p.v. telkens terug te vallen op de ingebakken
+    /// standaardwaarde in PrintSettingsData. Wat er effectief afgedrukt/als PDF bewaard wordt, volgt altijd
+    /// rechtstreeks uit de modus (zie QuotePreview): blanco papier drukt logo/voettekst/voorwaarden altijd af,
+    /// voorgedrukt papier nooit.
     private Task SaveModePreference()
     {
         SettingsStore.Current.Mode = _mode;
         return SettingsStore.SaveAsync();
     }
 
-    private Task SaveShowBackPreference()
+    /// Puur een scherm-voorkeur (zie QuotePreview.ShowBackOnScreen): heeft geen invloed op het afdrukken/de PDF.
+    private Task SaveShowBackOnScreenPreference()
     {
-        SettingsStore.Current.ShowBack = _showBack;
+        SettingsStore.Current.ShowBackOnScreen = _showBackOnScreen;
         return SettingsStore.SaveAsync();
     }
 

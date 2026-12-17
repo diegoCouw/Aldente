@@ -1,7 +1,9 @@
 namespace Aldente.Web.Models;
 
-/// Marges en kalibratie voor het afdrukken (mm), en de voorkeur voor afdrukmodus/achterzijde waarmee een
-/// nieuwe offerte start. De standaardwaarden passen bij Aldente's voorgedrukt papier.
+/// Marges en kalibratie voor het afdrukken (mm), en de voorkeur voor afdrukmodus/achterzijde-op-het-scherm
+/// waarmee een nieuwe offerte start. De standaardwaarden passen bij Aldente's voorgedrukt papier.
+/// <see cref="ShowBackOnScreen"/> is puur een scherm-gemak (zie QuotePreview): wat er effectief afgedrukt/als
+/// PDF bewaard wordt, volgt altijd rechtstreeks uit <see cref="Mode"/>, nooit uit dit veld.
 public class PrintSettingsData
 {
     public double Top { get; set; } = 55;
@@ -12,5 +14,5 @@ public class PrintSettingsData
     public double BackX { get; set; }
     public double BackY { get; set; }
     public PrintMode Mode { get; set; } = PrintMode.Preprinted;
-    public bool ShowBack { get; set; }
+    public bool ShowBackOnScreen { get; set; } = true;
 }

@@ -7,7 +7,7 @@
 @inject IJSRuntime JS
 @inject PrintSettingsStore SettingsStore
 
-<div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBack ? "" : "no-back")"
+<div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBackOnScreenEffective ? "" : "no-back")"
      style="--body-top: @(SettingsStore.Current.Top)mm; --body-bottom: @(SettingsStore.Current.Bottom)mm; --body-side: @(SettingsStore.Current.Side)mm; --front-x: @(SettingsStore.Current.FrontX)mm; --front-y: @(SettingsStore.Current.FrontY)mm; --back-x: @(SettingsStore.Current.BackX)mm; --back-y: @(SettingsStore.Current.BackY)mm;">
 
     <div class="measure body" @ref="_measureRef" aria-hidden="true">
@@ -183,10 +183,11 @@
     </div>
 
     @* ============ Offertepagina's (voorkant + achterkant) ============ *@
-    @foreach (var page in _pages)
+    @for (var pageIndex = 0; pageIndex < _pages.Count; pageIndex++)
     {
+        var page = _pages[pageIndex];
         <div class="spread">
-            <section class="sheet">
+            <section class="sheet @(pageIndex == 0 ? "first-sheet" : "")">
                 <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
                 <div class="body">
                     @foreach (var idx in page)
@@ -369,9 +370,9 @@
                     <div>www.aldenteinterieur.be - info@aldenteinterieur.be - BTW BE 0456575832 - FORTIS BE 62 0013 8077 2061</div>
                 </footer>
             </section>
-            @if (ShowBack)
+            @if (PrintsBack)
             {
-                <section class="sheet backside">
+                <section class="sheet backside @(ShowBackOnScreenEffective ? "" : "screen-only-hidden")">
                     <div class="ghost conditions">
                         @foreach (var c in Conditions.Blocks)
                         {
@@ -428,9 +429,9 @@
                 <div>www.aldenteinterieur.be - info@aldenteinterieur.be - BTW BE 0456575832 - FORTIS BE 62 0013 8077 2061</div>
             </footer>
         </section>
-        @if (ShowBack)
+        @if (PrintsBack)
         {
-            <section class="sheet backside">
+            <section class="sheet backside @(ShowBackOnScreenEffective ? "" : "screen-only-hidden")">
                 <div class="ghost conditions">
                     @foreach (var c in Conditions.Blocks)
                     {
@@ -474,9 +475,23 @@
     [Parameter]
     public PrintMode Mode { get; set; } = PrintMode.Blank;
 
-    /// Achterzijde met de algemene voorwaarden tonen (en afdrukken).
+    /// Toont/verbergt de achterzijde enkel op het scherm (puur gemak tijdens het bewerken, bv. minder scrollen
+    /// als je de voorwaarden toch niet wil nalezen) - heeft geen enkele invloed op wat er afgedrukt/als PDF
+    /// bewaard wordt, dat volgt altijd rechtstreeks uit <see cref="PrintsBack"/>.
     [Parameter]
-    public bool ShowBack { get; set; } = true;
+    public bool ShowBackOnScreen { get; set; } = true;
+
+    /// Logo/voettekst/achterzijde (voorwaarden) worden afgedrukt op basis van de papiersoort, niet van een
+    /// losse schakelaar: op blanco papier staat niets daarvan al voorgedrukt, dus die horen er altijd bij; op
+    /// voorgedrukt papier staat dat al op het papier zelf, dus mag het nooit mee afgedrukt worden (anders komt
+    /// er - omdat de voorwaarden-tekst dan via de "ghost"-opmaak onzichtbaar is - een lege achterzijde-pagina
+    /// tussen de offertepagina's in).
+    private bool PrintsBack => Mode == PrintMode.Blank;
+
+    /// Of de achterzijde ook écht op het scherm getoond wordt: enkel relevant als er sowieso een achterzijde
+    /// afgedrukt wordt (blanco papier) - op voorgedrukt papier is er sowieso nooit een achterzijde, ongeacht
+    /// ShowBackOnScreen.
+    private bool ShowBackOnScreenEffective => PrintsBack && ShowBackOnScreen;
 
     /// Geklikt op het klant/adresblok (roadmap-stap 16): opent de bewerk-dialoog in QuoteEditor.
     [Parameter]

@@ -74,10 +74,16 @@ body.modal-open {
         display: none !important;
     }
 
+    /* "!important" op padding/overflow (niet enkel op display): QuoteEditor.razor.css's eigen
+       ".preview-pane { padding: 16px 0 }" krijgt via Blazor's CSS-isolatie een scope-attribuut op de
+       selector, wat de specificiteit hoger maakt dan deze gewone klasse-selector hier - zonder
+       "!important" bleef die padding dus ook tijdens het afdrukken/als PDF bewaren bestaan, met een
+       (bijna) lege extra pagina na het eerste blad en nog een op het einde tot gevolg (16px ≈ 4,2mm:
+       net genoeg om het eerste/laatste blad van exact 297mm over de paginagrens te duwen). */
     .preview-pane {
         display: block !important;
-        overflow: visible;
-        padding: 0;
+        overflow: visible !important;
+        padding: 0 !important;
     }
 
     body.printing-test .toolbar,

@@ -175,7 +175,7 @@
     gap: 8px;
 }
 
-/* CSS-only toggleschakelaar voor "Achterzijde (voorwaarden)": duidelijker dan een losse checkbox. */
+/* CSS-only toggleschakelaar voor "Achterzijde tonen (scherm)": duidelijker dan een losse checkbox. */
 .switch {
     display: inline-flex;
     align-items: center;

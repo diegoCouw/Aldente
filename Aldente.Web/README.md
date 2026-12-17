@@ -938,6 +938,51 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     weergave af (met de huidige papiersoort/achterzijde-keuze), net als een gewone afdruk voorheen al deed.
     `dotnet build` 0/0, 132 tests ongewijzigd. Getest via headless Edge: werkbalk toont enkel nog "Afdrukken".
 
+39. **Wat er afgedrukt wordt volgt nu de papiersoort, niet een eigen schakelaar - én geen blanco pagina's meer**
+    (op vraag van Diego, na het testen van punt 38 hierboven: "als ik aanduid blanco papier dan moet het logo +
+    voorwaarden altijd afgedrukt worden ongeacht de achterzijde-schakelaar; bij voorgedrukt papier wil ik enkel
+    de offertetekst, zonder logo/voorwaarden/voettekst" - plus: "als ik druk op afdrukken dan staan er vaak
+    blanco pagina's tussen, dit mag niet").
+    - **Papiersoort bepaalt het afdrukken, niet een losse schakelaar**: `QuotePreview` kreeg een private,
+      berekende `PrintsBack => Mode == PrintMode.Blank`: blanco papier drukt logo/voettekst/achterzijde nu altijd
+      af (er staat nog niets voorgedrukt op dat papier), voorgedrukt papier drukt ze nooit af (dat staat al op
+      het papier zelf) en genereert daardoor ook geen enkele achterzijde-pagina meer.
+    - **De bestaande "Achterzijde"-schakelaar in de werkbalk blijft bestaan, maar is nu zuiver cosmetisch**
+      (op vraag van Diego, die hem puur gebruikt om de achterzijde op het scherm te verbergen/tonen tijdens het
+      bewerken, zonder dat het iets aan het afdrukken mag veranderen): `QuotePreview.ShowBackOnScreen` (nieuwe
+      `[Parameter]`, default `true`) bepaalt enkel of de achterzijde **op het scherm** zichtbaar is, onafhankelijk
+      van `PrintsBack`. Technisch: de achterzijde-`<section>` wordt nog steeds gewoon gerenderd zodra `PrintsBack`
+      waar is, maar krijgt een CSS-klasse `screen-only-hidden` als `ShowBackOnScreen` uit staat; een nieuwe regel
+      `@media screen { .sheet.backside.screen-only-hidden { display: none; } }` verbergt ze dan enkel op het
+      scherm (nooit bij `@media print`). `QuoteEditor` noemt de schakelaar voortaan "Achterzijde tonen (scherm)",
+      met een tooltip die expliciet zegt dat ze niets aan het afdrukken verandert; bewaard in `aldente.print` als
+      `ShowBackOnScreen` (zelfde patroon als de papiersoort zelf).
+    - **Twee onafhankelijke oorzaken van blanco pagina's gevonden en opgelost** (enkel zichtbaar via een écht
+      gegenereerde PDF, niet via CSS-media-emulatie - zie `Aldente.Web/FE/wwwroot/js/printInterop.js` voor hoe er
+      afgedrukt wordt):
+      1. Elk blad (`.sheet`) kreeg `break-after: page;`, ook het allerlaatste blad van het hele document - een
+         gekende eigenaardigheid van Chromium's afdruk-/PDF-motor is dat een geforceerde pagina-afbreking ná het
+         allerlaatste element nog een extra, volledig lege pagina toevoegt. **Opgelost** door de strategie om te
+         draaien: `break-before: page;` op elk blad, behalve het allereerste blad van het hele document (nieuwe
+         `first-sheet`-klasse, toegekend via een `@for`-lus i.p.v. `@foreach` zodat de index gekend is) - zo
+         bestaat er nooit een afbreking ná het laatste blad.
+      2. De écht hardnekkige oorzaak: `.preview-pane` (de scrollbare omkadering rond de A4-weergave, in
+         `QuoteEditor.razor.css`) heeft op het scherm `padding: 16px 0`; de afdruk-regel in `wwwroot/css/app.css`
+         zette die terug naar `padding: 0`, maar zonder `!important` - en verloor zo de specificiteit-wedstrijd
+         van Blazor's CSS-isolatie: die voegt aan élke regel in een `.razor.css`-bestand een scope-attribuut toe
+         (bv. `.preview-pane[b-xxxxx]`), wat de selector specifieker maakt dan de gewone klasse-selector in
+         `app.css`. Daardoor bleef er bij het afdrukken/als PDF bewaren altijd 16px (≈ 4,2mm) padding-boven en
+         -onder over, waardoor de inhoud net genoeg verschoof om het eerste/laatste blad (exact 297mm,
+         A4-hoogte) over de paginagrens te duwen - vandaar telkens een bijna lege vervolgpagina na het eerste
+         blad, en nog een helemaal op het einde (bij **zowel** blanco als voorgedrukt papier, want dit raakt elk
+         blad, niet enkel de achterzijde). **Opgelost** met `!important` op `padding`/`overflow` in die
+         afdruk-regel (naast `display`, dat al `!important` had).
+    - **Geverifieerd met een écht gegenereerde PDF** (headless Chrome via het Chrome DevTools Protocol,
+      `Page.printToPDF` - headless Edge gaf hier "Printing is not available", vermoedelijk bedrijfsbeleid; enkel
+      Chrome werkte): zowel blanco als voorgedrukt papier geven nu exact het juiste aantal pagina's (6 resp. 3)
+      zonder enkele lege pagina - gecontroleerd via de werkelijke inhoudslengte van elke pagina in de PDF.
+    `dotnet build` 0/0, 132 tests ongewijzigd (zuiver UI/opmaak/CSS, geen nieuwe berekeningen).
+
 
 ## 5. Techniek
 

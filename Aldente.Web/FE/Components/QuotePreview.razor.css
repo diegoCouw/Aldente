@@ -43,7 +43,23 @@
     overflow: hidden;
     margin: 0 0 10mm;
     box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
-    break-after: page;
+}
+
+/* Paginascheiding bij het afdrukken: bewust "break-before" op elk blad behalve het allereerste (i.p.v.
+   "break-after" op elk blad), want een geforceerde pagina-afbreking na het allerlaatste blad in het document
+   laat Chromium's afdruk-/PDF-motor een extra, volledig lege pagina na afdrukken toevoegen - een gekend
+   browser-eigenaardigheid. Met enkel "break-before" (en niet op het eerste blad) bestaat dat laatste blad
+   nooit, dus kan dat nooit gebeuren. */
+@media print {
+    .sheet {
+        break-before: page;
+    }
+
+    /* Niet op het allereerste blad van het hele document (zie QuotePreview.razor: "first-sheet"-klasse op het
+       eerste blad) - anders zou er vóór de offerte zelf een overbodige lege eerste pagina bijkomen. */
+    .sheet.first-sheet {
+        break-before: auto;
+    }
 }
 
 /* ---- Voorgedrukte elementen (logo, voettekst, voorwaarden) ---- */
@@ -644,6 +660,15 @@
 .signatures .box {
     height: 40mm;
     border-bottom: 0.3mm solid #1a1a1a;
+}
+
+/* De "Achterzijde (voorwaarden)"-schakelaar in de werkbalk verbergt de achterzijde enkel op het scherm (puur
+   gemak tijdens het bewerken) - bij het afdrukken/als PDF bewaren blijft ze altijd gewoon meetellen, ongeacht
+   deze klasse (enkel "@media screen", nooit "@media print"). */
+@media screen {
+    .sheet.backside.screen-only-hidden {
+        display: none;
+    }
 }
 
 /* ---- Achterkant: algemene voorwaarden ---- */
