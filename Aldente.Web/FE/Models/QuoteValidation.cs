@@ -65,7 +65,7 @@ public static class QuoteValidation
                 var line = group.Lines[li];
                 var where = $"{label}, regel {li + 1}";
                 if (line.Qty <= 0) Add(where, "aantal ontbreekt");
-                if (Blank(line.Brand)) Add(where, "merk ontbreekt");
+                if (!line.IsBrandless && Blank(line.Brand)) Add(where, "merk ontbreekt");
                 if (line.UnitPrice is null) Add(where, "prijs ontbreekt");
             }
         }

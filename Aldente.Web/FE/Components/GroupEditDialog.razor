@@ -68,7 +68,11 @@
                         </div>
                         <div class="d-field s4">
                             <label>Merk
-                                <input @bind="l.Brand" @bind:event="oninput" placeholder="Merk" list="merken-catalogus-dlg" />
+                                <input @bind="l.Brand" @bind:event="oninput" placeholder="Merk" list="merken-catalogus-dlg" disabled="@l.IsBrandless" />
+                            </label>
+                            <label class="brandless-check" title="Dit object heeft geen merk - merk wordt dan niet verplicht voor deze regel">
+                                <input type="checkbox" @bind="l.IsBrandless" />
+                                Merkloos
                             </label>
                         </div>
                         <div class="d-field s6">
@@ -299,6 +303,7 @@
     {
         Qty = l.Qty,
         Brand = l.Brand,
+        IsBrandless = l.IsBrandless,
         Description = l.Description,
         Dim = [.. l.Dim],
         DimUnit = l.DimUnit,

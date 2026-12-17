@@ -923,6 +923,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     vraagt bevestiging (geannuleerd → blijft, bevestigd → weg); "Klanten"-knop in de werkbalk navigeert naar
     `/klanten`. `dotnet build` 0/0.
 
+37. **"Merkloos"-vinkje per regel** (op vraag van Diego: niet elk object heeft een merk, bv. zelf gemaakt/
+    onbekend - het merk mag dan niet verplicht zijn bij de controle vóór afdrukken/PDF). `QuoteLine.IsBrandless`
+    (nieuw veld): een checkbox naast het "Merk"-veld in `GroupEditDialog` ("Merkloos"), die dat veld voor die
+    regel uitschakelt; `QuoteValidation.Validate` slaat de "merk ontbreekt"-melding over voor zo'n regel.
+    1 nieuwe unit test (`Validate_merkloze_regel_meldt_geen_ontbrekend_merk`) - **132 tests**, was 131.
+    `dotnet build` 0/0. Getest via headless Edge: vinkje aanvinken schakelt het Merk-veld meteen uit.
+
+
 ## 5. Techniek
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis

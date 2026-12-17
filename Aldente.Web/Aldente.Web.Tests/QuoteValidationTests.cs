@@ -131,4 +131,19 @@ public class QuoteValidationTests
         Assert.Contains(issues, i => i.Where == "Groep 1 (Tafel), regel 1" && i.Message == "merk ontbreekt");
         Assert.Contains(issues, i => i.Where == "Groep 1 (Tafel), regel 1" && i.Message == "prijs ontbreekt");
     }
+
+    [Fact]
+    public void Validate_merkloze_regel_meldt_geen_ontbrekend_merk()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "";
+        group.Lines[0].IsBrandless = true;
+        group.Lines[0].UnitPrice = 1;
+        quote.Groups.Add(group);
+
+        var issues = QuoteValidation.Validate(quote);
+
+        Assert.DoesNotContain(issues, i => i.Message == "merk ontbreekt");
+    }
 }

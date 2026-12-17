@@ -45,3 +45,28 @@
     padding: 0;
     accent-color: var(--accent);
 }
+
+/* Zelfde opzet als .variant-check hierboven, voor het "Merkloos"-vinkje naast het Merk-veld. */
+.brandless-check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5d5751;
+    cursor: pointer;
+}
+
+.brandless-check:has(input:checked) {
+    color: var(--accent-dark);
+}
+
+.brandless-check input {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    accent-color: var(--accent);
+}

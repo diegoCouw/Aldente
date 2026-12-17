@@ -9,6 +9,10 @@ public class QuoteLine
     /// Merk, bv. "Rimadesio". Staat op de regel, niet op de groep.
     public string? Brand { get; set; }
 
+    /// Merkloos: dit object heeft geen merk (bv. zelf gemaakt/onbekend) - maakt <see cref="Brand"/> niet
+    /// verplicht voor deze regel bij de controle vóór afdrukken/PDF.
+    public bool IsBrandless { get; set; }
+
     /// Meubel/model, bv. "Catifa 46".
     public string Description { get; set; } = "";
 
