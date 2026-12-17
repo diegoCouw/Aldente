@@ -1050,6 +1050,13 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     21% (`QuoteCalculations.VatRate`). Voorkeur bewaard in `aldente.print`, net als de afdrukmodus. Getest via
     headless Edge: totalen en extra-regels (incl. korting) herberekenen correct bij het aanvinken.
 
+48. **Margeknop bij het totaal** (§6-17, uitgewerkt op 2026-12-17): knop "Marge" naast het totalenblok opent een
+    popover met de werkelijke marge (verkoopprijs na korting min kostprijs) per meubel en op het totaal van het
+    project, met een kolom excl. en incl. btw. Puur voor de gebruiker zelf, staat nooit op de offerte/afdruk.
+    Nieuw: `QuoteCalculations.RealizedMarginPerUnit`/`-Total`. `dotnet build` 0/0, 133 -> 136 tests. Getest via
+    headless Edge: juiste meubelnamen in de popover, paginacount (aantal bladen) blijft ongewijzigd bij
+    openen/sluiten (de popover staat los van de document-flow, zodat de paginering er niet door verspringt).
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
@@ -1103,11 +1110,8 @@ plannen):
     diensten, groepen/regels per groep in één dialoog, extra regels, voorwaarden); het zijformulier is
     verdwenen. Lijstbeheer (groepen/merken/meubels/klantenbestand) zit in een eigen dialoog ("Lijsten
     beheren" in de werkbalk), los van één specifieke offerte.
-17. **Margeknop bij het totaal** (verduidelijkt door Diego, 2026-12-17): naast/bij het totaalbedrag een knop die
-    een beknopt overzicht toont van de marge (verkoop- min aankoopprijs) **per meubel**, en daaronder de marge
-    **op het totaal van het project**, telkens met een kolom incl. btw en een kolom excl. btw. Puur informatief
-    voor de gebruiker zelf (wat verdien je op dit project) - niet bedoeld om af te drukken. Nog uit te klaren:
-    exacte lay-out (tabel in een klein paneel/popover?) en of dit per groep of alleen in totaal getoond wordt.
+17. ~~**Margeknop bij het totaal**~~ — **klaar**, zie §4 punt 48. Popover bij het totalenblok, per meubel + op
+    het totaal, met een kolom excl. en incl. btw; puur voor de gebruiker zelf, nooit afgedrukt.
 18. ~~**Incl./excl. btw-checkbox naast de afdrukknop**~~ — **klaar**, zie §4 punt 47. Vast btw-percentage van
     21%, voorkeur bewaard per toestel (niet per offerte) in `aldente.print`, net als de afdrukmodus.
 19. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure. **Niet dringend** (op
@@ -1137,9 +1141,8 @@ de rest hieronder nog te bespreken/prioriteren. Geen van deze is al begonnen.
 
 **Huidig doel: release op 1 pc** (op vraag van Diego, 2026-12-17) — de app eerst bruikbaar/stabiel krijgen voor
 dagelijks gebruik op één pc, vóór de gedeelde opslag (roadmap-stap 19) en het magazijn/stockbeheer
-(roadmap-stap 20) aan bod komen. Concreet betekent dit: de drie **gerapporteerde problemen** hieronder
-(klantenbestand/stockdatabank, afdrukschaal, e-mail) en eventueel punten 17-18 (marge-analyse, btw-knop) eerst
-verder uitklaren/oplossen, vóór aan de gedeelde opslag begonnen wordt.
+(roadmap-stap 20) aan bod komen. Punten 17 en 18 (margeknop, btw-checkbox) zijn ondertussen klaar (§4 punten
+47-48); de stockdatabank blijft het enige nog openstaande punt hieronder vóór de gedeelde opslag.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - **Merk per regel i.p.v. per groep** (nu staat merk/meubel al per regel in Blazor — even navragen of dit
@@ -1174,8 +1177,7 @@ gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./exc
 - **Magazijn/stockluik** (§6-20): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
   historiek, raadpleegbaar vanuit de offerte) — expliciet pas **ná** de gedeelde opslag/BE gepland, bewust
   een klein, apart onderdeel, niet de hoofdfunctie van de app.
-- **Margeknop bij het totaal** (§6-17): verduidelijkt door Diego op 2026-12-17 (zie §6 voor de concrete
-  omschrijving) — nog te bouwen.
+- ~~**Margeknop bij het totaal**~~ (§6-17) — **klaar**, zie §4 punt 48.
 - ~~**Incl./excl. btw-checkbox naast "Afdrukken"**~~ (§6-18) — **klaar**, zie §4 punt 47.
 
 **Gerapporteerde problemen (`notas.txt`, 2026-12-17)**
