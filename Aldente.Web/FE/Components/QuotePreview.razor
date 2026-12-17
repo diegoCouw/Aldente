@@ -168,12 +168,12 @@
                 case PreviewBlockKind.Totals:
                     <div class="blk totals" role="button" tabindex="0" title="Klik om extra regels te bewerken"
                          @onclick="EditExtraLines" @onkeydown="OnExtraLinesKeyDown">
-                        <div class="row"><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
+                        <div class="row"><span>@TotalLabel</span><span>@Money(DisplayAmount(Totals.TotalExclVat))</span></div>
                         @foreach (var extra in Quote.ExtraLines)
                         {
-                            <div class="row"><span>@extra.Label</span><span>@Money(extra.Amount)</span></div>
+                            <div class="row"><span>@extra.Label</span><span>@Money(DisplayAmount(extra.Amount))</span></div>
                         }
-                        <div class="row net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
+                        <div class="row net"><span>@NetLabel</span><span>@Money(DisplayAmount(Totals.NetExclVat))</span></div>
                         <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                     </div>
                     break;
@@ -356,12 +356,12 @@
                             case PreviewBlockKind.Totals:
                                 <div class="blk totals" role="button" tabindex="0" title="Klik om extra regels te bewerken"
                                      @onclick="EditExtraLines" @onkeydown="OnExtraLinesKeyDown">
-                                    <div class="row"><span>Totaal zonder btw</span><span>@Money(Totals.TotalExclVat)</span></div>
+                                    <div class="row"><span>@TotalLabel</span><span>@Money(DisplayAmount(Totals.TotalExclVat))</span></div>
                                     @foreach (var extra in Quote.ExtraLines)
                                     {
-                                        <div class="row"><span>@extra.Label</span><span>@Money(extra.Amount)</span></div>
+                                        <div class="row"><span>@extra.Label</span><span>@Money(DisplayAmount(extra.Amount))</span></div>
                                     }
-                                    <div class="row net"><span>Totaal netto excl. btw</span><span>@Money(Totals.NetExclVat)</span></div>
+                                    <div class="row net"><span>@NetLabel</span><span>@Money(DisplayAmount(Totals.NetExclVat))</span></div>
                                     <span class="edit-badge" aria-hidden="true">✎ extra regels bewerken</span>
                                 </div>
                                 break;
@@ -483,6 +483,11 @@
     [Parameter]
     public PrintMode Mode { get; set; } = PrintMode.Blank;
 
+    /// Toont alle totalen incl. btw i.p.v. excl. btw (scherm én afdruk/PDF) - zie de checkbox naast
+    /// "Afdrukken" in QuoteEditor. Vast btw-percentage, zie <see cref="QuoteCalculations.VatRate"/>.
+    [Parameter]
+    public bool ShowInclVat { get; set; }
+
     /// Toont/verbergt de achterzijde enkel op het scherm (puur gemak tijdens het bewerken, bv. minder scrollen
     /// als je de voorwaarden toch niet wil nalezen) - heeft geen enkele invloed op wat er afgedrukt/als PDF
     /// bewaard wordt, dat volgt altijd rechtstreeks uit <see cref="PrintsBack"/>.
@@ -549,6 +554,11 @@
     private int GroupIndex(QuoteGroup group) => Quote.Groups.IndexOf(group);
 
     private QuoteTotals Totals => QuoteCalculations.ComputeTotals(Quote);
+
+    private string TotalLabel => ShowInclVat ? "Totaal incl. btw" : "Totaal zonder btw";
+    private string NetLabel => ShowInclVat ? "Totaal netto incl. btw" : "Totaal netto excl. btw";
+
+    private decimal DisplayAmount(decimal exclVat) => ShowInclVat ? exclVat * (1 + QuoteCalculations.VatRate / 100m) : exclVat;
 
     private static readonly CultureInfo NlBe = CultureInfo.GetCultureInfo("nl-BE");
 

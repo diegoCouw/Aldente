@@ -7,6 +7,10 @@ namespace Aldente.Web.Models;
 /// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
 public static class QuoteCalculations
 {
+    /// Vast btw-percentage voor de incl./excl. btw-checkbox op de offerte (roadmap-stap 18): nog niet
+    /// instelbaar per regel/project, enkel dit ene percentage voor de hele offerte.
+    public const decimal VatRate = 21m;
+
     /// Margebedrag per stuk, bovenop de kostprijs (een opslag, niet een aftrek). Nul zonder kostprijs of marge.
     public static decimal MarginAmount(QuoteLine line)
     {

@@ -33,6 +33,12 @@
             <Icon Name="printer" /> Afdrukken
         </button>
 
+        <label class="switch" title="Toont de offerte (scherm én afdruk/PDF) incl. btw i.p.v. excl. btw">
+            <input type="checkbox" @bind="_showInclVat" @bind:event="oninput" @bind:after="SaveShowInclVatPreference" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            Incl. btw
+        </label>
+
         <button type="button" class="pill" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, categorie, standaardprijs en -afmetingen">
             <Icon Name="box" /> Stockdatabank
         </button>
@@ -111,7 +117,7 @@
                      OnCatalogChanged="StateHasChanged" />
 
 <div class="preview-pane">
-    <QuotePreview Quote="_quote" Mode="_mode" ShowBackOnScreen="_showBackOnScreen"
+    <QuotePreview Quote="_quote" Mode="_mode" ShowBackOnScreen="_showBackOnScreen" ShowInclVat="_showInclVat"
                   OnEditCustomer="OpenCustomerDialog" OnEditPlaceDate="OpenPlaceDateDialog" OnEditSubject="OpenSubjectDialog" OnEditServices="OpenServicesDialog"
                   OnEditGroup="OpenGroupDialog" OnGroupsReordered="Touch" OnEditExtraLines="OpenExtraLinesDialog" OnEditTerms="OpenTermsDialog" />
 </div>
@@ -124,6 +130,7 @@
     private Quote _quote = QuoteFactory.EmptyQuote();
     private PrintMode _mode = PrintMode.Preprinted;
     private bool _showBackOnScreen = true;
+    private bool _showInclVat;
     private PrintSettingsDialog? _printSettingsDialog;
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
@@ -163,6 +170,7 @@
 
         _mode = SettingsStore.Current.Mode;
         _showBackOnScreen = SettingsStore.Current.ShowBackOnScreen;
+        _showInclVat = SettingsStore.Current.ShowInclVat;
 
         _baseline = InitialBaseline();
     }
@@ -182,6 +190,14 @@
     private Task SaveShowBackOnScreenPreference()
     {
         SettingsStore.Current.ShowBackOnScreen = _showBackOnScreen;
+        return SettingsStore.SaveAsync();
+    }
+
+    /// In tegenstelling tot ShowBackOnScreen heeft deze keuze wel degelijk invloed op wat er afgedrukt/als
+    /// PDF bewaard wordt (zie QuotePreview.ShowInclVat).
+    private Task SaveShowInclVatPreference()
+    {
+        SettingsStore.Current.ShowInclVat = _showInclVat;
         return SettingsStore.SaveAsync();
     }
 
