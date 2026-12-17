@@ -33,6 +33,13 @@
             </div>
         </section>
 
+        <datalist id="merken-catalogus-dlg">
+            @foreach (var brand in Catalog.BrandCatalog.Keys)
+            {
+                <option value="@brand"></option>
+            }
+        </datalist>
+
         @for (var li = 0; li < _lines.Count; li++)
         {
             var l = _lines[li];
