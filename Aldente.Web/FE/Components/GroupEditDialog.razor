@@ -135,7 +135,11 @@
                     <div class="d-grid">
                         <div class="d-field s6">
                             <label>Kostprijs per stuk (€)
-                                <input type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" />
+                                <input type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" disabled="@l.IsPricePending" />
+                            </label>
+                            <label class="pending-check" title="De prijs is nog niet gekend (bv. nog op te vragen bij de leverancier) - prijs wordt dan niet verplicht voor deze regel, en de offerte toont &quot;in afwachting&quot; i.p.v. een prijs">
+                                <input type="checkbox" @bind="l.IsPricePending" />
+                                In afwachting
                             </label>
                         </div>
                         <div class="d-field s6">
@@ -157,7 +161,7 @@
                     </div>
                     @if (l.UnitPrice is null)
                     {
-                        <p class="d-hint">Nog geen prijs ingevuld.</p>
+                        <p class="d-hint">@(l.IsPricePending ? "Prijs in afwachting - komt zo op de offerte te staan." : "Nog geen prijs ingevuld.")</p>
                     }
                     else
                     {
@@ -310,6 +314,7 @@
         Finish = l.Finish,
         Details = l.Details,
         UnitPrice = l.UnitPrice,
+        IsPricePending = l.IsPricePending,
         PriceNote = l.PriceNote,
         Discount = l.Discount,
         DiscountKind = l.DiscountKind,

@@ -149,9 +149,9 @@
                                         @Money(QuoteCalculations.LineTotal(measureLine))
                                     </div>
                                 }
-                                @if (!string.IsNullOrWhiteSpace(measureLine.PriceNote))
+                                @if (PriceNoteText(measureLine) is string measureNote)
                                 {
-                                    <div class="note">@measureLine.PriceNote</div>
+                                    <div class="note">@measureNote</div>
                                 }
                             </div>
                         </div>
@@ -333,9 +333,9 @@
                                                     @Money(QuoteCalculations.LineTotal(line))
                                                 </div>
                                             }
-                                            @if (!string.IsNullOrWhiteSpace(line.PriceNote))
+                                            @if (PriceNoteText(line) is string priceNote)
                                             {
-                                                <div class="note">@line.PriceNote</div>
+                                                <div class="note">@priceNote</div>
                                             }
                                         </div>
                                     </div>
@@ -757,6 +757,10 @@
             .Select(s => s!.Trim()));
 
     private static bool ShowUnit(QuoteLine line) => line.Qty > 1 && line.UnitPrice is not null;
+
+    /// Tekst onder de prijs: de ingevulde PriceNote, of anders "in afwachting" als de prijs nog niet gekend is.
+    private static string? PriceNoteText(QuoteLine line) =>
+        !string.IsNullOrWhiteSpace(line.PriceNote) ? line.PriceNote : line.IsPricePending ? "in afwachting" : null;
 
     /// "Opmeting" of "Opmeting (3 u)" als het een uurtarief is met een ingevuld aantal uur.
     private static string ServiceTitle(ServiceLine service) =>

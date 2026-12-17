@@ -146,4 +146,19 @@ public class QuoteValidationTests
 
         Assert.DoesNotContain(issues, i => i.Message == "merk ontbreekt");
     }
+
+    [Fact]
+    public void Validate_regel_met_prijs_in_afwachting_meldt_geen_ontbrekende_prijs()
+    {
+        var quote = QuoteFactory.EmptyQuote();
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Rimadesio";
+        group.Lines[0].UnitPrice = null;
+        group.Lines[0].IsPricePending = true;
+        quote.Groups.Add(group);
+
+        var issues = QuoteValidation.Validate(quote);
+
+        Assert.DoesNotContain(issues, i => i.Message == "prijs ontbreekt");
+    }
 }

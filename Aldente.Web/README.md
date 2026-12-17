@@ -983,6 +983,18 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       zonder enkele lege pagina - gecontroleerd via de werkelijke inhoudslengte van elke pagina in de PDF.
     `dotnet build` 0/0, 132 tests ongewijzigd (zuiver UI/opmaak/CSS, geen nieuwe berekeningen).
 
+40. **"In afwachting"-vinkje per regel** (op vraag van Diego: de prijs is soms nog niet gekend, bv. nog op te
+    vragen bij de leverancier - zoals eerder al bij "Merkloos" mag de prijs dan niet verplicht zijn). Zelfde
+    patroon als `IsBrandless`: `QuoteLine.IsPricePending` (nieuw veld) schakelt het Kostprijs-veld in
+    `GroupEditDialog` uit via een "In afwachting"-vinkje; `QuoteValidation.Validate` slaat de "prijs
+    ontbreekt"-melding over voor zo'n regel. Extra: de offerte toont nu automatisch "in afwachting" onder de
+    prijs voor zo'n regel (via een nieuwe `QuotePreview.PriceNoteText`-helper: toont de ingevulde "Tekst onder
+    de prijs" als die er is, anders "in afwachting" als het vinkje aan staat, anders niets) - vroeger moest
+    Diego die tekst zelf intypen in het vrije "Tekst onder de prijs"-veld.
+    1 nieuwe unit test (`Validate_regel_met_prijs_in_afwachting_meldt_geen_ontbrekende_prijs`) - **133 tests**,
+    was 132. `dotnet build` 0/0. Getest via headless Edge op de voorbeeldofferte: vinkje aanvinken schakelt het
+    Kostprijs-veld uit, en na opslaan verschijnt "in afwachting" meteen op de A4-weergave.
+
 
 ## 5. Techniek
 

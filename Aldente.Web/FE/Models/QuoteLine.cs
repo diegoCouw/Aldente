@@ -31,7 +31,12 @@ public class QuoteLine
     /// hieruit berekend: kostprijs + marge, zie <see cref="QuoteCalculations.SalePriceExclVat"/>.
     public decimal? UnitPrice { get; set; }
 
-    /// Vrije tekst die onder de prijs komt, bv. "in afwachting".
+    /// In afwachting: de prijs is nog niet gekend (bv. nog op te vragen bij de leverancier) - maakt
+    /// <see cref="UnitPrice"/> niet verplicht voor deze regel bij de controle vóór afdrukken/PDF, en toont
+    /// "in afwachting" op de offerte i.p.v. een prijs (tenzij <see cref="PriceNote"/> al iets anders zegt).
+    public bool IsPricePending { get; set; }
+
+    /// Vrije tekst die onder de prijs komt, bv. "levertijd 6 weken".
     public string? PriceNote { get; set; }
 
     /// Korting per stuk (optioneel), toegepast op de verkoopprijs excl. btw: telt mee in de echte prijs/het
