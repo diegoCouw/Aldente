@@ -1012,8 +1012,31 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     `document.fonts.status` nog op `"loading"` op het moment dat de eerste paginering al had plaatsgevonden; na
     de fix is dat altijd `"loaded"`.
 
+42. **Merk-dropdown bij een offerteregel werkte niet** (gemeld door Diego: typen filterde niet op de reeds
+    ingevoerde merken uit de stockdatabank). **Oorzaak**: het Merk-veld in `GroupEditDialog` verwees naar
+    `list="merken-catalogus-dlg"`, maar die `<datalist>` bestond gewoon niet in de opmaak - een kopieerfout
+    (enkel de groepsnaam had wel zijn datalist). **Opgelost**: de ontbrekende `<datalist id="merken-catalogus-
+    dlg">` toegevoegd, gevuld met `Catalog.BrandCatalog.Keys` (dezelfde merken als de stockdatabank), eenmalig
+    buiten de regel-lus (niet per regel, anders zouden er dubbele id's ontstaan bij meerdere regels).
+    `dotnet build` 0/0, 133 tests ongewijzigd. Getest via headless Edge: de datalist bevat nu de 5 merken uit
+    de voorbeeld-stockdatabank.
 
-## 5. Techniek
+43. **E-mail nu ook zichtbaar op de offerte, onder het adres** (gevraagd door Diego). Het klantadresblok op de
+    A4-weergave toonde naam/straat/postcode-gemeente/telefoon, maar nooit het e-mailadres (dat stond al wel in
+    `Quote.Email` en in de klant-bewerkdialoog, enkel nooit afgedrukt). `QuotePreview` toont nu ook een regel
+    met `Quote.Email` (als dat ingevuld is), net onder "Tel: ...". `dotnet build` 0/0, 133 tests ongewijzigd.
+    Getest via headless Edge: e-mailadres ingevuld en bewaard, verschijnt meteen op de A4-weergave.
+
+44. **Klant uit een opgeslagen offerte komt nu automatisch in het klantenbestand terecht** (gemeld door Diego:
+    "offertes die opgeslagen zijn hun klanten moeten direct in het klantenbestand ook komen"). **Oorzaak**:
+    `ClientStore.SaveFromQuoteAsync` bestond al (bewaart de klant van een offerte, of werkt een bestaande klant
+    met dezelfde naam bij i.p.v. te verdubbelen), maar werd nergens aangeroepen - `QuoteEditor.SaveQuote()` sloeg
+    enkel de offerte zelf op, niet de klant. **Opgelost**: `SaveQuote()` roept nu ook `Clients.SaveFromQuoteAsync
+    (_quote)` aan. `dotnet build` 0/0, 133 tests ongewijzigd. Getest via headless Edge: `aldente.clients` in
+    localStorage was leeg, na "Opslaan" stond de klant van de offerte er meteen in.
+
+45. **Afdrukschaal bevestigd in orde** (op vraag van Diego, na eerdere twijfel of het afdrukken wel 1:1-schaal
+    gebeurde): Diego bevestigt dat dit in orde is op een echte afdruk - geen actie nodig, open punt gesloten.
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
@@ -1144,16 +1167,14 @@ gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./exc
 - **Totale marge analytisch + per meubel** (§6-17) en **incl./excl. btw-knop** (§6-18): nieuw op 2026-12-17,
   nog niet verder uitgeklaard (zie §6 voor de open vragen per punt).
 
-**Gerapporteerde problemen (`notas.txt`, 2026-12-17) — nog te reproduceren/verduidelijken met Diego**
-- **Afdrukken is niet 1:1-schaal**: de afgedrukte/PDF-grootte komt niet overeen met de echte A4-afmetingen
-  (vermoedelijk de browser's eigen afdrukschaal/"passend maken op de pagina" i.p.v. 100%/werkelijke grootte -
-  te controleren of dit via `printInterop`/een afdrukinstelling te forceren is, of dat Diego dit zelf in het
-  afdrukvenster moet aanvinken).
-- **Klantenbestand werkt niet goed, idem voor de stockdatabank**: vaag gemeld, nog te verduidelijken wélk
-  concreet probleem (welke actie, welke foutmelding/afwijkend gedrag) vooraleer dit opgelost kan worden.
-- **E-mail komt niet proper over**: mailen gebeurt niet meer vanuit de app zelf (zie roadmap-stap 7, bewust
-  geschrapt) - te verduidelijken of dit over de legacy Angular-app (`App/`) gaat, of over hoe de PDF/afdruk
-  eruitziet nadat Diego ze zelf buiten de app om mailt.
+**Gerapporteerde problemen (`notas.txt`, 2026-12-17)**
+- ~~**Afdrukken is niet 1:1-schaal**~~ — **bevestigd in orde** door Diego op een echte afdruk, zie §4 punt 45.
+- ~~**Klantenbestand werkt niet goed**~~ — twee concrete oorzaken gevonden en opgelost: de merk-dropdown bij een
+  offerteregel werkte niet (ontbrekende datalist, zie §4 punt 42) en een opgeslagen offerte zette zijn klant
+  niet automatisch in het klantenbestand (zie §4 punt 44). **Stockdatabank**: nog steeds vaag gemeld, nog te
+  verduidelijken wélk concreet probleem zich daar voordoet (welke actie, welke foutmelding/afwijkend gedrag).
+- ~~**E-mail komt niet proper over**~~ — bleek te gaan over het e-mailadres dat nergens op de offerte zelf
+  stond: nu zichtbaar onder het adres, zie §4 punt 43.
 
 **Kleinere technische verbeteringen**
 - `App/` (legacy) blijft ongewijzigd tot de Blazor-versie dezelfde functies heeft — dan pas beslissen of/hoe
