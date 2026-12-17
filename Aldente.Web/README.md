@@ -1046,9 +1046,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     ongewijzigd.
 
 47. **Incl./excl. btw-checkbox naast "Afdrukken"** (§6-18, uitgewerkt op 2026-12-17): checkbox in de werkbalk die
-    de hele offerte (scherm én afdruk/PDF) omschakelt tussen excl. en incl. btw, tegen een vast percentage van
-    21% (`QuoteCalculations.VatRate`). Voorkeur bewaard in `aldente.print`, net als de afdrukmodus. Getest via
-    headless Edge: totalen en extra-regels (incl. korting) herberekenen correct bij het aanvinken.
+    de hele offerte (scherm én afdruk/PDF) omschakelt tussen excl. en incl. btw. Voorkeur bewaard in
+    `aldente.print`, net als de afdrukmodus. Rekent met het btw-percentage **per offerteregel** (het bestaande
+    "Btw"-veld, tot dan enkel intern gebruikt) - diensten/extra regels hebben geen eigen percentage en vallen
+    terug op een vast percentage van 21% (`QuoteCalculations.VatRate`). Op vraag van Diego (2026-12-17): zodra
+    de checkbox aanstaat, blokkeert "Afdrukken" met de bekende "nog niet alles is ingevuld"-dialoog als een
+    regel met een prijs geen btw-percentage heeft (`QuoteValidation.Validate`, `requireVat`), net als bij een
+    ontbrekend merk of prijs. 10 tests. Getest via headless Edge: printen wordt correct geblokkeerd met "btw
+    ontbreekt" per regel zonder percentage, en totalen/eenheidsprijzen/kortingen herberekenen correct per regel.
 
 48. **Margeknop bij het totaal** (§6-17, uitgewerkt op 2026-12-17): knop "Marge" naast het totalenblok opent een
     popover met de werkelijke marge (verkoopprijs na korting min kostprijs) per meubel en op het totaal van het
