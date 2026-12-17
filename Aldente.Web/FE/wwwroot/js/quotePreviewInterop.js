@@ -1,7 +1,24 @@
 // Meet de beschikbare hoogte van het tekstvlak en de hoogte van elk blok erin,
 // zodat Blazor (QuotePreview.razor) kan bepalen hoe de blokken over de bladen verdeeld worden.
 window.quotePreviewInterop = {
-    measure: function (container) {
+    // "await document.fonts.ready" vóór het meten: het eigen lettertype (Jost, @font-face met
+    // "font-display: swap" in app.css) laadt asynchroon, en tot het klaar is toont de browser tijdelijk een
+    // ietwat kleiner vervanglettertype. Zonder deze wachttijd mat de allereerste paginering (vlak na het
+    // openen van een offerte) soms met dat vervanglettertype - te weinig hoogte per blok - waardoor er een
+    // blok te veel op het eerste blad terechtkwam. Op het scherm viel dat niet op (".sheet" heeft
+    // "overflow: hidden", dus het laatste stukje werd gewoon onzichtbaar afgesneden), maar bij het
+    // afdrukken/als PDF bewaren knipt Chromium niet af: het zet dat laatste stukje gewoon op een extra
+    // pagina - vandaar dat de laatste regels op de afdruk op een volgende pagina belandden, terwijl alles op
+    // het scherm netjes op één blad leek te passen.
+    measure: async function (container) {
+        if (document.fonts && document.fonts.ready) {
+            try {
+                await document.fonts.ready;
+            } catch {
+                // Kan niet wachten (zeldzame browser-eigenaardigheid): gewoon meteen meten, beter dan vastlopen.
+            }
+        }
+
         if (!container) {
             return { available: 0, heights: [] };
         }

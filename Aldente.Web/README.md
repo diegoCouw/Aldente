@@ -995,6 +995,23 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     was 132. `dotnet build` 0/0. Getest via headless Edge op de voorbeeldofferte: vinkje aanvinken schakelt het
     Kostprijs-veld uit, en na opslaan verschijnt "in afwachting" meteen op de A4-weergave.
 
+41. **Laatste regels vielen soms op een volgende pagina bij het afdrukken, terwijl alles op het scherm netjes
+    op één blad leek te passen** (gemeld door Diego met twee foto's: scherm toont alles op blad 1, de afdruk
+    zet de laatste 2 items op blad 2). **Oorzaak**: het eigen lettertype Jost (`@font-face`, `font-display:
+    swap` in `app.css`) laadt asynchroon; de allereerste paginering (`quotePreviewInterop.measure`, vlak na
+    het openen van een offerte) mat soms vóór Jost klaar was, dus met het iets kleinere vervanglettertype - te
+    weinig hoogte per blok, waardoor er een blok te veel op het eerste blad werd ingedeeld. Bevestigd via CDP
+    (`document.fonts.status`): op het moment van de eerste paginering stond dat nog op `"loading"`. Eens
+    ingedeeld wordt nooit automatisch herpagineerd (enkel een latere bewerking triggert dat), dus bleef de
+    verkeerde indeling staan. Op het scherm viel dat niet op, want `.sheet` heeft `overflow: hidden`: het
+    teveel werd gewoon onzichtbaar afgesneden - exact hetzelfde mechanisme als bij de blanco-pagina's uit punt
+    39 hierboven (Chromium knipt bij het afdrukken niet af zoals het scherm, maar zet het teveel op een extra
+    pagina). **Opgelost**: `quotePreviewInterop.measure` wacht nu eerst op `await document.fonts.ready` vóór
+    het meten, zodat zelfs de allereerste paginering altijd met het echte lettertype gebeurt.
+    Geen C#-wijzigingen, dus `dotnet build` 0/0, 133 tests ongewijzigd. Bevestigd via CDP: vóór de fix stond
+    `document.fonts.status` nog op `"loading"` op het moment dat de eerste paginering al had plaatsgevonden; na
+    de fix is dat altijd `"loaded"`.
+
 
 ## 5. Techniek
 
