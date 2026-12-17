@@ -1038,6 +1038,18 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
 45. **Afdrukschaal bevestigd in orde** (op vraag van Diego, na eerdere twijfel of het afdrukken wel 1:1-schaal
     gebeurde): Diego bevestigt dat dit in orde is op een echte afdruk - geen actie nodig, open punt gesloten.
 
+46. **Categorie toevoegen vanuit een bestaand meubel zonder categorie** (gemeld door Diego): de Categorie-select
+    bij een meubel in de stockdatabank toonde enkel al bestaande categorieën voor dat merk; om een nieuwe toe te
+    voegen moest je eerst naar de "Nieuwe categorie"-knop bovenaan het merk. Nieuwe optie
+    "+ Nieuwe categorie..." in diezelfde select opent meteen een tekstveld ter plaatse; `CatalogStore` registreerde
+    een nieuwe categorie al automatisch bij het opslaan, enkel de UI ontbrak. `dotnet build` 0/0, 133 tests
+    ongewijzigd.
+
+47. **Incl./excl. btw-checkbox naast "Afdrukken"** (§6-18, uitgewerkt op 2026-12-17): checkbox in de werkbalk die
+    de hele offerte (scherm én afdruk/PDF) omschakelt tussen excl. en incl. btw, tegen een vast percentage van
+    21% (`QuoteCalculations.VatRate`). Voorkeur bewaard in `aldente.print`, net als de afdrukmodus. Getest via
+    headless Edge: totalen en extra-regels (incl. korting) herberekenen correct bij het aanvinken.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
@@ -1096,10 +1108,8 @@ plannen):
     **op het totaal van het project**, telkens met een kolom incl. btw en een kolom excl. btw. Puur informatief
     voor de gebruiker zelf (wat verdien je op dit project) - niet bedoeld om af te drukken. Nog uit te klaren:
     exacte lay-out (tabel in een klein paneel/popover?) en of dit per groep of alleen in totaal getoond wordt.
-18. **Incl./excl. btw-checkbox naast de afdrukknop** (verduidelijkt door Diego, 2026-12-17): een checkbox in de
-    werkbalk, naast "Afdrukken", die bepaalt of de offerte (scherm én afdruk/PDF) met of zonder btw getoond
-    wordt. Nu staat alles enkel excl. btw (zie §4). Nog uit te klaren: welk btw-percentage (vast 21%, of
-    instelbaar) en of de keuze van de checkbox bij de offerte zelf bewaard moet worden.
+18. ~~**Incl./excl. btw-checkbox naast de afdrukknop**~~ — **klaar**, zie §4 punt 47. Vast btw-percentage van
+    21%, voorkeur bewaard per toestel (niet per offerte) in `aldente.print`, net als de afdrukmodus.
 19. **Gedeelde opslag**: aparte .NET API-backend, lokaal te hosten, later evt. naar Azure. **Niet dringend** (op
     vraag van Diego, 2026-12-17): de app wordt eerst op **één pc** gereleaset/in gebruik genomen; dit punt komt
     pas daarna aan bod, zie §7 "Huidig doel: release op 1 pc".
@@ -1164,8 +1174,9 @@ gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./exc
 - **Magazijn/stockluik** (§6-20): een hele nieuwe, aparte feature (aankoopprijs + `DateOnly`-veld voor
   historiek, raadpleegbaar vanuit de offerte) — expliciet pas **ná** de gedeelde opslag/BE gepland, bewust
   een klein, apart onderdeel, niet de hoofdfunctie van de app.
-- **Margeknop bij het totaal** (§6-17) en **incl./excl. btw-checkbox naast "Afdrukken"** (§6-18): verduidelijkt
-  door Diego op 2026-12-17 (zie §6 voor de concrete omschrijving per punt) — nog te bouwen.
+- **Margeknop bij het totaal** (§6-17): verduidelijkt door Diego op 2026-12-17 (zie §6 voor de concrete
+  omschrijving) — nog te bouwen.
+- ~~**Incl./excl. btw-checkbox naast "Afdrukken"**~~ (§6-18) — **klaar**, zie §4 punt 47.
 
 **Gerapporteerde problemen (`notas.txt`, 2026-12-17)**
 - ~~**Afdrukken is niet 1:1-schaal**~~ — **bevestigd in orde** door Diego op een echte afdruk, zie §4 punt 45.
