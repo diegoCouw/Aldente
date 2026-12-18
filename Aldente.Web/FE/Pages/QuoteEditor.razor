@@ -40,7 +40,7 @@
             Incl. btw
         </label>
 
-        <button type="button" class="pill" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, categorie, standaardprijs en -afmetingen">
+        <button type="button" class="pill" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, aankoopprijs, marge en standaardafmetingen">
             <Icon Name="box" /> Stockdatabank
         </button>
 
@@ -137,7 +137,7 @@
 
 @code {
     /// Sleutel in de browser-opslag voor de offerte waar nu aan gewerkt wordt (concept). Enkel lokaal per
-    /// toestel; geen sync tussen toestellen (dat komt pas met de gedeelde opslag, roadmap-stap 10).
+    /// toestel; geen sync tussen toestellen (dat komt pas met de gedeelde opslag, roadmap-stap 19).
     private const string DraftKey = "aldente.draft";
 
     private Quote _quote = QuoteFactory.EmptyQuote();

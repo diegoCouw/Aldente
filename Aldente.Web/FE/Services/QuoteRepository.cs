@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 namespace Aldente.Web.Services;
 
 /// Bewaart de opgeslagen offertes ("Mijn offertes") in de browseropslag. De methodes zijn bewust asynchroon
-/// zodat hier later een .NET API (gedeeld tussen pc's en gsm's, roadmap-stap 10) achter kan zonder dat de
+/// zodat hier later een .NET API (gedeeld tussen pc's en gsm's, roadmap-stap 19) achter kan zonder dat de
 /// rest van de app verandert.
 public sealed class QuoteRepository
 {

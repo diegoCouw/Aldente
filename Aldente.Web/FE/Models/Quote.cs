@@ -13,7 +13,7 @@ public class Quote
     public string City { get; set; } = "";
     public string? Phone { get; set; }
 
-    /// Enkel voor het mailen van de offerte; komt niet op de offerte zelf.
+    /// Optioneel contactgegeven van de klant; komt mee op de offerte (zie QuotePreview).
     public string? Email { get; set; }
 
     public string Place { get; set; } = "";

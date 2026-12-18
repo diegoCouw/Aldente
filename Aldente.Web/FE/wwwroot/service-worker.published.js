@@ -1,5 +1,5 @@
 // Bewaart alle statische bestanden in de cache, plus index.html als offline-terugval. Voor al de rest
-// (bv. een eventuele toekomstige .NET API, roadmap-stap 10) valt dit terug op het netwerk.
+// (bv. een eventuele toekomstige .NET API, roadmap-stap 19) valt dit terug op het netwerk.
 // Standaard Blazor WebAssembly-sjabloon voor een installeerbare PWA; service-worker-assets.js wordt
 // door de SDK automatisch aangemaakt bij dotnet publish (zie de ServiceWorker-regel in Aldente.Web.csproj).
 
@@ -24,9 +24,12 @@ const offlineAssetsInclude = [
 ];
 const offlineAssetsExclude = [/^service-worker\.js$/];
 
-// Bij hosting in een submap: hier het pad aanpassen (eindigend op '/').
-const base = '/';
-const baseUrl = new URL(base, self.origin);
+// Het basispad (bv. "/Aldente/" op GitHub Pages) wordt hier afgeleid van de eigen URL van dit script - dat
+// werkt vanzelf voor elke submap, zonder dat dit bestand ooit nog aangepast moet worden bij het publiceren.
+// Voorheen stond hier een hardgecodeerd "/", dat de CI-pipeline via een sed-commando moest patchen voor
+// GitHub Pages; faalde die patch stil (bv. omdat deze regel ooit verandert), dan installeerde de service
+// worker nooit meer correct - zie RELEASES.md 0.26.12.18-7 en bevinding 17 van de audit van 2026-12-18.
+const baseUrl = new URL('./', self.location);
 const manifestUrlList = self.assetsManifest.assets
     .filter(asset => offlineAssetsInclude.some(pattern => pattern.test(asset.url)))
     .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
