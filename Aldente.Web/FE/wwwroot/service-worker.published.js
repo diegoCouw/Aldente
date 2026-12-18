@@ -7,6 +7,13 @@ self.importScripts('./service-worker-assets.js');
 self.addEventListener('install', event => event.waitUntil(onInstall(event)));
 self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
 self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
+// Voor "Controleer op updates" (zie updateInterop.js/applyUpdate): laat een klaarstaande nieuwe service worker
+// meteen overnemen in plaats van te wachten tot alle tabbladen met de oude versie gesloten zijn.
+self.addEventListener('message', event => {
+    if (event.data?.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
 
 const cacheNamePrefix = 'aldente-offertes-cache-';
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
@@ -41,6 +48,10 @@ async function onActivate() {
     await Promise.all(cacheKeys
         .filter(key => key.startsWith(cacheNamePrefix) && key !== cacheName)
         .map(key => caches.delete(key)));
+
+    // Meteen de regie overnemen (i.p.v. te wachten op de volgende navigatie), zodat de 'controllerchange' in
+    // updateInterop.js meteen afgaat en de pagina effectief herlaadt na "Vernieuwen".
+    await self.clients.claim();
 }
 
 async function onFetch(event) {

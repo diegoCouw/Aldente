@@ -1127,6 +1127,47 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     en opslaan" sluit de groep zonder dat item, "Toch opslaan" (met bevestiging) slaat op mét het item; Zeus
     toont een waarschuwingsicoon naast zijn naam in de stockdatabank.
 
+52. **Check for updates: automatisch bij opstart + eigen knop** (op vraag van Diego, 2026-12-18): de app
+    registreert haar eigen service worker (verplaatst uit `index.html` naar `js/updateInterop.js`) en vraagt er
+    bij elke opstart meteen een update van, zodat gebruikers altijd de laatste versie krijgen zonder dat ze zelf
+    moeten verversen. Wordt een nieuwe versie gevonden, dan verschijnt een gele balk bovenaan **elke pagina**
+    (`MainLayout.razor`, dus ook boven Stockdatabank/Klanten) met "Er is een nieuwe versie van de app
+    beschikbaar." en een knop **Vernieuwen**. Er wordt **nooit automatisch herladen** zodra een update klaarstaat
+    - dat zou onopgeslagen werk in de offerte kunnen wegsturen; de gebruiker beslist zelf via die knop. Daarnaast
+    staat er in "Meer opties" een knop **Controleer op updates** die meteen een controle forceert en het
+    resultaat toont in de statusbalk ("Je gebruikt de meest recente versie." / "Er is een nieuwe versie
+    gevonden..." / "Kan niet controleren op updates...").
+    - `js/updateInterop.js`: `register()` (registreert de service worker, luistert op `updatefound`/`statechange`
+      en meldt een echte update - dus niet de allereerste install - terug aan Blazor via
+      `invokeMethodAsync('OnUpdateAvailable')`; roept ook meteen `registration.update()` op i.p.v. te wachten op
+      de browser's eigen interval/heuristiek), `checkNow()` (voor de knop: forceert een update-check en meldt
+      'gevonden'/'actueel'/'niet-beschikbaar'), `applyUpdate()` (stuurt `SKIP_WAITING` naar de klaarstaande
+      worker).
+    - **Beide** service workers (`service-worker.js` voor `dotnet run`, en `service-worker.published.js` voor
+      `dotnet publish`) luisteren nu op het `SKIP_WAITING`-bericht (-> `self.skipWaiting()`) en roepen
+      `self.clients.claim()` op bij activeren, zodat de nieuwe worker meteen de regie overneemt i.p.v. te wachten
+      tot alle tabbladen met de oude versie gesloten zijn (dat triggert op zijn beurt `controllerchange`, waarop
+      de pagina automatisch herlaadt - enkel ná een bewuste klik op "Vernieuwen"). **Eerste versie miste dit nog
+      in de dev-time `service-worker.js`**: Diego meldde dat "Vernieuwen" de balk gewoon liet staan zonder iets
+      te doen - opgelost door ook daar dezelfde message-/activate-afhandeling toe te voegen, zodat de knop ook
+      tijdens gewoon ontwikkelen (`dotnet run`) werkt.
+    - Na de herlading toont de statusbalk nu ook expliciet "Bijgewerkt naar de nieuwste versie." (i.p.v.
+      stilzwijgend te verversen): `updateInterop.js` zet vlak voor het herladen een `sessionStorage`-vlag,
+      `UpdateCheckService.ConsumeJustUpdatedAsync()` leest en wist die bij de volgende opstart, en
+      `QuoteEditor.OnInitializedAsync` toont de melding via de bestaande `Notify()`.
+    - Nieuwe service `Services/UpdateCheckService.cs` (scoped, zoals de andere stores) rond deze JS-interop, met
+      een `Changed`-event zodat `MainLayout` de balk kan tonen/verbergen.
+    - Belangrijk om te weten bij testen: de **dev-time** `service-worker.js` doet geen caching (dat zou het
+      ontwikkelen bemoeilijken), maar ondersteunt nu wel dezelfde update-detectie/-toepassing als de
+      gepubliceerde versie. Getest via CDP, zowel op een echte `dotnet publish` (lokaal statisch geserveerd) als
+      in gewone `dotnet run`-modus: in beide gevallen toont "Controleer op updates" na een gesimuleerde nieuwe
+      versie (het service-worker-bestand op schijf gewijzigd + dev-server herstart, zodat de nieuwe inhoud ook
+      echt bediend wordt) de balk, en "Vernieuwen" herlaadt de pagina, verbergt de balk en toont "Bijgewerkt naar
+      de nieuwste versie." in de statusbalk. Zonder een echte nieuwe versie meldt de knop correct "Je gebruikt
+      de meest recente versie."
+    `dotnet build` 0/0, 144 tests ongewijzigd (geen dedicated unit-tests - pure JS-interop/UI, net als punt 51;
+    CDP dient als verificatie).
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:

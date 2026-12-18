@@ -7,6 +7,7 @@
 @inject QuoteRepository Repo
 @inject ClientStore Clients
 @inject NavigationManager Nav
+@inject UpdateCheckService Updates
 
 <PageTitle>Aldente - Offertes</PageTitle>
 
@@ -54,6 +55,7 @@
             <div class="dd-menu">
                 <button type="button" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
                 <button type="button" @onclick="OpenCatalogManagement">Lijsten beheren</button>
+                <button type="button" @onclick="CheckForUpdates">Controleer op updates</button>
             </div>
         </details>
 
@@ -173,6 +175,11 @@
         _showInclVat = SettingsStore.Current.ShowInclVat;
 
         _baseline = InitialBaseline();
+
+        if (await Updates.ConsumeJustUpdatedAsync())
+        {
+            Notify("Bijgewerkt naar de nieuwste versie.");
+        }
     }
 
     /// Bewaart de gekozen afdrukmodus als voorkeur (`aldente.print`, net als de marges/kalibratie), zodat een
@@ -387,6 +394,11 @@
         {
             Notify("");
         }
+    }
+
+    private async Task CheckForUpdates()
+    {
+        Notify(await Updates.CheckNowAsync());
     }
 
     /// Toont een melding onder de actieknoppen (bv. "Opgeslagen om 14:32"); verdwijnt na 6 seconden vanzelf.

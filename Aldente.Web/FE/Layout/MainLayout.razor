@@ -1,6 +1,34 @@
 ﻿@inherits LayoutComponentBase
+@inject UpdateCheckService Updates
+@implements IAsyncDisposable
 <div class="page">
+    @if (Updates.UpdateAvailable)
+    {
+        <div class="update-banner" role="status">
+            <Icon Name="info" />
+            <span>Er is een nieuwe versie van de app beschikbaar.</span>
+            <button type="button" class="d-btn primary" @onclick="Vernieuwen">Vernieuwen</button>
+        </div>
+    }
     <main>
         @Body
     </main>
 </div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Updates.Changed += OnUpdatesChanged;
+        await Updates.EnsureRegisteredAsync();
+    }
+
+    private void OnUpdatesChanged() => InvokeAsync(StateHasChanged);
+
+    private Task Vernieuwen() => Updates.ApplyUpdateAsync();
+
+    public ValueTask DisposeAsync()
+    {
+        Updates.Changed -= OnUpdatesChanged;
+        return ValueTask.CompletedTask;
+    }
+}

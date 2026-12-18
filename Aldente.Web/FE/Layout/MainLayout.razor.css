@@ -8,3 +8,20 @@
 main {
     flex: 1;
 }
+
+.update-banner {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 1rem;
+    background: #fff4d6;
+    border-bottom: 1px solid #e6c874;
+    font-size: 0.9rem;
+}
+
+.update-banner span {
+    flex: 1;
+}
