@@ -1168,6 +1168,30 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     `dotnet build` 0/0, 144 tests ongewijzigd (geen dedicated unit-tests - pure JS-interop/UI, net als punt 51;
     CDP dient als verificatie).
 
+53. **CI-pipeline + installeerbare app via GitHub Pages** (op vraag van Diego, 2026-12-18): de bedoeling is dat
+    een gebruiker de app eenvoudig kan installeren (PWA, zie punt 9/52) én dat Diego op afstand updates kan
+    uitrollen zonder fysiek bij de pc te moeten zijn - de update-check uit punt 52 doet daarna de rest.
+    - **`.github/workflows/ci.yml`**: draait bij elke push/PR naar `main` - `dotnet build` + `dotnet test`, zodat
+      een kapotte wijziging nooit onopgemerkt op `main` belandt.
+    - **`.github/workflows/deploy-pages.yml`**: publiceert de app naar GitHub Pages
+      (`https://diegocouw.github.io/Aldente/`). Draait **enkel** bij een wijziging aan `RELEASES.md` op `main`
+      (= het moment van een echte release, zie §0 hierboven) of handmatig via "Run workflow" in de Actions-tab -
+      bewust niet bij elke commit. Runt eerst de tests (faalt de publish als er iets stuk is), dan
+      `dotnet publish`, past nadien de `<base href>` aan naar `/Aldente/` (enkel in de gepubliceerde output, niet
+      in de broncode - lokaal `dotnet run`/`dotnet publish` blijft op `/` werken), voegt `.nojekyll` toe (anders
+      negeert GitHub Pages de `_framework`-map) en kopieert `index.html` naar `404.html` (standaardtruc voor een
+      SPA met meerdere routes op statische hosting: GitHub Pages toont die bij een rechtstreekse link naar bv.
+      `/Aldente/klanten`, waarna de Blazor-router het pad client-side alsnog herkent).
+    - **Repo zichtbaarheid**: `Aldente` stond privé, maar GitHub Pages werkt op het gratis plan enkel voor publieke
+      repo's. Op vraag van Diego is de repo **publiek** gemaakt (broncode zichtbaar, geen klant-/offertegegevens -
+      die staan uitsluitend lokaal in de browser van de gebruiker, nooit in de repo) i.p.v. te betalen voor
+      GitHub Pro of een andere hostingdienst te gebruiken.
+    - Getest: de publish/aanpas-stappen (`dotnet publish` + `base href`-vervanging + `.nojekyll` + `404.html`)
+      lokaal nagebootst en via CDP bevestigd dat de app op het subpad `/Aldente/` volledig laadt, en dat een
+      rechtstreekse link naar `/Aldente/klanten` via de `404.html`-terugval alsnog correct de Klanten-pagina
+      toont. De workflows zelf zijn (nog) niet in een echte GitHub Actions-run getest - dat gebeurt vanzelf bij
+      de eerstvolgende push/release.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:

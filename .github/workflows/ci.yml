@@ -1,0 +1,25 @@
+name: CI (build + tests)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build (Aldente.Web/FE)
+        run: dotnet build --configuration Release
+        working-directory: Aldente.Web/FE
+
+      - name: Test (Aldente.Web.Tests)
+        run: dotnet test --configuration Release
+        working-directory: Aldente.Web/Aldente.Web.Tests

@@ -1,0 +1,57 @@
+name: Publiceren naar GitHub Pages
+
+# Draait enkel bij een echte release (RELEASES.md gewijzigd op main, zie CLAUDE.md: "een release hoort bij een
+# afgeronde feature... niet bij elke commit"), of handmatig via "Run workflow" in de Actions-tab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'RELEASES.md'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Tests eerst (dezelfde check als ci.yml - niets publiceren als er iets stuk is)
+        run: dotnet test --configuration Release
+        working-directory: Aldente.Web/Aldente.Web.Tests
+
+      - name: Publiceren (Release)
+        run: dotnet publish --configuration Release -o ../../published
+        working-directory: Aldente.Web/FE
+
+      - name: Instellen voor GitHub Pages (subpad /Aldente/, SPA-fallback, geen Jekyll)
+        run: |
+          sed -i 's#<base href="/" />#<base href="/Aldente/" />#' published/wwwroot/index.html
+          touch published/wwwroot/.nojekyll
+          cp published/wwwroot/index.html published/wwwroot/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: published/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
