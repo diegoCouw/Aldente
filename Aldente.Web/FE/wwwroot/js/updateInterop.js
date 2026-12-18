@@ -60,7 +60,14 @@ window.updateInterop = {
             registration = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
         }
 
-        await registration.update();
+        try {
+            await registration.update();
+        } catch (e) {
+            // Bv. InvalidStateError ("The object is in an invalid state") als er al een installatie bezig
+            // is - bv. de automatische controle bij opstart (zie register() hierboven) die nog loopt. Geen
+            // echte fout: gewoon even wachten en het resultaat van die lopende installatie aflezen hieronder.
+        }
+
         await new Promise(r => setTimeout(r, 1000));
         return registration.waiting ? 'gevonden' : 'actueel';
     },

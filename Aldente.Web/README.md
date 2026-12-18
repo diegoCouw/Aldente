@@ -1254,6 +1254,26 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       het Logboek; "Wissen" leegt het logboek. `dotnet build` 0/0, 144 tests ongewijzigd (geen dedicated
       unit-tests - diagnostiek/UI, CDP dient als verificatie).
 
+57. **Tweede, subtielere crash in "Controleer op updates" (race condition)** (gemeld door Diego met de echte
+    foutmelding uit de geïnstalleerde app, kort na een echte release):
+    - **Fout**: `Microsoft.JSInterop.JSException: Failed to update a ServiceWorker ... The object is in an
+      invalid state.` De brede `catch (Exception ex)` uit punt 56 ving dit wel op (geen crash meer voor de
+      gebruiker), maar de oorzaak zelf bleef bestaan.
+    - **Oorzaak**: `registration.update()` gooit volgens de Service Worker-specificatie een `InvalidStateError`
+      als er al een installatie bezig is (`registration.installing` niet leeg). Dat gebeurt wanneer de
+      automatische controle bij opstart (`register()`, zie punt 52) een echte nieuwe versie vindt en begint te
+      installeren, en de gebruiker vlak daarna zelf op "Controleer op updates" klikt (`checkNow()`) - die roept
+      `registration.update()` dan een tweede keer aan terwijl de eerste installatie nog loopt.
+    - **Oplossing**: `registration.update()` in `checkNow()` (`wwwroot/js/updateInterop.js`) staat nu in een
+      eigen `try/catch` op JS-niveau (naast de bestaande C#-kant in punt 56): een dergelijke fout wordt gewoon
+      genegeerd, waarna de functie - zoals voorheen - 1 seconde wacht en `registration.waiting` afleest om
+      'gevonden' of 'actueel' terug te geven.
+    - Getest via een echte `dotnet publish` + lokale static server + een aangepaste `service-worker.js` (om een
+      "nieuwe versie" te simuleren) + CDP: de service worker wordt eerst volledig uitgeregistreerd, de pagina
+      herladen (start de automatische update-controle) en meteen daarna `checkNow()` rechtstreeks aangeroepen om
+      de race te forceren - over meerdere herhalingen bleef `#blazor-error-ui` steeds verborgen. `dotnet build`
+      0/0, 144 tests ongewijzigd (JS-only wijziging).
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
