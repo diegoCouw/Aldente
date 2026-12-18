@@ -1189,8 +1189,20 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     - Getest: de publish/aanpas-stappen (`dotnet publish` + `base href`-vervanging + `.nojekyll` + `404.html`)
       lokaal nagebootst en via CDP bevestigd dat de app op het subpad `/Aldente/` volledig laadt, en dat een
       rechtstreekse link naar `/Aldente/klanten` via de `404.html`-terugval alsnog correct de Klanten-pagina
-      toont. De workflows zelf zijn (nog) niet in een echte GitHub Actions-run getest - dat gebeurt vanzelf bij
-      de eerstvolgende push/release.
+      toont. Nadien ook écht in GitHub Actions bevestigd: `ci.yml` liep groen op de push van deze punten, en
+      `deploy-pages.yml` (handmatig gestart, nog vóór de eerste release) publiceerde de app succesvol naar
+      `https://diegocouw.github.io/Aldente/` - daar geïnstalleerd en gebruikt als PWA.
+
+54. **Welkomstscherm bij opstarten** (op vraag van Diego, 2026-12-18, vooral om de update-functie uit punt 52
+    visueel te kunnen testen): nieuwe `Components/SplashScreen.razor`, getoond vanuit `MainLayout.razor` zodra de
+    app opstart - het Aldente-logo (`logo.svg`, dezelfde als op de offerte zelf) op een scherm met de
+    achtergrondkleur uit het PWA-manifest, blijft **~0,9s staan en vervaagt dan** (~0,4s) vanzelf, zonder dat de
+    gebruiker iets moet aanklikken. Verschijnt één keer per opstart van de app (niet bij elke interne
+    navigatie tussen offerte/stockdatabank/klanten, want `MainLayout` - en dus deze component - blijft bestaan
+    zolang de SPA-sessie loopt). Getest via CDP (dev-mode): het scherm verschijnt pas zodra Blazor WASM volledig
+    geladen is (in `dotnet run` ca. 1-1,5s na navigeren), blijft dan zichtbaar, vervaagt en is nadien weg terwijl
+    de rest van de app (werkbalk) al die tijd normaal bruikbaar blijft.
+    `dotnet build` 0/0, 144 tests ongewijzigd (zuivere UI-component, geen nieuwe logica om te unit-testen).
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).

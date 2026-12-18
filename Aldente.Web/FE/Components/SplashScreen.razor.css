@@ -1,0 +1,21 @@
+.splash {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #efede9;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+}
+
+.splash.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.splash img {
+    width: min(260px, 60vw);
+    height: auto;
+}

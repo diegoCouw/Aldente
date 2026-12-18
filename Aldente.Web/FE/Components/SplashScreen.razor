@@ -1,0 +1,23 @@
+@* Welkomstscherm bij het opstarten van de app (op vraag van Diego, 2026-12-18) - ook handig om meteen te zien
+   of een nieuwe versie effectief geladen is na een update. Verschijnt één keer per opstart van de app
+   (niet bij elke interne navigatie, want MainLayout - en dus deze component - blijft bestaan zolang de
+   SPA-sessie loopt) en verdwijnt vanzelf na een korte, vaste tijd. *@
+<div class="splash @(_fadingOut ? "fade-out" : "")">
+    <img src="logo.svg" alt="Aldente Interieur" />
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback OnFinished { get; set; }
+
+    private bool _fadingOut;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Delay(900);
+        _fadingOut = true;
+        StateHasChanged();
+        await Task.Delay(400);
+        await OnFinished.InvokeAsync();
+    }
+}

@@ -1,6 +1,10 @@
 ﻿@inherits LayoutComponentBase
 @inject UpdateCheckService Updates
 @implements IAsyncDisposable
+@if (_showSplash)
+{
+    <SplashScreen OnFinished="() => _showSplash = false" />
+}
 <div class="page">
     @if (Updates.UpdateAvailable)
     {
@@ -16,6 +20,8 @@
 </div>
 
 @code {
+    private bool _showSplash = true;
+
     protected override async Task OnInitializedAsync()
     {
         Updates.Changed += OnUpdatesChanged;
