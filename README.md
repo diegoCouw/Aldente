@@ -2,15 +2,17 @@
 
 Webapplicatie waarmee Aldente Interieur (meubelwinkel in Dilbeek) offertes invult, bekijkt, afdrukt, als PDF opslaat en mailt.
 
-**Huidige versie:** 0.26.12.17 (zie [RELEASES.md](RELEASES.md))
+**Huidige versie:** 0.26.12.18 (zie [RELEASES.md](RELEASES.md))
 
 **Herschrijving in uitvoering:** de app wordt stap voor stap herbouwd in **Blazor WebAssembly (.NET/C#)** in [Aldente.Web/](Aldente.Web/),
 zodat ze in de taal van de ontwikkelaar (.NET) verder gezet wordt en later makkelijker gedeeld/gehost kan worden (eigen pc, en later eventueel Azure).
 Stappen 1-9 (formulier, afdrukken, PDF, controle vóór afdrukken/PDF, lijstbeheer, Mijn offertes, PWA) zijn klaar; de kalibratie is
-bevestigd op een echte printer. **Huidig doel: de app releasen voor dagelijks gebruik op één pc** — de gedeelde opslag (losse
-.NET API-backend) is daarvoor niet dringend en komt pas daarna aan bod. De werkende Angular-versie in [App/](App/) blijft intussen
-bestaan als **legacy**, ongewijzigd, tot de nieuwe versie dezelfde functionaliteit heeft. Details en voortgang:
-[Aldente.Web/README.md](Aldente.Web/README.md).
+bevestigd op een echte printer. **Nieuw: de app is installeerbaar en op afstand bij te werken** via
+[GitHub Pages](https://diegocouw.github.io/Aldente/) (installeren via "App installeren" in Edge/Chrome; een nieuwe release wordt
+automatisch gepubliceerd en de geïnstalleerde app meldt dat zelf, zie Aldente.Web/README.md §4 punt 52-54). **Huidig doel: de app
+releasen voor dagelijks gebruik op één pc** — de gedeelde opslag (losse .NET API-backend) is daarvoor niet dringend en komt pas
+daarna aan bod. De werkende Angular-versie in [App/](App/) blijft intussen bestaan als **legacy**, ongewijzigd, tot de nieuwe versie
+dezelfde functionaliteit heeft. Details en voortgang: [Aldente.Web/README.md](Aldente.Web/README.md).
 
 ## Hoe werkt de software
 - Je vult een offerte in (klant, groepen met regels, extra regels, voorwaarden). Rechts zie je live het A4-voorbeeld, automatisch gepagineerd.
