@@ -59,11 +59,50 @@ public sealed class QuoteRepository
             Quote = Clone(quote),
         };
 
-        await PersistAsync(Items.Where(r => r.Id != record.Id).Prepend(record).ToList());
+        var fresh = await MergedWithStorageAsync();
+        await PersistAsync(fresh.Where(r => r.Id != record.Id).Prepend(record).ToList());
         return record;
     }
 
-    public Task RemoveAsync(string id) => PersistAsync(Items.Where(r => r.Id != id).ToList());
+    public async Task RemoveAsync(string id)
+    {
+        // Eerst samenvoegen met de opslag, dan pas verwijderen - anders zou de net verwijderde offerte alsnog
+        // terugkomen uit een niet-gewiste kopie in de opslag (bevinding 6 van de audit van 2026-12-18).
+        var fresh = await MergedWithStorageAsync();
+        await PersistAsync(fresh.Where(r => r.Id != id).ToList());
+    }
+
+    /// Leest de opslag opnieuw in en voegt elke offerte die enkel daar staat (door een ander venster/tabblad
+    /// bewaard, nog niet in dit venster z'n geheugen) toe aan een momentopname van <see cref="Items"/> - anders
+    /// overschrijft dit venster zo'n offerte stilletjes bij de volgende keer bewaren.
+    private async Task<List<SavedQuote>> MergedWithStorageAsync()
+    {
+        var merged = new List<SavedQuote>(Items);
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                var opgeslagen = JsonSerializer.Deserialize<List<SavedQuote>>(json);
+                if (opgeslagen is not null)
+                {
+                    var bekendeIds = new HashSet<string>(merged.Select(r => r.Id));
+                    foreach (var r in opgeslagen)
+                    {
+                        if (!bekendeIds.Contains(r.Id))
+                        {
+                            merged.Add(r);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+        }
+
+        return merged;
+    }
 
     /// Nummers van de opgeslagen offertes die dit merk+meubel al gebruiken (voor de stockdatabank-waarschuwing
     /// "wordt reeds gebruikt" - zie StockDatabasePage en GroupEditDialog). `excludeId` laat toe de offerte die

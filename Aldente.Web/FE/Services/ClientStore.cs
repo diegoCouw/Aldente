@@ -53,7 +53,7 @@ public sealed class ClientStore
 
     /// Zelfde als <see cref="SaveFromQuoteAsync"/>, maar vanuit losse velden (bv. vanuit CustomerEditDialog,
     /// die met een eigen kopie werkt in plaats van rechtstreeks met de offerte).
-    public Task<Client> SaveFieldsAsync(string name, string street, string postalCode, string city, string? phone, string? email)
+    public async Task<Client> SaveFieldsAsync(string name, string street, string postalCode, string city, string? phone, string? email)
     {
         var existing = FindByName(name);
         var client = existing ?? new Client { Id = Guid.NewGuid().ToString("N") };
@@ -69,13 +69,21 @@ public sealed class ClientStore
             Clients.Add(client);
         }
 
-        return SaveAsync().ContinueWith(_ => client);
+        // Bewust een echte "await" i.p.v. ".ContinueWith(_ => client)": dat liet een fout uit SaveAsync (bv.
+        // een volle opslag) stilletjes verdwijnen zonder de aanroeper te bereiken (bevinding 7 van de audit
+        // van 2026-12-18) - met een await propageert zo'n fout gewoon normaal naar de aanroeper.
+        await SaveAsync();
+        return client;
     }
 
-    public Task RemoveAsync(string id)
+    public async Task RemoveAsync(string id)
     {
+        // Eerst samenvoegen met de opslag, dan pas verwijderen - anders zou de samenvoeging in SaveAsync de
+        // net verwijderde klant alsnog terugzetten (die staat op dat moment nog in de opslag van een eventueel
+        // ander venster/tabblad, zie bevinding 6 van de audit van 2026-12-18).
+        await MergeFromStorageAsync();
         Clients.RemoveAll(c => c.Id == id);
-        return SaveAsync();
+        await PersistAsync();
     }
 
     /// Nieuwe klant rechtstreeks aanmaken (vanuit het klantenscherm, los van een offerte). Faalt stil bij een
@@ -136,7 +144,7 @@ public sealed class ClientStore
     /// Voegt klanten uit een back-upbestand samen met het bestaande klantenbestand (zie "Mijn offertes" -
     /// back-up inlezen). Een klant die al bestaat (zelfde Id, of zelfde naam hoofdletterongevoelig) wordt niet
     /// overschreven - net als MergeGroupCatalogAsync/MergeBrandsAsync in CatalogStore.
-    public Task<int> MergeAsync(IEnumerable<Client> other)
+    public async Task<int> MergeAsync(IEnumerable<Client> other)
     {
         var knownIds = new HashSet<string>(Clients.Select(c => c.Id));
         var added = 0;
@@ -152,7 +160,12 @@ public sealed class ClientStore
             added++;
         }
 
-        return added > 0 ? SaveAsync().ContinueWith(_ => added) : Task.FromResult(0);
+        if (added > 0)
+        {
+            await SaveAsync();
+        }
+
+        return added;
     }
 
     private Client? FindByName(string name)
@@ -166,7 +179,36 @@ public sealed class ClientStore
         return Clients.FirstOrDefault(c => c.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
-    private async Task SaveAsync()
+    /// Leest de opslag opnieuw in en voegt elke klant die enkel daar staat (door een ander venster/tabblad
+    /// toegevoegd, nog niet in dit venster z'n geheugen) toe - anders overschrijft dit venster die klant
+    /// stilletjes bij de volgende keer bewaren (bevinding 6 van de audit van 2026-12-18).
+    private async Task MergeFromStorageAsync()
+    {
+        try
+        {
+            var bestaand = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (!string.IsNullOrWhiteSpace(bestaand))
+            {
+                var opgeslagen = JsonSerializer.Deserialize<List<Client>>(bestaand);
+                if (opgeslagen is not null)
+                {
+                    var bekendeIds = new HashSet<string>(Clients.Select(c => c.Id));
+                    foreach (var client in opgeslagen)
+                    {
+                        if (!bekendeIds.Contains(client.Id))
+                        {
+                            Clients.Add(client);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+        }
+    }
+
+    private async Task PersistAsync()
     {
         try
         {
@@ -177,5 +219,19 @@ public sealed class ClientStore
         {
             // Pagina is ondertussen weg: niets meer te bewaren.
         }
+        catch (JSException)
+        {
+            // Zelfde nette melding als QuoteRepository - voorheen liet dit (via SaveAsync().ContinueWith, zie
+            // SaveFieldsAsync) een fout stilletjes verdwijnen, zonder dat de klant echt bewaard werd en zonder
+            // enige melding (bevinding 7 van de audit van 2026-12-18).
+            throw new InvalidOperationException(
+                "De klant kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await MergeFromStorageAsync();
+        await PersistAsync();
     }
 }

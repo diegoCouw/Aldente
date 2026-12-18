@@ -108,11 +108,19 @@
     private void GoBack() => Nav.NavigateTo("");
 
     // ---- merken ----
-    private Task AddBrand()
+    private async Task AddBrand()
     {
-        var task = Catalog.AddBrandAsync(_newBrandName);
+        try
+        {
+            await Catalog.AddBrandAsync(_newBrandName);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await ShowError(ex.Message);
+            return;
+        }
+
         _newBrandName = "";
-        return task;
     }
 
     private async Task OnBrandNameKeyDown(KeyboardEventArgs e)
@@ -260,7 +268,16 @@
             return;
         }
 
-        await Catalog.UpdateBrandItemAsync(brand, oldName, ToCatalogItem(draft, name));
+        try
+        {
+            await Catalog.UpdateBrandItemAsync(brand, oldName, ToCatalogItem(draft, name));
+        }
+        catch (InvalidOperationException ex)
+        {
+            await ShowError(ex.Message);
+            return;
+        }
+
         _itemDraftByKey.Remove(draftKey);
     }
 
@@ -268,7 +285,16 @@
     {
         if (await Confirm($"Ben je zeker dat je \"{item}\" wilt verwijderen?"))
         {
-            await Catalog.RemoveBrandItemAsync(brand, item);
+            try
+            {
+                await Catalog.RemoveBrandItemAsync(brand, item);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await ShowError(ex.Message);
+                return;
+            }
+
             _itemDraftByKey.Remove(draftKey);
         }
     }
@@ -328,9 +354,32 @@
             return;
         }
 
+        // "Opnieuw toevoegen" met een naam die al bestaat: AddBrandItemAsync faalde dan voorheen stil, waarna
+        // UpdateBrandItemAsync meteen erna het BESTAANDE meubel overschreef (prijs bleef oud, marge/afmetingen
+        // werden stilletjes gewist - bevinding 11 van de audit van 2026-12-18), zonder enige melding. Nu eerst
+        // waarschuwen i.p.v. zomaar te overschrijven.
+        if (Catalog.ItemsFor(brand).Any(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            await ShowError($"\"{name}\" bestaat al bij dit merk. Gebruik \"Opslaan\" bij dat bestaande meubel om het te wijzigen, of kies een andere naam.");
+            return;
+        }
+
         await Catalog.AddBrandItemAsync(brand, name);
         await Catalog.UpdateBrandItemAsync(brand, name, ToCatalogItem(draft, name));
         _newItemByBrand.Remove(brand);
+    }
+
+    // Zie bevinding 7 van de audit van 2026-12-18 (volle/niet-beschikbare opslag) en bevinding 11 (meubel
+    // opnieuw toevoegen overschrijft stil het bestaande).
+    private async Task ShowError(string message)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("alert", message);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
 
     private async Task OnNewItemKeyDown(KeyboardEventArgs e, string brand)

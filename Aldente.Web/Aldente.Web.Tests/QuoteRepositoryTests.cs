@@ -217,4 +217,49 @@ public class QuoteRepositoryTests
         Assert.Contains("niet beschikbaar of vol", ex.Message);
         Assert.Empty(repo.Items);
     }
+
+    /// Reproductie van bevinding 6 van de audit van 2026-12-18: twee open vensters/tabbladen (elk met een eigen
+    /// QuoteRepository-instantie, maar dezelfde onderliggende opslag) mochten elkaars offertes niet overschrijven.
+    [Fact]
+    public async Task Twee_vensters_op_dezelfde_opslag_verliezen_elkaars_offertes_niet()
+    {
+        var gedeeldeOpslag = new FakeLocalStorageJsRuntime();
+        var vensterA = new QuoteRepository(gedeeldeOpslag);
+        var vensterB = new QuoteRepository(gedeeldeOpslag);
+        await vensterA.EnsureLoadedAsync();
+        await vensterB.EnsureLoadedAsync();
+
+        var x = await vensterA.SaveAsync(MakeQuote("Offerte X"));
+        var y = await vensterB.SaveAsync(MakeQuote("Offerte Y"));
+
+        var opnieuwGeladen = new QuoteRepository(gedeeldeOpslag);
+        await opnieuwGeladen.EnsureLoadedAsync();
+
+        Assert.Equal(2, opnieuwGeladen.Items.Count);
+        Assert.Contains(opnieuwGeladen.Items, r => r.Id == x.Id);
+        Assert.Contains(opnieuwGeladen.Items, r => r.Id == y.Id);
+    }
+
+    /// Als ditzelfde venster eerst verwijdert en dan zelf nog iets bewaart, blijft de verwijdering staan (geen
+    /// regressie door de samenvoeging-met-opslag in SaveAsync/RemoveAsync, zie bevinding 6 van de audit van
+    /// 2026-12-18). De bredere garantie - een verwijdering in venster A overleeft een latere bewaaractie door
+    /// een venster B dat de verwijdering nog niet kent - vraagt een stevigere oplossing (bv. tombstones of het
+    /// "storage"-event) en is bewust (nog) niet geïmplementeerd; dat venster B herschrijft dan gewoon zijn eigen,
+    /// nog-stale momentopname, zoals voorheen.
+    [Fact]
+    public async Task Verwijderen_blijft_verwijderd_na_nog_een_bewaaractie_in_hetzelfde_venster()
+    {
+        var gedeeldeOpslag = new FakeLocalStorageJsRuntime();
+        var repo = new QuoteRepository(gedeeldeOpslag);
+        var x = await repo.SaveAsync(MakeQuote("Offerte X"));
+
+        await repo.RemoveAsync(x.Id);
+        await repo.SaveAsync(MakeQuote("Offerte Y"));
+
+        var opnieuwGeladen = new QuoteRepository(gedeeldeOpslag);
+        await opnieuwGeladen.EnsureLoadedAsync();
+
+        Assert.DoesNotContain(opnieuwGeladen.Items, r => r.Id == x.Id);
+        Assert.Single(opnieuwGeladen.Items);
+    }
 }

@@ -9,6 +9,7 @@ namespace Aldente.Web.Tests;
 file sealed class FakeLocalStorageJsRuntime : IJSRuntime
 {
     public Dictionary<string, string> Storage { get; } = new();
+    public bool ThrowOnSetItem;
 
 #pragma warning disable BL0016 // dit is de neppe implementatie zelf, geen aanroep die beveiligd moet worden
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -24,6 +25,11 @@ file sealed class FakeLocalStorageJsRuntime : IJSRuntime
                 var value = Storage.TryGetValue(key, out var v) ? v : null;
                 return ValueTask.FromResult((TValue)(object?)value!);
             case "localStorage.setItem":
+                if (ThrowOnSetItem)
+                {
+                    throw new JSException("QuotaExceededError");
+                }
+
                 Storage[(string)args![0]!] = (string)args[1]!;
                 return ValueTask.FromResult(default(TValue)!);
             default:
@@ -496,5 +502,78 @@ public class CatalogStoreTests
         await store.EnsureLoadedAsync();
 
         Assert.Equal(["Zetel"], store.GroupCatalog);
+    }
+
+    /// Reproductie van bevinding 6 van de audit van 2026-12-18: twee open vensters/tabbladen mochten elkaars
+    /// stockdatabank-toevoegingen niet overschrijven.
+    [Fact]
+    public async Task Twee_vensters_op_dezelfde_opslag_verliezen_elkaars_meubels_niet()
+    {
+        var gedeeldeOpslag = new FakeLocalStorageJsRuntime();
+        var vensterA = new CatalogStore(gedeeldeOpslag);
+        var vensterB = new CatalogStore(gedeeldeOpslag);
+        await vensterA.EnsureLoadedAsync();
+        await vensterB.EnsureLoadedAsync();
+
+        await vensterA.AddBrandItemAsync("Zeus", "Poltrona");
+        await vensterB.AddBrandItemAsync("Zeus", "Sedia");
+
+        var opnieuwGeladen = new CatalogStore(gedeeldeOpslag);
+        await opnieuwGeladen.EnsureLoadedAsync();
+
+        Assert.Contains(opnieuwGeladen.ItemsFor("Zeus"), i => i.Name == "Poltrona");
+        Assert.Contains(opnieuwGeladen.ItemsFor("Zeus"), i => i.Name == "Sedia");
+    }
+
+    /// Als ditzelfde venster eerst verwijdert en dan zelf nog een meubel toevoegt, blijft de verwijdering staan
+    /// (geen regressie door de samenvoeging-met-opslag, zie bevinding 6 van de audit van 2026-12-18). Een
+    /// verwijdering die een ANDER, nog-stale venster overleeft is een stevigere garantie (tombstones of het
+    /// "storage"-event) en bewust (nog) niet geïmplementeerd.
+    [Fact]
+    public async Task Verwijderen_blijft_verwijderd_na_nog_een_toevoeging_in_hetzelfde_venster()
+    {
+        var gedeeldeOpslag = new FakeLocalStorageJsRuntime();
+        var store = new CatalogStore(gedeeldeOpslag);
+        await store.AddBrandItemAsync("Zeus", "Poltrona");
+
+        await store.RemoveBrandItemAsync("Zeus", "Poltrona");
+        await store.AddBrandItemAsync("Zeus", "Sedia");
+
+        var opnieuwGeladen = new CatalogStore(gedeeldeOpslag);
+        await opnieuwGeladen.EnsureLoadedAsync();
+
+        Assert.DoesNotContain(opnieuwGeladen.ItemsFor("Zeus"), i => i.Name == "Poltrona");
+        Assert.Contains(opnieuwGeladen.ItemsFor("Zeus"), i => i.Name == "Sedia");
+    }
+
+    /// Bevinding 7 van de audit van 2026-12-18: een volle opslag liet hier voorheen een rauwe JSException door
+    /// (met een Engelstalig crashscherm tot gevolg) i.p.v. een duidelijke Nederlandstalige melding.
+    [Fact]
+    public async Task AddBrandItemAsync_bij_een_volle_opslag_geeft_een_duidelijke_foutmelding()
+    {
+        var js = new FakeLocalStorageJsRuntime { ThrowOnSetItem = true };
+        var store = new CatalogStore(js);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => store.AddBrandItemAsync("Zeus", "Poltrona"));
+
+        Assert.Contains("niet beschikbaar of vol", ex.Message);
+    }
+
+    /// Bevinding 11 van de audit van 2026-12-18: CatalogStore weigert zelf al stil een dubbele naam (de
+    /// eigenlijke fix zat in StockDatabasePage.AddItem, die voorheen UpdateBrandItemAsync toch aanriep ook al
+    /// faalde AddBrandItemAsync stil) - deze test legt vast dat die onderliggende weigering blijft werken.
+    [Fact]
+    public async Task AddBrandItemAsync_doet_niets_als_de_naam_al_bestaat_bij_dat_merk()
+    {
+        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
+        await store.AddBrandItemAsync("Zeus", "Poltrona");
+        await store.UpdateBrandItemAsync("Zeus", "Poltrona",
+            new CatalogItem { Name = "Poltrona", Price = 1000, Margin = 20 });
+
+        await store.AddBrandItemAsync("Zeus", "Poltrona");
+
+        var item = store.ItemsFor("Zeus").Single(i => i.Name == "Poltrona");
+        Assert.Equal(1000, item.Price);
+        Assert.Equal(20, item.Margin);
     }
 }

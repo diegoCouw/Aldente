@@ -9,6 +9,7 @@ namespace Aldente.Web.Tests;
 file sealed class FakeLocalStorageJsRuntime : IJSRuntime
 {
     public Dictionary<string, string> Storage { get; } = new();
+    public bool ThrowOnSetItem;
 
 #pragma warning disable BL0016 // dit is de neppe implementatie zelf, geen aanroep die beveiligd moet worden
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -24,6 +25,11 @@ file sealed class FakeLocalStorageJsRuntime : IJSRuntime
                 var value = Storage.TryGetValue(key, out var v) ? v : null;
                 return ValueTask.FromResult((TValue)(object?)value!);
             case "localStorage.setItem":
+                if (ThrowOnSetItem)
+                {
+                    throw new JSException("QuotaExceededError");
+                }
+
                 Storage[(string)args![0]!] = (string)args[1]!;
                 return ValueTask.FromResult(default(TValue)!);
             default:
@@ -228,5 +234,63 @@ public class ClientStoreTests
         Assert.Equal("Gooik", quote.City);
         Assert.Equal("04 87/87 87 27", quote.Phone);
         Assert.Equal("kim@example.com", quote.Email);
+    }
+
+    /// Reproductie van bevinding 6 van de audit van 2026-12-18: twee open vensters/tabbladen mochten elkaars
+    /// klanten niet overschrijven.
+    [Fact]
+    public async Task Twee_vensters_op_dezelfde_opslag_verliezen_elkaars_klanten_niet()
+    {
+        var gedeeldeOpslag = new FakeLocalStorageJsRuntime();
+        var vensterA = new ClientStore(gedeeldeOpslag);
+        var vensterB = new ClientStore(gedeeldeOpslag);
+        await vensterA.EnsureLoadedAsync();
+        await vensterB.EnsureLoadedAsync();
+
+        await vensterA.AddClientAsync("Jan Janssens", "", "", "", null, null);
+        await vensterB.AddClientAsync("Kim De Vogel", "", "", "", null, null);
+
+        var opnieuwGeladen = new ClientStore(gedeeldeOpslag);
+        await opnieuwGeladen.EnsureLoadedAsync();
+
+        Assert.Equal(2, opnieuwGeladen.Clients.Count);
+        Assert.Contains(opnieuwGeladen.Clients, c => c.Name == "Jan Janssens");
+        Assert.Contains(opnieuwGeladen.Clients, c => c.Name == "Kim De Vogel");
+    }
+
+    /// Als ditzelfde venster eerst verwijdert en dan zelf nog een klant toevoegt, blijft de verwijdering staan
+    /// (geen regressie door de samenvoeging-met-opslag, zie bevinding 6 van de audit van 2026-12-18). Een
+    /// verwijdering die een ANDER, nog-stale venster overleeft is een stevigere garantie (tombstones of het
+    /// "storage"-event) en bewust (nog) niet geïmplementeerd.
+    [Fact]
+    public async Task Verwijderen_blijft_verwijderd_na_nog_een_bewaaractie_in_hetzelfde_venster()
+    {
+        var gedeeldeOpslag = new FakeLocalStorageJsRuntime();
+        var store = new ClientStore(gedeeldeOpslag);
+        await store.AddClientAsync("Jan Janssens", "", "", "", null, null);
+        var teVerwijderen = store.Clients.Single();
+
+        await store.RemoveAsync(teVerwijderen.Id);
+        await store.AddClientAsync("Kim De Vogel", "", "", "", null, null);
+
+        var opnieuwGeladen = new ClientStore(gedeeldeOpslag);
+        await opnieuwGeladen.EnsureLoadedAsync();
+
+        Assert.DoesNotContain(opnieuwGeladen.Clients, c => c.Id == teVerwijderen.Id);
+        Assert.Single(opnieuwGeladen.Clients);
+    }
+
+    /// Bevinding 7 van de audit van 2026-12-18: een volle opslag liet SaveFieldsAsync (via
+    /// ".ContinueWith(_ => client)") voorheen stil mislukken, zonder enige melding.
+    [Fact]
+    public async Task SaveFieldsAsync_bij_een_volle_opslag_geeft_een_duidelijke_foutmelding()
+    {
+        var js = new FakeLocalStorageJsRuntime { ThrowOnSetItem = true };
+        var store = new ClientStore(js);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            store.SaveFieldsAsync("Jan Janssens", "", "", "", null, null));
+
+        Assert.Contains("niet beschikbaar of vol", ex.Message);
     }
 }

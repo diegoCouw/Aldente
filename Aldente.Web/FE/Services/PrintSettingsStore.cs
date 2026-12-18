@@ -60,6 +60,14 @@ public sealed class PrintSettingsStore
         catch (JSDisconnectedException)
         {
             // Pagina is ondertussen weg: niets meer te bewaren.
+            return;
+        }
+        catch (JSException)
+        {
+            // Zelfde nette melding als QuoteRepository - voorheen liet dit hier een rauwe JSException door, met
+            // een Engelstalig crashscherm tot gevolg (bevinding 7 van de audit van 2026-12-18).
+            throw new InvalidOperationException(
+                "De afdrukinstellingen konden niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
         }
 
         Changed?.Invoke();

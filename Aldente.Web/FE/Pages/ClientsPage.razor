@@ -114,8 +114,17 @@
 
     private async Task AddClient()
     {
-        await Clients.AddClientAsync(_newClient.Name, _newClient.Street, _newClient.PostalCode, _newClient.City,
-            NullIfBlank(_newClient.Phone), NullIfBlank(_newClient.Email));
+        try
+        {
+            await Clients.AddClientAsync(_newClient.Name, _newClient.Street, _newClient.PostalCode, _newClient.City,
+                NullIfBlank(_newClient.Phone), NullIfBlank(_newClient.Email));
+        }
+        catch (InvalidOperationException ex)
+        {
+            await ShowError(ex.Message);
+            return;
+        }
+
         _newClient = new ClientDraft();
     }
 
@@ -126,8 +135,17 @@
             return;
         }
 
-        await Clients.UpdateClientAsync(client.Id, draft.Name, draft.Street, draft.PostalCode, draft.City,
-            NullIfBlank(draft.Phone), NullIfBlank(draft.Email));
+        try
+        {
+            await Clients.UpdateClientAsync(client.Id, draft.Name, draft.Street, draft.PostalCode, draft.City,
+                NullIfBlank(draft.Phone), NullIfBlank(draft.Email));
+        }
+        catch (InvalidOperationException ex)
+        {
+            await ShowError(ex.Message);
+            return;
+        }
+
         _draftById.Remove(client.Id);
     }
 
@@ -136,8 +154,30 @@
         var naam = string.IsNullOrWhiteSpace(client.Name) ? "zonder naam" : client.Name;
         if (await Confirm($"Ben je zeker dat je \"{naam}\" uit het klantenbestand wilt verwijderen?"))
         {
-            await Clients.RemoveAsync(client.Id);
+            try
+            {
+                await Clients.RemoveAsync(client.Id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await ShowError(ex.Message);
+                return;
+            }
+
             _draftById.Remove(client.Id);
+        }
+    }
+
+    // Zie bevinding 7 van de audit van 2026-12-18: een volle/niet-beschikbare opslag gaf hier voorheen geen
+    // enkele melding - de wijziging leek te lukken maar werd niet bewaard.
+    private async Task ShowError(string message)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("alert", message);
+        }
+        catch (JSDisconnectedException)
+        {
         }
     }
 

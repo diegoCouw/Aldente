@@ -143,16 +143,19 @@ public sealed class CatalogStore
         return SaveGroupsAsync();
     }
 
-    public Task RemoveGroupAsync(string name)
+    public async Task RemoveGroupAsync(string name)
     {
+        // Eerst samenvoegen, dan pas verwijderen (zie MergeGroupsFromStorageAsync hierboven) - anders zou de
+        // samenvoeging deze naam terugzetten vanuit een opslag die de verwijdering nog niet kent.
+        await MergeGroupsFromStorageAsync();
         GroupCatalog.Remove(name);
-        return SaveGroupsAsync();
+        await PersistGroupsAsync();
     }
 
-    public Task ResetGroupCatalogAsync()
+    public async Task ResetGroupCatalogAsync()
     {
         GroupCatalog = [.. QuoteFactory.DefaultGroupCatalog];
-        return SaveGroupsAsync();
+        await PersistGroupsAsync();
     }
 
     // ---- merken en meubels (stockdatabank) ----
@@ -169,39 +172,44 @@ public sealed class CatalogStore
     }
 
     /// Weigert stil als het om <see cref="BrandlessBrand"/> ("Merkloos") gaat: dat merk blijft altijd bestaan.
-    public Task RemoveBrandAsync(string brand)
+    public async Task RemoveBrandAsync(string brand)
     {
         if (brand.Trim().Equals(BrandlessBrand, StringComparison.OrdinalIgnoreCase))
         {
-            return Task.CompletedTask;
+            return;
         }
 
+        // Eerst samenvoegen, dan pas verwijderen - zie RemoveGroupAsync hierboven voor de reden.
+        await MergeBrandsFromStorageAsync();
         BrandCatalog.Remove(brand);
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     /// Hernoemt een merk; mislukt stil als het nieuwe merk al bestaat (dan zou je twee merken moeten samenvoegen,
     /// wat hier bewust niet automatisch gebeurt), of als het om <see cref="BrandlessBrand"/> ("Merkloos") gaat:
     /// dat merk blijft altijd onder die naam bestaan.
-    public Task RenameBrandAsync(string oldName, string newName)
+    public async Task RenameBrandAsync(string oldName, string newName)
     {
         var key = FindBrandKey(oldName);
         var trimmed = newName.Trim();
         if (key is null || trimmed.Length == 0 || key.Equals(BrandlessBrand, StringComparison.OrdinalIgnoreCase))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         var isSameBrand = key.Equals(trimmed, StringComparison.OrdinalIgnoreCase);
         if (!isSameBrand && FindBrandKey(trimmed) is not null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
+        // Eerst samenvoegen, dan pas de oude merknaam verwijderen - anders zou de samenvoeging de oude naam
+        // terugzetten vanuit een opslag die de hernoeming nog niet kent (zie RemoveGroupAsync hierboven).
+        await MergeBrandsFromStorageAsync();
         var items = BrandCatalog[key];
         BrandCatalog.Remove(key);
         BrandCatalog[trimmed] = items;
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     public Task AddBrandItemAsync(string brand, string item)
@@ -217,35 +225,42 @@ public sealed class CatalogStore
         return SaveBrandsAsync();
     }
 
-    public Task RemoveBrandItemAsync(string brand, string item)
+    public async Task RemoveBrandItemAsync(string brand, string item)
     {
+        // Eerst samenvoegen, dan pas verwijderen - zie RemoveGroupAsync hierboven voor de reden.
+        await MergeBrandsFromStorageAsync();
         var key = FindBrandKey(brand);
         if (key is not null)
         {
             BrandCatalog[key].RemoveAll(i => i.Name.Equals(item, StringComparison.OrdinalIgnoreCase));
         }
 
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     /// Werkt een bestaand meubel bij (naam, marge, afmetingen); mislukt stil als de nieuwe naam al bij een ander
     /// meubel van hetzelfde merk in gebruik is. De aankoopprijs wordt enkel overgenomen zolang die nog niet
     /// ingevuld was (zie <see cref="CatalogItem.Price"/>) - eens gezet, blijft ze ongewijzigd staan.
-    public Task UpdateBrandItemAsync(string brand, string oldName, CatalogItem updated)
+    public async Task UpdateBrandItemAsync(string brand, string oldName, CatalogItem updated)
     {
         var key = FindBrandKey(brand);
         var item = key is null ? null : FindItem(key, oldName);
         var trimmedName = updated.Name.Trim();
         if (key is null || item is null || trimmedName.Length == 0)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         var isSameItem = trimmedName.Equals(oldName, StringComparison.OrdinalIgnoreCase);
         if (!isSameItem && FindItem(key, trimmedName) is not null)
         {
-            return Task.CompletedTask;
+            return;
         }
+
+        // Eerst samenvoegen, dan pas de naam wijzigen - bij een hernoeming zou de samenvoeging anders de oude
+        // naam ernaast terugzetten vanuit een opslag die de hernoeming nog niet kent (zie RemoveGroupAsync
+        // hierboven). "item" blijft geldig: de samenvoeging voegt enkel ONTBREKENDE meubels toe, nooit bestaande.
+        await MergeBrandsFromStorageAsync();
 
         item.Name = trimmedName;
         if (item.Price is null)
@@ -258,7 +273,7 @@ public sealed class CatalogStore
         item.Dim = updated.Dim;
         item.DimUnit = updated.DimUnit;
 
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     /// Meubels die al eens voor dit merk gebruikt zijn (suggesties/stockdatabank bij "Meubel"); onbekend merk = leeg.
@@ -363,7 +378,37 @@ public sealed class CatalogStore
         return BrandCatalog.Keys.FirstOrDefault(b => b.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
-    private async Task SaveGroupsAsync()
+    /// Leest de opslag opnieuw in en voegt elke groepsnaam die enkel daar staat (door een ander venster/tabblad
+    /// toegevoegd) toe aan <see cref="GroupCatalog"/> - zonder dit overschrijft dit venster zo'n naam stilletjes
+    /// bij de volgende keer bewaren (bevinding 6 van de audit van 2026-12-18). Bewust aanroepen VOOR een
+    /// verwijdering/reset, nooit erna: anders haalt de samenvoeging de net verwijderde naam terug op uit een
+    /// opslag die deze sessie nog niet heeft bijgewerkt.
+    private async Task MergeGroupsFromStorageAsync()
+    {
+        try
+        {
+            var bestaand = await _js.InvokeAsync<string?>("localStorage.getItem", GroupsKey);
+            if (!string.IsNullOrWhiteSpace(bestaand))
+            {
+                var opgeslagen = JsonSerializer.Deserialize<List<string>>(bestaand);
+                if (opgeslagen is not null)
+                {
+                    foreach (var naam in opgeslagen)
+                    {
+                        if (!GroupCatalog.Any(g => g.Equals(naam, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            GroupCatalog.Add(naam);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+        }
+    }
+
+    private async Task PersistGroupsAsync()
     {
         try
         {
@@ -374,9 +419,61 @@ public sealed class CatalogStore
         {
             // Pagina is ondertussen weg: niets meer te bewaren.
         }
+        catch (JSException)
+        {
+            // Zelfde nette melding als QuoteRepository i.p.v. deze rauw te laten doorgaan (met een Engelstalig
+            // crashscherm tot gevolg) - bevinding 7 van de audit van 2026-12-18.
+            throw new InvalidOperationException(
+                "De groepsnaam kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
+        }
     }
 
-    private async Task SaveBrandsAsync()
+    /// Voor toevoegingen: eerst samenvoegen met wat ondertussen al in de opslag staat, dan pas bewaren - hier is
+    /// de volgorde niet kritiek (een toevoeging kan niets "terughalen" dat hoort te blijven verdwenen).
+    private async Task SaveGroupsAsync()
+    {
+        await MergeGroupsFromStorageAsync();
+        await PersistGroupsAsync();
+    }
+
+    /// Leest de opslag opnieuw in en voegt elk merk/meubel dat enkel daar staat (door een ander venster
+    /// toegevoegd) toe aan <see cref="BrandCatalog"/> - zelfde reden en volgorde-aandachtspunt als
+    /// <see cref="MergeGroupsFromStorageAsync"/> hierboven.
+    private async Task MergeBrandsFromStorageAsync()
+    {
+        try
+        {
+            var bestaand = await _js.InvokeAsync<string?>("localStorage.getItem", BrandsKey);
+            if (!string.IsNullOrWhiteSpace(bestaand))
+            {
+                var data = JsonSerializer.Deserialize<StoredCatalogData>(bestaand);
+                if (data is not null)
+                {
+                    foreach (var (merk, items) in data.Brands)
+                    {
+                        if (!BrandCatalog.TryGetValue(merk, out var lokaleItems))
+                        {
+                            BrandCatalog[merk] = items;
+                            continue;
+                        }
+
+                        foreach (var item in items)
+                        {
+                            if (!lokaleItems.Any(i => i.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                lokaleItems.Add(item);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        {
+        }
+    }
+
+    private async Task PersistBrandsAsync()
     {
         try
         {
@@ -388,6 +485,19 @@ public sealed class CatalogStore
         {
             // Pagina is ondertussen weg: niets meer te bewaren.
         }
+        catch (JSException)
+        {
+            // Zelfde nette melding als QuoteRepository i.p.v. deze rauw te laten doorgaan (met een Engelstalig
+            // crashscherm tot gevolg) - bevinding 7 van de audit van 2026-12-18.
+            throw new InvalidOperationException(
+                "Het meubel kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
+        }
+    }
+
+    private async Task SaveBrandsAsync()
+    {
+        await MergeBrandsFromStorageAsync();
+        await PersistBrandsAsync();
     }
 
     private static Dictionary<string, List<CatalogItem>> CloneDefaultBrandCatalog() =>
