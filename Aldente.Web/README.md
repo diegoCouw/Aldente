@@ -845,7 +845,9 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     pagina herladen - de omgezette keuze stond er na herladen nog steeds. `dotnet build` 0/0, 115 tests
     ongewijzigd.
 
-34. **Stockdatabank omgevormd tot een echte drill-down: merken → categorieën → meubels → eigenschappen**
+34. ~~**Stockdatabank omgevormd tot een echte drill-down: merken → categorieën → meubels → eigenschappen**~~ —
+    **vervallen sinds punt 50** (2026-12-18): de categorie-laag is er op vraag van Diego terug uit; de
+    stockdatabank is weer plat merk → meubel. Oorspronkelijke beschrijving, voor de geschiedenis:
     (op vraag van Diego: "de db is een lijst van de merken alfabetisch - een merk aanklikken opent de
     categorieën die je zelf kan toevoegen - als je op een categorie drukt dan openen de opgeslagen items
     alfabetisch, erop klikken opent hun eigenschappen in een dropdown"). Categorieën waren voordien enkel een
@@ -1038,12 +1040,8 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
 45. **Afdrukschaal bevestigd in orde** (op vraag van Diego, na eerdere twijfel of het afdrukken wel 1:1-schaal
     gebeurde): Diego bevestigt dat dit in orde is op een echte afdruk - geen actie nodig, open punt gesloten.
 
-46. **Categorie toevoegen vanuit een bestaand meubel zonder categorie** (gemeld door Diego): de Categorie-select
-    bij een meubel in de stockdatabank toonde enkel al bestaande categorieën voor dat merk; om een nieuwe toe te
-    voegen moest je eerst naar de "Nieuwe categorie"-knop bovenaan het merk. Nieuwe optie
-    "+ Nieuwe categorie..." in diezelfde select opent meteen een tekstveld ter plaatse; `CatalogStore` registreerde
-    een nieuwe categorie al automatisch bij het opslaan, enkel de UI ontbrak. `dotnet build` 0/0, 133 tests
-    ongewijzigd.
+46. ~~**Categorie toevoegen vanuit een bestaand meubel zonder categorie**~~ — **vervallen**: zie punt 50
+    hieronder (de hele categorie-laag is er intussen terug uit).
 
 47. **Incl./excl. btw-checkbox naast "Afdrukken"** (§6-18, uitgewerkt op 2026-12-17): checkbox in de werkbalk die
     de hele offerte (scherm én afdruk/PDF) omschakelt tussen excl. en incl. btw. Voorkeur bewaard in
@@ -1062,10 +1060,43 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     headless Edge: juiste meubelnamen in de popover, paginacount (aantal bladen) blijft ongewijzigd bij
     openen/sluiten (de popover staat los van de document-flow, zodat de paginering er niet door verspringt).
 
-49. **Stockdatabank: hint bij de categorie-select als een merk nog geen categorie heeft** (gemeld door Diego,
-    na punt 46): toewijzen aan een categorie was al mogelijk sinds punt 46, maar bleef onduidelijk zolang er
-    voor dat merk nog geen enkele categorie bestond. Hover over de select toont nu "Geen categorie voor dit
-    merk beschikbaar - gebruik \"+ Nieuwe categorie...\" om er een aan te maken." in dat geval.
+49. ~~**Stockdatabank: hint bij de categorie-select als een merk nog geen categorie heeft**~~ — **vervallen**:
+    de volledige categorie-laag is met punt 50 hieronder verwijderd, dus deze hint bestaat niet meer.
+
+50. **Stockdatabank vereenvoudigd: categorieën weg, "Merkloos" een vast merk, aankoopprijs ligt vast, nieuwe
+    stock enkel via dit scherm, + waarschuwing bij reeds gebruikte stock** (op vraag van Diego, 2026-12-18):
+    grote herwerking in drie stappen, elke stap getest en samen gecommit.
+    - **Stap 1 - categorieën weg, "Merkloos" een vast merk, aankoopprijs ligt vast**: de hele categorie-laag
+      (merk → categorie → meubel) uit punten 34/46/49 is er terug uit: de stockdatabank is weer plat merk →
+      meubel. `CatalogItem.Category` is weg, `CatalogStore.CategoriesByBrand`/`CategoriesFor`/`AddCategoryAsync`/
+      `RemoveCategoryAsync`/`RenameCategoryAsync` zijn verwijderd. Nieuw: `CatalogStore.BrandlessBrand`
+      (`"Merkloos"`) is een vast merk - altijd aanwezig (ook na het laden van een oude opslag van vóór dit
+      bestond), `RemoveBrandAsync`/`RenameBrandAsync` weigeren het aan te raken. Nieuw op `CatalogItem`:
+      `Margin`/`MarginKind` (zelfde `PercentOrAmount`-patroon als op een offerteregel) - een meubel kan nu een
+      standaardmarge dragen die samen met de prijs wordt overgenomen op een offerte. Belangrijkste regel (expliciet
+      gevraagd, "om ongelukken te vermijden"): **de aankoopprijs ligt vast eens ingevuld** - `UpdateBrandItemAsync`
+      wijzigt `Price` enkel nog als die nog `null` was; voor een andere prijs moet het meubel verwijderd en
+      helemaal opnieuw toegevoegd worden. In `StockDatabasePage` is het Prijsveld dan ook uitgeschakeld zodra een
+      meubel al een prijs heeft (met een hover-uitleg), en zijn naam + aankoopprijs verplicht om een nieuw meubel
+      toe te voegen (marge optioneel).
+    - **Stap 2 - prijs/marge uit de stockdatabank overgenomen in de offerte**: in `GroupEditDialog` blijven Merk
+      en Meubel/omschrijving vrije tekstvelden met autocomplete (`<datalist>`) uit de stockdatabank - zowel een
+      bestaand merk/meubel kiezen als iets nieuws intypen kan dus allebei in hetzelfde veld, op uitdrukkelijke
+      vraag van Diego (geen `<select>` geworden). Typ je exact een bestaand meubel van dat merk, dan worden
+      voortaan **ook de marge/margesoort** overgenomen (voordien enkel prijs/afmetingen); zolang de omschrijving
+      zo'n meubel blijft aanduiden, ligt de kostprijs per stuk vast (uitgeschakeld veld, net als in de
+      stockdatabank zelf) - enkel de marge (bij "Interne gegevens") blijft dan nog aanpasbaar.
+    - **Stap 3 - waarschuwing bij een stockitem dat al in een offerte zit**: nieuw `QuoteRepository.
+      QuoteNumbersUsing(merk, meubel, excludeId)` zoekt de opgeslagen offertes die dit merk+meubel al gebruiken.
+      In de **stockdatabank** krijgt zo'n meubel een waarschuwingsicoon (nieuw `alert-triangle`-icoon) plus tekst
+      "Dit item wordt reeds gebruikt in offerte: `<nummer>`, moet dit niet uit de stock verwijderd worden?". In
+      **`GroupEditDialog`** verschijnt dezelfde waarschuwing als je een merk+meubel kiest dat al in een *andere*
+      offerte gebruikt wordt (de offerte die je op dat moment zelf bewerkt, telt niet mee).
+    `dotnet build` 0/0, 136 -> 145 tests (categorie-tests vervangen door tests voor Merkloos-bescherming,
+    prijs-onveranderlijkheid en `QuoteNumbersUsing`). Getest via CDP (headless Edge, poort 5099): "Merkloos"
+    staat er altijd bij, een nieuw meubel toevoegen lukt, het prijsveld van een bestaand meubel staat uitgeschakeld,
+    en de waarschuwing ("reeds gebruikt in offerte: 2026-999...") verschijnt zodra een meubel in een opgeslagen
+    offerte voorkomt.
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
@@ -1196,8 +1227,8 @@ gedeelde opslag (punten 17-18, toegevoegd 2026-12-17: marge-analyse en incl./exc
 - ~~**Klantenbestand werkt niet goed, idem stockdatabank**~~ — drie concrete oorzaken gevonden en opgelost: de
   merk-dropdown bij een offerteregel werkte niet (ontbrekende datalist, zie §4 punt 42), een opgeslagen offerte
   zette zijn klant niet automatisch in het klantenbestand (zie §4 punt 44), en in de stockdatabank kon je een
-  bestaand meubel niet aan een categorie toevoegen (zie §4 punt 46, plus een hover-hint als een merk nog geen
-  categorie heeft).
+  bestaand meubel niet aan een categorie toevoegen (zie §4 punt 46 - ondertussen vervallen, de categorie-laag
+  zelf is met punt 50 verwijderd).
 - ~~**E-mail komt niet proper over**~~ — bleek te gaan over het e-mailadres dat nergens op de offerte zelf
   stond: nu zichtbaar onder het adres, zie §4 punt 43.
 

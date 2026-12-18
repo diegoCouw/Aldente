@@ -1,5 +1,0 @@
-- printen is niet 1-1 scale
-- klantenbestand werkt niet goed idem voor stock
-- email komt niet proper
-- totale marge moet ook analystisch beschibaar zijn doe dit aan de hand van totale project en mogelijkheid om alles per meuble te checken
-- voozie een algemene knop dat incl of exclusief btw doet
