@@ -49,8 +49,16 @@ window.updateInterop = {
 
     // Voor de "Controleer op updates"-knop: vraagt de browser service-worker.js opnieuw op te halen (altijd
     // over het netwerk, nooit uit de HTTP-cache) en te vergelijken met wat al geregistreerd staat. Geeft
-    // 'gevonden' terug als dat een nieuwe installatie in gang zet (zie updatefound hierboven, dat dan ook de
-    // banner toont), 'actueel' als er niets nieuws is, of 'niet-beschikbaar' zonder service worker-ondersteuning.
+    // 'gevonden' terug als er al een nieuwe versie klaarstaat, 'bezig' als er net een installatie gestart is
+    // (die loopt op de achtergrond verder - de updatefound/statechange-listener hierboven toont vanzelf de
+    // "Vernieuwen"-balk zodra ze klaar is, hoelang dat ook duurt), 'actueel' als er niets nieuws is, of
+    // 'niet-beschikbaar' zonder service worker-ondersteuning.
+    //
+    // Bewust NIET op de volledige installatie wachten (eerdere versie deed dat, met een wachtlus tot
+    // "installed"): registration.update() is zelf al de volledige "ophalen + vergelijken"-stap - of er een
+    // nieuwe versie is, is daarmee meteen geweten. Het installeren (alle bestanden ophalen/cachen) is een
+    // apart, soms traag proces dat toch al via de bestaande updatefound-listener wordt afgehandeld; dat hier
+    // nogmaals afwachten maakte deze knop onnodig traag zonder iets extra's te weten te komen.
     checkNow: async function () {
         if (!('serviceWorker' in navigator)) {
             return 'niet-beschikbaar';
@@ -60,16 +68,37 @@ window.updateInterop = {
             registration = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
         }
 
+        if (registration.waiting) {
+            // Een vorige controle (bv. automatisch bij opstart) vond al een update en die staat al klaar.
+            return 'gevonden';
+        }
+
         try {
             await registration.update();
         } catch (e) {
             // Bv. InvalidStateError ("The object is in an invalid state") als er al een installatie bezig
             // is - bv. de automatische controle bij opstart (zie register() hierboven) die nog loopt. Geen
-            // echte fout: gewoon even wachten en het resultaat van die lopende installatie aflezen hieronder.
+            // echte fout: gewoon verdergaan en het resultaat hieronder aflezen.
         }
 
-        await new Promise(r => setTimeout(r, 1000));
-        return registration.waiting ? 'gevonden' : 'actueel';
+        if (registration.waiting) {
+            return 'gevonden';
+        }
+
+        // registration.installing staat niet noodzakelijk meteen na await registration.update() (de browser
+        // heeft daar zelf nog een ogenblik voor nodig) - daarom heel even (niet de hele installatie!) wachten
+        // tot dat zichtbaar wordt.
+        if (!registration.installing) {
+            await new Promise(r => setTimeout(r, 300));
+        }
+
+        if (registration.waiting) {
+            return 'gevonden';
+        }
+        if (registration.installing) {
+            return 'bezig';
+        }
+        return 'actueel';
     },
 
     applyUpdate: function () {

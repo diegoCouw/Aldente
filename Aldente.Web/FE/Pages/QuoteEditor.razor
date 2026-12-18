@@ -105,6 +105,8 @@
 
 <HelpDialog @ref="_helpDialog" />
 
+<UpdateCheckDialog @ref="_updateCheckDialog" />
+
 <QuoteCheckDialog @ref="_checkDialog" />
 
 <CustomerEditDialog @ref="_customerDialog" OnSave="ApplyCustomerEdit" />
@@ -145,6 +147,7 @@
     private PrintSettingsDialog? _printSettingsDialog;
     private LogDialog? _logDialog;
     private HelpDialog? _helpDialog;
+    private UpdateCheckDialog? _updateCheckDialog;
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
     private CustomerEditDialog? _customerDialog;
@@ -409,7 +412,10 @@
 
     private async Task CheckForUpdates()
     {
-        Notify(await Updates.CheckNowAsync());
+        if (_updateCheckDialog is not null)
+        {
+            await _updateCheckDialog.OpenAndCheckAsync();
+        }
     }
 
     private async Task OpenHelp()

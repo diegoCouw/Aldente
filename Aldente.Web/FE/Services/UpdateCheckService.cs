@@ -72,8 +72,9 @@ public sealed class UpdateCheckService : IAsyncDisposable
         _log.Log($"Controleren op updates: {resultaat}.");
         return resultaat switch
         {
-            "gevonden" => "Er is een nieuwe versie gevonden en wordt klaargezet. Even geduld, daarna verschijnt de melding om te vernieuwen.",
-            "actueel" => "Je gebruikt de meest recente versie.",
+            "gevonden" => "Er is een nieuwe versie gevonden en klaargezet. Klik op \"Vernieuwen\" in de balk bovenaan, of sluit de app volledig en open ze opnieuw, om de nieuwste versie te gebruiken.",
+            "bezig" => "Er is een nieuwe versie gevonden en wordt op de achtergrond klaargezet. Zodra ze klaar is, verschijnt bovenaan vanzelf een balk om te vernieuwen.",
+            "actueel" => "Je gebruikt de meest recente versie van de app.",
             _ => "Kan niet controleren op updates (geen service worker beschikbaar).",
         };
     }

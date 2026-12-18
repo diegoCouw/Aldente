@@ -1,0 +1,75 @@
+@* Resultaat van "Controleer op updates", als duidelijke dialoog i.p.v. een kort, vanzelf verdwijnend
+   tekstje in de werkbalk (dat viel te makkelijk te missen, en het controleren zelf kan even duren omdat
+   er écht op de installatie gewacht wordt - zie updateInterop.js, checkNow). *@
+@inject UpdateCheckService Updates
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="d-dialog update-check-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="info" /></span>
+            <div>
+                <h2>Controleren op updates</h2>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <section class="d-section">
+            <div class="d-content">
+                @if (_checking)
+                {
+                    <p>Bezig met controleren... dit kan even duren.</p>
+                }
+                else
+                {
+                    <p>@_message</p>
+                }
+            </div>
+        </section>
+    </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn primary" @onclick="Close">Sluiten</button>
+        </div>
+    </footer>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private bool _checking;
+    private string _message = "";
+
+    public async Task OpenAndCheckAsync()
+    {
+        _checking = true;
+        _message = "";
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        var resultaat = await Updates.CheckNowAsync();
+        _checking = false;
+        _message = resultaat;
+        StateHasChanged();
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

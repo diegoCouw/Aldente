@@ -1317,6 +1317,37 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       gaat terug naar `/Aldente/`, en een onbestaand adres (`/Aldente/onbestaand`) toont de nieuwe 404-pagina -
       geen `#blazor-error-ui` meer. `dotnet build` 0/0, 144 tests ongewijzigd.
 
+60. **"Controleer op updates" gaf soms ten onrechte "geen update" + duidelijkere melding** (gemeld door Diego:
+    "app herstarten werkt wel, maar controleren op updates niet"):
+    - **Oorzaak**: `checkNow()` (`updateInterop.js`) wachtte na `registration.update()` maar een vaste, korte
+      tijd (1 seconde) voor het las of er een update al volledig **geïnstalleerd** was
+      (`registration.waiting`). Het installeren van alle bestanden van deze app (vooral een
+      niet-geoptimaliseerde publish, zoals lokaal zonder de `wasm-tools`-workload) kan merkbaar langer duren -
+      de automatische controle bij opstart (punt 52) had dus wél de tijd om de update te vinden (en toonde
+      daarna gewoon de "Vernieuwen"-balk), maar de knop zelf concludeerde voortijdig "actueel", wat verwarrend
+      overkwam als "de knop werkt niet".
+    - **Opgelost, eenvoudiger dan eerst gedacht**: `registration.update()` zelf is al de volledige "ophalen +
+      vergelijken"-stap - of er een nieuwe versie bestaat, is daarmee meteen geweten, zonder op de (soms
+      trage) installatie zelf te moeten wachten. Die installatie loopt gewoon verder op de achtergrond en
+      wordt toch al afgehandeld door de bestaande `updatefound`/`statechange`-listener (die de
+      "Vernieuwen"-balk toont zodra ze klaar is). `checkNow()` geeft nu drie mogelijke uitkomsten: **gevonden**
+      (al volledig klaar), **bezig** (net een installatie gestart, loopt verder op de achtergrond) of
+      **actueel** (geen verschil gevonden) - i.p.v. voordien enkel "gevonden"/"actueel" na een
+      (soms te korte, soms nodeloos lange) wachttijd.
+    - **Nieuw: duidelijke dialoog i.p.v. een kort tekstje** (op vraag van Diego, "een dialoog... duidelijker
+      vertonen"): nieuwe `Components/UpdateCheckDialog.razor` toont kort "Bezig met controleren..." terwijl de
+      controle loopt (dit duurt nu meestal maar een fractie van een seconde), en nadien duidelijk één van drie
+      meldingen: een nieuwe versie is gevonden en klaar (met de actie: klik "Vernieuwen" of herstart de app
+      manueel - geen automatische herlading), een nieuwe versie wordt nog op de achtergrond klaargezet (de
+      balk verschijnt dan vanzelf zodra ze klaar is), of je gebruikt de meest recente versie. De knop
+      "Controleer op updates" opent nu deze dialoog i.p.v. enkel het korte, vanzelf verdwijnende tekstje in de
+      werkbalk (dat blijft wel bestaan voor andere meldingen, bv. "Opgeslagen om ...").
+    - Getest met een echte `dotnet publish` + lokale server + een aangepaste `service-worker.js` (nieuwe
+      "versie") + CDP, rechtstreeks via de knop: zonder wijziging toont de dialoog meteen "Je gebruikt de
+      meest recente versie van de app."; met een echte nieuwe versie toont ze meteen (~0,7s) "... wordt op de
+      achtergrond klaargezet", en een volgende controle (eenmaal de installatie op de achtergrond klaar is)
+      toont correct "... gevonden en klaargezet". `dotnet build` 0/0, 144 tests ongewijzigd.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
