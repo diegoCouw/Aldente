@@ -517,6 +517,32 @@
 
     private async Task DoSave()
     {
+        // Een groep zonder regels levert geen enkel blok op in de offertevoorbeeld (QuotePreviewPagination
+        // maakt enkel blokken per regel), en is dus nergens meer aan te klikken om te herstellen - de enige
+        // uitweg was voorheen "Nieuwe offerte" (bevinding 5 van de audit van 2026-12-18). Vraag in plaats
+        // daarvan of de hele (lege) groep verwijderd mag worden.
+        if (_lines.Count == 0)
+        {
+            bool confirmed;
+            try
+            {
+                confirmed = await JS.InvokeAsync<bool>("confirm",
+                    "Deze groep heeft geen regels meer. Opslaan zou de groep onbereikbaar maken - de groep wordt in plaats daarvan verwijderd. Doorgaan?");
+            }
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+
+            if (confirmed)
+            {
+                await OnDelete.InvokeAsync();
+                await Close();
+            }
+
+            return;
+        }
+
         await OnSave.InvokeAsync(new QuoteGroup { Name = _name, Lines = _lines });
         await Close();
     }

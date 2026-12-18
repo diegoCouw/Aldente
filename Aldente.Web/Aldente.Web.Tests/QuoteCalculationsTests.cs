@@ -461,4 +461,33 @@ public class QuoteCalculationsTests
     }
 
     private static string Money(decimal n) => $"€{n:0.##}";
+
+    [Theory]
+    [InlineData("0487878727", "04 87/87 87 27")]
+    [InlineData("016123456", "016/12.34.56")]
+    // Internationaal Belgisch formaat: moet naar hetzelfde nationale formaat omgezet worden, niet verminkt
+    // (bevinding 4 van de audit van 2026-12-18 - voorheen werd de "+" weggegooid en op 10 cijfers afgekapt).
+    [InlineData("+32 487 87 87 27", "04 87/87 87 27")]
+    [InlineData("0032487878727", "04 87/87 87 27")]
+    [InlineData("+32 16 12 34 56", "016/12.34.56")]
+    public void FormatPhone_zet_belgische_internationale_formaten_om_naar_het_nationale_formaat(string raw, string expected)
+    {
+        Assert.Equal(expected, QuoteCalculations.FormatPhone(raw));
+    }
+
+    [Theory]
+    [InlineData("+31 6 12345678", "+31612345678")]
+    [InlineData("0031612345678", "+31612345678")]
+    public void FormatPhone_herschikt_een_niet_belgisch_nummer_niet_naar_het_belgische_patroon(string raw, string expected)
+    {
+        Assert.Equal(expected, QuoteCalculations.FormatPhone(raw));
+    }
+
+    [Fact]
+    public void FormatPhone_met_lege_of_null_invoer_geeft_lege_string()
+    {
+        Assert.Equal("", QuoteCalculations.FormatPhone(null));
+        Assert.Equal("", QuoteCalculations.FormatPhone(""));
+        Assert.Equal("", QuoteCalculations.FormatPhone("+"));
+    }
 }

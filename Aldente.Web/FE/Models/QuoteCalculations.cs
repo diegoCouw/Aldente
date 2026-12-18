@@ -164,7 +164,31 @@ public static class QuoteCalculations
     /// "016/12.34.56") - zie <see cref="BepaalOpmaak"/> voor hoe dat onderscheid gemaakt wordt.
     public static string FormatPhone(string? raw)
     {
-        var digits = new string((raw ?? "").Where(char.IsDigit).ToArray());
+        raw ??= "";
+        var hasPlus = raw.Contains('+');
+        var digits = new string(raw.Where(char.IsDigit).ToArray());
+
+        // Internationaal Belgisch formaat ("+32..." of "0032..."): omzetten naar het nationale formaat
+        // (leidende "0" i.p.v. landcode "32"), zodat het hieronder gewoon als Belgisch nummer verwerkt wordt.
+        // Zonder dit gooide de code hieronder de "+" gewoon weg en kapte af op 10 cijfers, wat het nummer
+        // verminkte (bv. "+32 487 87 87 27" werd "32/487.878.72") - zie bevinding 4 van de audit van 2026-12-18.
+        if (hasPlus && digits.StartsWith("32"))
+        {
+            digits = "0" + digits[2..];
+        }
+        else if (digits.StartsWith("0032"))
+        {
+            digits = "0" + digits[4..];
+        }
+        else if (hasPlus || (digits.StartsWith("00") && digits.Length > 2))
+        {
+            // Een ander land dan België: niet naar het Belgische patroon herschikken (dat zou het nummer
+            // alsnog verminken) - enkel opschonen tot "+<landcode><rest>".
+            if (digits.Length == 0) return "";
+            var zonderInternationaalPrefix = digits.StartsWith("00") ? digits[2..] : digits;
+            return "+" + zonderInternationaalPrefix;
+        }
+
         if (digits.Length > 10) digits = digits[..10];
         if (digits.Length == 0) return "";
 

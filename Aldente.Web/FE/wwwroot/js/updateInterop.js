@@ -6,6 +6,20 @@
 // banner (zie applyUpdate hieronder).
 let registration = null;
 let dotNetRef = null;
+// Wordt enkel "true" gezet door applyUpdate hieronder (expliciete klik op "Vernieuwen" in dit tabblad). De
+// "controllerchange"-listener herlaadt hierdoor nooit meer vanzelf bij de allereerste installatie (ook niet
+// vlak na "site-gegevens wissen") of omdat een ANDER tabblad op "Vernieuwen" klikte - zie bevinding 3 van de
+// audit van 2026-12-18: onopgeslagen werk (bv. een open groepsdialoog) overleefde zo'n onverwachte herlading niet.
+let applyUpdateClicked = false;
+
+function attachInstallingListener(installing) {
+    installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+            // Er was al een actieve service worker: dit is een echte update, niet de allereerste install.
+            dotNetRef?.invokeMethodAsync('OnUpdateAvailable');
+        }
+    });
+}
 
 window.updateInterop = {
     register: async function (dotNetHelper) {
@@ -14,30 +28,43 @@ window.updateInterop = {
         }
 
         dotNetRef = dotNetHelper;
+
+        // Best-effort: vraagt de browser om deze opslag niet automatisch op te ruimen bij schijfgebrek ("best
+        // effort" storage is de standaard). Faalt dit (bv. geen toestemming, of niet ondersteund), dan gaat de
+        // app gewoon verder zoals voorheen - puur een extra beveiliging tegen dataverlies.
+        try {
+            await navigator.storage?.persist?.();
+        } catch { }
+
         // updateViaCache: 'none' is nodig omdat service-worker.js zelf nooit van inhoud verandert (de
         // versie zit enkel in het geïmporteerde service-worker-assets.js via self.assetsManifest.version) -
         // zonder deze optie haalt de browser dat bestand standaard via de gewone HTTP-cache op, en kan een
         // echte nieuwe release zo onopgemerkt blijven.
         registration = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
 
-        registration.addEventListener('updatefound', () => {
-            const installing = registration.installing;
-            if (!installing) {
-                return;
-            }
+        // De browser kan al vóór Blazor opstartte zelf een update gevonden/geïnstalleerd hebben (bv. via haar
+        // eigen achtergrondcontrole) - zonder deze meteen-bij-registratie-check zou zo'n update, als ze al
+        // klaarstaat (".waiting") of nog bezig is (".installing"), hier onopgemerkt blijven (zie bevinding 2).
+        if (registration.waiting && navigator.serviceWorker.controller) {
+            dotNetRef?.invokeMethodAsync('OnUpdateAvailable');
+        } else if (registration.installing) {
+            attachInstallingListener(registration.installing);
+        }
 
-            installing.addEventListener('statechange', () => {
-                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                    // Er was al een actieve service worker: dit is een echte update, niet de allereerste install.
-                    dotNetRef?.invokeMethodAsync('OnUpdateAvailable');
-                }
-            });
+        registration.addEventListener('updatefound', () => {
+            if (registration.installing) {
+                attachInstallingListener(registration.installing);
+            }
         });
 
-        // Zodra de nieuwe service worker het overneemt (na skipWaiting via applyUpdate hieronder): herladen.
-        // De vlag laat na herladen weten dat dit een update was, zodat we dan alsnog een bevestiging kunnen
-        // tonen ("Bijgewerkt naar de nieuwste versie") i.p.v. stilzwijgend te verversen.
+        // Zodra de nieuwe service worker het overneemt (na skipWaiting via applyUpdate hieronder): herladen -
+        // maar enkel als dit tabblad zelf op "Vernieuwen" klikte (zie applyUpdateClicked hierboven). De vlag
+        // laat na herladen weten dat dit een update was, zodat we dan alsnog een bevestiging kunnen tonen
+        // ("Bijgewerkt naar de nieuwste versie") i.p.v. stilzwijgend te verversen.
         navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!applyUpdateClicked) {
+                return;
+            }
             sessionStorage.setItem('aldente.justUpdated', '1');
             window.location.reload();
         });
@@ -102,6 +129,7 @@ window.updateInterop = {
     },
 
     applyUpdate: function () {
+        applyUpdateClicked = true;
         registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
     },
 
@@ -110,5 +138,16 @@ window.updateInterop = {
         const wasUpdated = sessionStorage.getItem('aldente.justUpdated') === '1';
         sessionStorage.removeItem('aldente.justUpdated');
         return wasUpdated;
+    },
+
+    // Vervangt de vroegere Help-tip "wis de site-gegevens" (die ook alle offertes/klanten/stock wist, zie
+    // bevinding 1 van de audit van 2026-12-18): schrijft enkel de service worker-registratie uit en herlaadt,
+    // zonder de opgeslagen data aan te raken.
+    unregisterAndReload: async function () {
+        if ('serviceWorker' in navigator) {
+            const existing = await navigator.serviceWorker.getRegistration();
+            await existing?.unregister();
+        }
+        window.location.reload();
     },
 };

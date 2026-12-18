@@ -70,6 +70,14 @@ public sealed class UpdateCheckService : IAsyncDisposable
         }
 
         _log.Log($"Controleren op updates: {resultaat}.");
+        if (resultaat == "gevonden")
+        {
+            // Zonder dit bleef de "Vernieuwen"-balk uit (bevinding 2 van de audit van 2026-12-18): de tekst
+            // hieronder verwees ernaar, maar niets had UpdateAvailable ooit op "true" gezet voor dit geval.
+            UpdateAvailable = true;
+            Changed?.Invoke();
+        }
+
         return resultaat switch
         {
             "gevonden" => "Er is een nieuwe versie gevonden en klaargezet. Klik op \"Vernieuwen\" in de balk bovenaan, of sluit de app volledig en open ze opnieuw, om de nieuwste versie te gebruiken.",
@@ -104,6 +112,21 @@ public sealed class UpdateCheckService : IAsyncDisposable
         catch (Exception ex)
         {
             _log.Log($"Update toepassen mislukt: {ex.Message}");
+        }
+    }
+
+    /// <summary>Voor de Help-tip bij een update die niet lijkt door te komen: schrijft enkel de service worker
+    /// uit en herlaadt, zonder de opgeslagen offertes/klanten/stock aan te raken (i.p.v. de vroegere tip om de
+    /// site-gegevens te wissen, zie bevinding 1 van de audit van 2026-12-18).</summary>
+    public async Task UnregisterAndReloadAsync()
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("updateInterop.unregisterAndReload");
+        }
+        catch (Exception ex)
+        {
+            _log.Log($"Service worker uitschrijven mislukt: {ex.Message}");
         }
     }
 

@@ -2,6 +2,7 @@
    nu), volledige scope: basiswerking + alle schermen + een apart stuk "als iets niet lukt" om op te vallen
    als er een probleem is. *@
 @inject IJSRuntime JS
+@inject UpdateCheckService UpdateCheck
 
 <dialog @ref="_dialogRef" class="d-dialog help-dialog">
     <header class="d-head">
@@ -76,7 +77,9 @@
             <div class="d-content">
                 <p>De app controleert vanzelf bij elke opstart of er een nieuwere versie is. Is dat zo, dan verschijnt een melding met een knop om te vernieuwen - de app herlaadt <strong>nooit vanzelf</strong>, zodat je nooit onverwacht onopgeslagen werk kwijtraakt. Klik pas op vernieuwen als je klaar bent met waar je mee bezig bent.</p>
                 <p>Je kan ook zelf meteen checken via "Meer opties" → "Controleer op updates".</p>
-                <p>Werkt dat onverwacht niet (bv. een update die maar niet lijkt te komen) bij een app die je al langer geleden geïnstalleerd hebt, dan helpt het meestal om eenmalig de site-gegevens van de app te wissen (via de instellingen van de browser/het toestel bij de app of site) en de app opnieuw te openen.</p>
+                <p>Werkt dat onverwacht niet (bv. een update die maar niet lijkt te komen) bij een app die je al langer geleden geïnstalleerd hebt, dan helpt het meestal om hieronder op "Verbinding herstellen" te klikken en de app opnieuw te openen.</p>
+                <p><strong>Gebruik hiervoor nooit</strong> "site-gegevens wissen" in de instellingen van de browser/het toestel: dat wist ook al je offertes, klanten, de stockdatabank en de afdrukinstellingen - zonder terug te kunnen, tenzij je eerst zelf een back-up maakte via "Mijn offertes".</p>
+                <button type="button" class="d-btn" style="align-self:flex-start" @onclick="FixServiceWorker">Verbinding herstellen (zonder data te wissen)</button>
             </div>
         </details>
 
@@ -110,6 +113,24 @@
         try
         {
             await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task FixServiceWorker()
+    {
+        try
+        {
+            var confirmed = await JS.InvokeAsync<bool>("confirm",
+                "De app wordt opnieuw opgestart. Je offertes, klanten en stockdatabank blijven bewaard. Doorgaan?");
+            if (!confirmed)
+            {
+                return;
+            }
+
+            await UpdateCheck.UnregisterAndReloadAsync();
         }
         catch (JSDisconnectedException)
         {
