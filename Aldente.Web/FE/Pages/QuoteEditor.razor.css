@@ -43,6 +43,18 @@
     margin-right: 4px;
 }
 
+.version-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    background: rgb(255 255 255 / 0.15);
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
 .toolbar .spacer {
     flex: 1 1 auto;
 }

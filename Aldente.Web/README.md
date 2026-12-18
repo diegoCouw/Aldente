@@ -1372,6 +1372,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       blijft een gekend, aanvaard verschil (totalen kunnen af en toe alleen op een nieuw blad terechtkomen).
     - `dotnet build` 0/0, 150 tests (6 nieuwe), getest in de browser via een echte back-up-export → wissen →
       inlezen-cyclus (klant en afdrukinstellingen correct hersteld).
+    - **Nieuw: versienummer zichtbaar in de werkbalk** (op vraag van Diego, om na een update meteen te kunnen
+      checken of ze ook echt geladen is): een badge naast "Aldente Offertes" toont nu `v@(AppVersion.Current)`
+      (`Models/AppVersion.cs`, bij te werken per release). Louter informatief, speelt geen rol in de
+      update-detectie zelf.
+    - Daarbij een **echte Razor-bug** ontdekt en opgelost: `v@AppVersion.Current` (zonder spatie, een letter
+      direct vóór de `@`) werd door Razor niet als C#-expressie herkend en verscheen letterlijk als tekst op
+      het scherm - opgelost met de expliciete `@(...)`-syntax (`v@(AppVersion.Current)`), die wel altijd
+      correct herkend wordt ongeacht wat ervoor staat.
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
