@@ -65,6 +65,26 @@ public sealed class QuoteRepository
 
     public Task RemoveAsync(string id) => PersistAsync(Items.Where(r => r.Id != id).ToList());
 
+    /// Nummers van de opgeslagen offertes die dit merk+meubel al gebruiken (voor de stockdatabank-waarschuwing
+    /// "wordt reeds gebruikt" - zie StockDatabasePage en GroupEditDialog). `excludeId` laat toe de offerte die
+    /// je zelf aan het bewerken bent over te slaan.
+    public IReadOnlyList<string> QuoteNumbersUsing(string? brand, string? description, string? excludeId = null)
+    {
+        if (string.IsNullOrWhiteSpace(brand) || string.IsNullOrWhiteSpace(description))
+        {
+            return [];
+        }
+
+        return Items
+            .Where(r => r.Id != excludeId)
+            .Where(r => r.Quote.Groups.SelectMany(g => g.Lines).Any(l =>
+                (l.Brand ?? "").Equals(brand, StringComparison.OrdinalIgnoreCase) &&
+                (l.Description ?? "").Equals(description, StringComparison.OrdinalIgnoreCase)))
+            .Select(r => r.Quote.Number)
+            .Distinct()
+            .ToList();
+    }
+
     /// Voegt offertes uit een back-upbestand samen met de bestaande; bij dezelfde id wint de recentste.
     public async Task<(int Added, int Updated)> MergeAsync(List<SavedQuote> records)
     {

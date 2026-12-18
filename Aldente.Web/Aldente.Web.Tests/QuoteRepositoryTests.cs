@@ -164,6 +164,49 @@ public class QuoteRepositoryTests
     }
 
     [Fact]
+    public async Task QuoteNumbersUsing_vindt_de_offerte_die_dit_merk_en_meubel_gebruikt()
+    {
+        var repo = new QuoteRepository(new FakeLocalStorageJsRuntime());
+        var quote = MakeQuote();
+        quote.Number = "2026-001";
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Zeus";
+        group.Lines[0].Description = "Tavolo";
+        quote.Groups.Add(group);
+        await repo.SaveAsync(quote);
+
+        var result = repo.QuoteNumbersUsing("zeus", "tavolo");
+
+        Assert.Equal(["2026-001"], result);
+    }
+
+    [Fact]
+    public async Task QuoteNumbersUsing_sluit_de_opgegeven_offerte_uit()
+    {
+        var repo = new QuoteRepository(new FakeLocalStorageJsRuntime());
+        var quote = MakeQuote();
+        quote.Number = "2026-001";
+        var group = QuoteFactory.NewGroup("Tafel");
+        group.Lines[0].Brand = "Zeus";
+        group.Lines[0].Description = "Tavolo";
+        quote.Groups.Add(group);
+        var record = await repo.SaveAsync(quote);
+
+        var result = repo.QuoteNumbersUsing("Zeus", "Tavolo", excludeId: record.Id);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void QuoteNumbersUsing_geeft_niets_terug_zonder_merk_of_omschrijving()
+    {
+        var repo = new QuoteRepository(new FakeLocalStorageJsRuntime());
+
+        Assert.Empty(repo.QuoteNumbersUsing(null, "Tavolo"));
+        Assert.Empty(repo.QuoteNumbersUsing("Zeus", null));
+    }
+
+    [Fact]
     public async Task SaveAsync_bij_een_volle_opslag_geeft_een_duidelijke_foutmelding_en_laat_Items_ongemoeid()
     {
         var js = new FakeLocalStorageJsRuntime { ThrowOnSetItem = true };

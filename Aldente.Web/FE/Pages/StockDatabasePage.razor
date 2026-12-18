@@ -9,6 +9,7 @@
 @page "/stockdatabank"
 @using System.Globalization
 @inject CatalogStore Catalog
+@inject QuoteRepository Repo
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 
@@ -99,7 +100,11 @@
         public DimUnit DimUnit = DimUnit.Cm;
     }
 
-    protected override Task OnInitializedAsync() => Catalog.EnsureLoadedAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await Catalog.EnsureLoadedAsync();
+        await Repo.EnsureLoadedAsync();
+    }
 
     private void GoBack() => Nav.NavigateTo("/");
 
@@ -163,6 +168,7 @@
         var key = brand + "␟" + item.Name;
         var draft = ItemDraftFor(key, item);
         var priceIsLocked = item.Price is not null;
+        var usedInQuotes = Repo.QuoteNumbersUsing(brand, item.Name);
         <details class="stock-item">
             <summary>
                 <span class="grow">@item.Name</span>
@@ -170,9 +176,17 @@
                 {
                     <span class="d-minor">@Money(p)</span>
                 }
+                @if (usedInQuotes.Count > 0)
+                {
+                    <span class="d-warn" title="@UsageWarning(usedInQuotes)"><Icon Name="alert-triangle" /></span>
+                }
                 <Icon Name="chevron-down" />
             </summary>
             <div class="d-content">
+                @if (usedInQuotes.Count > 0)
+                {
+                    <p class="d-hint warn">@UsageWarning(usedInQuotes)</p>
+                }
                 <div class="stock-item-fields">
                     <label>Naam
                         <input @bind="draft.Name" @bind:event="oninput" />
@@ -341,6 +355,11 @@
     }
 
     private static string Money(decimal value) => value.ToString("C0", CultureInfo.GetCultureInfo("nl-BE"));
+
+    /// Waarschuwingstekst als dit meubel al in één of meer opgeslagen offertes gebruikt wordt (zie
+    /// QuoteRepository.QuoteNumbersUsing): herinnert eraan dat het dan misschien niet meer in de stock zit.
+    private static string UsageWarning(IReadOnlyList<string> quoteNumbers) =>
+        $"Dit item wordt reeds gebruikt in offerte: {string.Join(", ", quoteNumbers)}, moet dit niet uit de stock verwijderd worden?";
 
     /// Dubbele bevestiging voor het terugzetten van een lijst: eerst een bevestiging met wat er verloren gaat,
     /// daarna moet het woord HERSTEL getypt worden. Zo gebeurt dit nooit per ongeluk (zie README §4).

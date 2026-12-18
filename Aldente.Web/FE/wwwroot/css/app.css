@@ -409,6 +409,17 @@ h1:focus {
     color: #78716a;
 }
 
+/* Waarschuwing dat een stockitem al in een (andere) offerte gebruikt wordt - zie StockDatabasePage/GroupEditDialog. */
+.d-hint.warn {
+    color: #9a5b00;
+    font-weight: 600;
+}
+
+.d-warn {
+    display: inline-flex;
+    color: #c2410c;
+}
+
 /* Duidelijke stap-voor-stap berekening (bv. kostprijs -> marge -> verkoopprijs -> korting -> prijs per stuk),
    zodat de gebruiker kan volgen hoe een getoonde prijs tot stand komt - zie GroupEditDialog. */
 .d-calc {

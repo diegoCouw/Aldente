@@ -4,6 +4,7 @@
 @using System.Globalization
 @inject IJSRuntime JS
 @inject CatalogStore Catalog
+@inject QuoteRepository Repo
 
 <dialog @ref="_dialogRef" class="d-dialog">
     <header class="d-head">
@@ -95,6 +96,10 @@
                             @if (MatchedStockItem(l) is not null)
                             {
                                 <p class="d-hint">Prijs/marge/afmetingen uit de stockdatabank overgenomen - enkel de marge blijft hieronder aanpasbaar (zie Interne gegevens).</p>
+                            }
+                            @if (UsedInOtherQuote(l) is { Count: > 0 } usedIn)
+                            {
+                                <p class="d-hint warn">@UsageWarning(usedIn)</p>
                             }
                         </div>
                     </div>
@@ -296,11 +301,16 @@
     /// Enkel aangeroepen vanuit "Groep verwijderen" (dus enkel bij een bestaande groep, niet bij "+ Groep toevoegen").
     [Parameter] public EventCallback OnDelete { get; set; }
 
+    /// Id van de offerte die hier bewerkt wordt (null als ze nog niet opgeslagen is): laat UsedInOtherQuote toe
+    /// om deze offerte zelf over te slaan bij het zoeken naar "al gebruikt in een andere offerte".
+    [Parameter] public string? CurrentQuoteId { get; set; }
+
     public async Task OpenAsync(QuoteGroup group, bool isExisting)
     {
         _name = group.Name;
         _lines = group.Lines.Select(Clone).ToList();
         _isExisting = isExisting;
+        await Repo.EnsureLoadedAsync();
         StateHasChanged();
         try
         {
@@ -369,6 +379,14 @@
     private CatalogItem? MatchedStockItem(QuoteLine l) =>
         Catalog.ItemsFor(l.Brand).FirstOrDefault(i =>
             i.Name.Equals(l.Description, StringComparison.OrdinalIgnoreCase) && (i.Price is not null || i.Margin is not null));
+
+    /// Offertenummers (buiten de offerte die hier bewerkt wordt) die dit merk+meubel ook al gebruiken (zie
+    /// QuoteRepository.QuoteNumbersUsing) - zelfde waarschuwing als in de stockdatabank, maar dan hier meteen
+    /// zichtbaar bij het kiezen.
+    private IReadOnlyList<string> UsedInOtherQuote(QuoteLine l) => Repo.QuoteNumbersUsing(l.Brand, l.Description, CurrentQuoteId);
+
+    private static string UsageWarning(IReadOnlyList<string> quoteNumbers) =>
+        $"Dit item wordt reeds gebruikt in offerte: {string.Join(", ", quoteNumbers)}, moet dit niet uit de stock verwijderd worden?";
 
     private async Task Close()
     {
