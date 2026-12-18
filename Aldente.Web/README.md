@@ -1220,6 +1220,12 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     de rest van de app (werkbalk) al die tijd normaal bruikbaar blijft.
     `dotnet build` 0/0, 144 tests ongewijzigd (zuivere UI-component, geen nieuwe logica om te unit-testen).
 
+55. **Help-knop (plaatshouder)** (op vraag van Diego, 2026-12-18): enkel een knop **Help** toegevoegd naast
+    "Meer opties" in de werkbalk (`FE/Pages/QuoteEditor.razor`), nog **zonder gedrag/inhoud** - bewust zo
+    gevraagd, puur om meteen een zichtbaar verschil te hebben om de update-functie uit punt 52 mee te testen
+    (nieuwe release uitrollen en zien of een al geïnstalleerde app ze binnenkrijgt). De echte inhoud (uitleg over
+    hoe de app werkt) volgt in een latere stap. `dotnet build` 0/0, 144 tests ongewijzigd.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
