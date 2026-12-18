@@ -133,6 +133,28 @@ public sealed class ClientStore
         quote.Email = client.Email;
     }
 
+    /// Voegt klanten uit een back-upbestand samen met het bestaande klantenbestand (zie "Mijn offertes" -
+    /// back-up inlezen). Een klant die al bestaat (zelfde Id, of zelfde naam hoofdletterongevoelig) wordt niet
+    /// overschreven - net als MergeGroupCatalogAsync/MergeBrandsAsync in CatalogStore.
+    public Task<int> MergeAsync(IEnumerable<Client> other)
+    {
+        var knownIds = new HashSet<string>(Clients.Select(c => c.Id));
+        var added = 0;
+        foreach (var client in other)
+        {
+            if (knownIds.Contains(client.Id) || FindByName(client.Name) is not null)
+            {
+                continue;
+            }
+
+            Clients.Add(client);
+            knownIds.Add(client.Id);
+            added++;
+        }
+
+        return added > 0 ? SaveAsync().ContinueWith(_ => added) : Task.FromResult(0);
+    }
+
     private Client? FindByName(string name)
     {
         var trimmed = name.Trim();

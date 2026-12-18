@@ -88,4 +88,13 @@ public sealed class PrintSettingsStore
         Current = new PrintSettingsData();
         return SaveAsync();
     }
+
+    /// Past afdrukinstellingen uit een back-upbestand toe (zie "Mijn offertes" - back-up inlezen): overschrijft
+    /// bewust de huidige instellingen van dit toestel (i.t.t. de additieve merge van bv. klanten/catalogus) -
+    /// het is net de bedoeling om een al afgestelde kalibratie over te nemen.
+    public Task ApplyAsync(PrintSettingsData data)
+    {
+        Current = data;
+        return SaveAsync();
+    }
 }

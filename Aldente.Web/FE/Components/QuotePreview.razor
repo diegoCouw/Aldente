@@ -195,9 +195,16 @@
             <section class="sheet @(pageIndex == 0 ? "first-sheet" : "")">
                 <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
                 <div class="body">
-                    @foreach (var idx in page)
+                    @for (var p = 0; p < page.Count; p++)
                     {
+                        var idx = page[p];
                         var b = _blocks[idx];
+                        // Een groep die over bladen loopt, toont haar naam niet enkel op haar echte eerste regel
+                        // (b.First) - op het blad waar ze verdergaat, staat anders geen enkele titel meer boven
+                        // die regels. "Vervolgt" hier: deze regel is de eerste op dít blad voor haar groep, maar
+                        // niet de eerste van de groep in het geheel.
+                        var vervolgtGroep = b.Kind == PreviewBlockKind.Line && !b.First
+                            && (p == 0 || _blocks[page[p - 1]].Group != b.Group);
                         @switch (b.Kind)
                         {
                             case PreviewBlockKind.Head:
@@ -294,6 +301,10 @@
                                               @onclick:stopPropagation @onpointerdown:preventDefault
                                               @onpointerdown="e => OnDragHandlePointerDown(e, b.Group!)">⠿</span>
                                         <h3>@b.Group!.Name:</h3>
+                                    }
+                                    else if (vervolgtGroep)
+                                    {
+                                        <h3 class="group-continued">@b.Group!.Name: <span class="continued-tag">(vervolg)</span></h3>
                                     }
                                     <div class="line @(line.IsVariant ? "variant" : "")">
                                         <div class="desc">

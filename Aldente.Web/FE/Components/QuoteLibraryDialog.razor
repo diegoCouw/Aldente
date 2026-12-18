@@ -4,6 +4,8 @@
 @using System.Text.Json
 @inject QuoteRepository Repo
 @inject CatalogStore Catalog
+@inject ClientStore Clients
+@inject PrintSettingsStore PrintSettings
 @inject IJSRuntime JS
 
 <dialog @ref="_dialogRef" class="d-dialog">
@@ -214,6 +216,8 @@
             Quotes = Repo.Items,
             GroupCatalog = Catalog.GroupCatalog,
             BrandCatalog = Catalog.BrandCatalog,
+            Clients = Clients.Clients,
+            PrintSettings = PrintSettings.Current,
         };
         var json = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
         var day = DateTime.Now.ToString("yyyyMMdd");
@@ -259,7 +263,15 @@
                 await OnCatalogChanged.InvokeAsync();
             }
 
-            _message = $"Back-up ingelezen: {added} nieuwe offertes, {updated} bijgewerkt.";
+            var addedClients = data.Clients.Count > 0 ? await Clients.MergeAsync(data.Clients) : 0;
+
+            if (data.PrintSettings is not null)
+            {
+                await PrintSettings.ApplyAsync(data.PrintSettings);
+            }
+
+            var klantenDeel = addedClients > 0 ? $", {addedClients} nieuwe klanten" : "";
+            _message = $"Back-up ingelezen: {added} nieuwe offertes, {updated} bijgewerkt{klantenDeel}.";
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {

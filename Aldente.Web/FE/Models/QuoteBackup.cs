@@ -15,4 +15,14 @@ public sealed class QuoteBackup
     public List<SavedQuote> Quotes { get; set; } = new();
     public List<string> GroupCatalog { get; set; } = new();
     public Dictionary<string, List<CatalogItem>> BrandCatalog { get; set; } = new();
+
+    /// Het klantenbestand (roadmap-stap 15). Null/leeg bij een ouder back-upbestand van vóór dit punt.
+    public List<Client> Clients { get; set; } = new();
+
+    /// De afdrukinstellingen (marges + kalibratie) van het toestel waarop de back-up gemaakt is. Bewust toch
+    /// meegenomen ondanks dat deze normaal per toestel blijven (niet gesynct): bij het overzetten naar een
+    /// nieuw toestel (of heropbouwen na een probleem) is een al afgestelde kalibratie net nuttig om te
+    /// behouden. Null bij een ouder back-upbestand van vóór dit punt - dan blijven de instellingen van het
+    /// toestel waar de back-up ingelezen wordt, ongemoeid.
+    public PrintSettingsData? PrintSettings { get; set; }
 }

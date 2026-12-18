@@ -159,34 +159,66 @@ public static class QuoteCalculations
         return string.Join(" x ", parts);
     }
 
-    /// Telefoonnummer opmaken als "04 87/87 87 27" (tijdens het typen: telkens het deel dat er al is).
+    /// Telefoonnummer opmaken (tijdens het typen: telkens het deel dat er al is), verschillend voor een
+    /// gsm-nummer (10 cijfers, bv. "04 87/87 87 27") en een vast nummer (9 cijfers, bv. "02/123.45.67" of
+    /// "016/12.34.56") - zie <see cref="BepaalOpmaak"/> voor hoe dat onderscheid gemaakt wordt.
     public static string FormatPhone(string? raw)
     {
         var digits = new string((raw ?? "").Where(char.IsDigit).ToArray());
         if (digits.Length > 10) digits = digits[..10];
+        if (digits.Length == 0) return "";
 
-        var parts = new[]
-        {
-            DigitsPart(digits, 0),
-            DigitsPart(digits, 2),
-            DigitsPart(digits, 4),
-            DigitsPart(digits, 6),
-            DigitsPart(digits, 8),
-        };
-        var seps = new[] { "", " ", "/", " ", " " };
+        var (groepen, scheidingstekens) = BepaalOpmaak(digits);
 
         var sb = new StringBuilder();
-        for (var i = 0; i < parts.Length; i++)
+        var index = 0;
+        for (var g = 0; g < groepen.Length && index < digits.Length; g++)
         {
-            if (parts[i].Length > 0)
-                sb.Append(seps[i]).Append(parts[i]);
+            var lengte = Math.Min(groepen[g], digits.Length - index);
+            if (g > 0) sb.Append(scheidingstekens[g - 1]);
+            sb.Append(digits.AsSpan(index, lengte));
+            index += lengte;
+            if (lengte < groepen[g]) break;
         }
         return sb.ToString();
     }
 
-    private static string DigitsPart(string digits, int start)
+    /// Bepaalt in welke groepjes (en met welke scheidingstekens ertussen) een telefoonnummer getoond wordt,
+    /// op basis van het Belgische nummerplan:
+    /// - Gsm: altijd zone "04" gevolgd door een cijfer 5-9 (045-049), 10 cijfers in totaal, groepjes van 2
+    ///   (bv. "04 87/87 87 27").
+    /// - Vast nummer, zone "04" (Luik): "04" gevolgd door een cijfer 0-4, 9 cijfers in totaal.
+    /// - Vast nummer, andere 2-cijferige zone (02 Brussel, 03 Antwerpen, 09 Gent): 9 cijfers in totaal.
+    /// - Vast nummer, overige (3-cijferige) zones (bv. 016 Leuven, 011, 050, ...): 9 cijfers in totaal.
+    /// Een vast nummer heeft dus altijd een zonenummer (2 of 3 cijfers) gevolgd door de rest in groepjes van 2.
+    private static (int[] Groepen, string[] Scheidingstekens) BepaalOpmaak(string digits)
     {
-        if (start >= digits.Length) return "";
-        return digits.Substring(start, Math.Min(2, digits.Length - start));
+        bool isGsm;
+        if (digits.Length < 2)
+        {
+            isGsm = true; // nog te weinig cijfers om iets te onderscheiden; maakt nog niets uit voor de weergave
+        }
+        else if (digits[1] != '4')
+        {
+            isGsm = false; // elke andere zone dan "04" is altijd een vast nummer
+        }
+        else if (digits.Length < 3)
+        {
+            isGsm = true; // "04..." nog niet verder te onderscheiden tussen Luik (vast) en gsm
+        }
+        else
+        {
+            isGsm = digits[2] >= '5';
+        }
+
+        if (isGsm)
+        {
+            return (new[] { 2, 2, 2, 2, 2 }, new[] { " ", "/", " ", " " });
+        }
+
+        var tweeCijferigeZone = digits.Length < 2 || digits[1] is '2' or '3' or '4' or '9';
+        return tweeCijferigeZone
+            ? (new[] { 2, 3, 2, 2 }, new[] { "/", ".", "." })
+            : (new[] { 3, 2, 2, 2 }, new[] { "/", ".", "." });
     }
 }

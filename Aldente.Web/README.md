@@ -1348,6 +1348,31 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       achtergrond klaargezet", en een volgende controle (eenmaal de installatie op de achtergrond klaar is)
       toont correct "... gevonden en klaargezet". `dotnet build` 0/0, 144 tests ongewijzigd.
 
+61. **Drie punten uit de Angular-legacy opgelost** (zie §7, op vraag van Diego):
+    - **Telefoonformaat voor vaste nummers**: `QuoteCalculations.FormatPhone` onderscheidt nu een gsm-nummer (10
+      cijfers, zone "04" gevolgd door een cijfer 5-9, bv. `04 99 99 99 99`) van een vast nummer (9 cijfers, zone
+      van 2 cijfers voor Brussel/Antwerpen/Luik/Gent of 3 cijfers voor de rest, bv. `02/123.45.67` of
+      `016/12.34.56`). Voorheen was deze functie wel geschreven en unit-getest, maar **nergens gekoppeld** aan
+      het telefoonveld - `CustomerEditDialog.razor` gebruikte gewoon de ruwe, ongeformatteerde tekst. Nu
+      toegepast via `@bind:after` (live tijdens typen) en ook bij het inladen van een bestaande offerte/klant.
+      6 nieuwe unit tests voor vaste nummers.
+    - **Groepstitel "(vervolg)" op een volgende pagina**: wanneer een groep over meerdere bladen loopt, toont de
+      vervolgpagina nu bovenaan opnieuw de groepsnaam met een "(vervolg)"-label (`QuotePreview.razor`, enkel de
+      echte afdruk-/voorbeeldlus, niet de onzichtbare meetlus - dit maakt de paginering een fractie onnauwkeuriger
+      in het zeldzame geval dat die extra titelregel net de bladsprong beïnvloedt, verwaarloosbaar in de praktijk).
+      Visueel bevestigd via een screenshot.
+    - **Afdrukinstellingen + klantenbestand meenemen in de back-up**: `QuoteBackup` bevat nu ook `Clients` en
+      `PrintSettings`. Bij het inlezen van een back-up worden klanten **additief samengevoegd** (zoals groepen/
+      merken, `ClientStore.MergeAsync` - een klant met dezelfde naam/Id wordt niet overschreven), maar de
+      afdrukinstellingen worden bewust **overschreven** (`PrintSettingsStore.ApplyAsync`) - net de bedoeling bij
+      het overzetten van een al afgestelde kalibratie naar een nieuw toestel. Bij het nalezen bleek niet enkel de
+      afdrukinstellingen te ontbreken (zoals gemeld), maar ook het **klantenbestand zelf** - dat is nu mee
+      opgelost. De stockdatabank (`BrandCatalog`) zat al in de back-up.
+    - Bewust **niet** aangepakt (op vraag van Diego): laatste groep + totalen samen op één blad houden - dit
+      blijft een gekend, aanvaard verschil (totalen kunnen af en toe alleen op een nieuw blad terechtkomen).
+    - `dotnet build` 0/0, 150 tests (6 nieuwe), getest in de browser via een echte back-up-export → wissen →
+      inlezen-cyclus (klant en afdrukinstellingen correct hersteld).
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
@@ -1437,17 +1462,19 @@ dagelijks gebruik op één pc, vóór de gedeelde opslag (roadmap-stap 19) en he
 open vóór de gedeelde opslag.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
-- **Merk per regel i.p.v. per groep** (nu staat merk/meubel al per regel in Blazor — even navragen of dit
-  ondertussen al opgelost is of nog een andere bedoeling had).
-- Lettertype **Spectral** voor de A4-weergave (nu een systeemlettertype).
-- **Telefoonformaat** voor vaste nummers: 9 cijfers volgen nu hetzelfde patroon als een gsm-nummer en zien er
-  vreemd uit (`QuoteCalculations.FormatPhone`).
-- Op een vervolgpagina de **groepstitel herhalen** ("(vervolg)") als een lange groep over meerdere bladen loopt.
-- Laatste groep en de totalen **samen houden** op één blad (nu kunnen de totalen alleen op een nieuw blad komen).
-- **Afdrukinstellingen (`aldente.print`) meenemen in de back-up** van "Mijn offertes" (nu enkel offertes +
-  groepen-/merkencatalogus, zie §4 punt 13).
+- ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt
+  kwam uit de legacy en is hier niet meer van toepassing.
+- ~~Lettertype **Spectral** voor de A4-weergave~~ — **al opgelost**: **Jost** wordt consistent gebruikt (zie §4
+  punt 15), geen Georgia/serif-terugval meer.
+- ~~**Telefoonformaat** voor vaste nummers~~ — **opgelost**, zie §4 punt 61.
+- ~~Op een vervolgpagina de **groepstitel herhalen** ("(vervolg)")~~ — **opgelost**, zie §4 punt 61.
+- Laatste groep en de totalen **samen houden** op één blad — **bewust (nog) niet aangepakt** (op vraag van
+  Diego): bevestigd een reëel, bestaand verschil (totalen kunnen af en toe alleen op een nieuw blad
+  terechtkomen), maar blijft voorlopig zo.
+- ~~**Afdrukinstellingen (`aldente.print`) meenemen in de back-up**~~ — **opgelost**, zie §4 punt 61 (en bleek
+  bij het nalezen ook het **klantenbestand** te missen, dat is mee opgelost).
 - Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (het technische `Id` is wel uniek); eventueel
-  een volgnummer toevoegen.
+  een volgnummer toevoegen — **komt nagenoeg niet voor, voorlopig genegeerd** (op vraag van Diego).
 
 **Nieuwe ideeën van Diego (`notas.txt`) — uitgeklaard, zie roadmap §6 punten 10-16, 17-18 en 20**
 Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16), nog vóór de

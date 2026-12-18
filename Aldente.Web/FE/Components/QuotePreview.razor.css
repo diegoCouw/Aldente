@@ -413,6 +413,12 @@
     font-weight: 600;
 }
 
+.continued-tag {
+    font-weight: 400;
+    font-style: italic;
+    color: var(--accent);
+}
+
 .line-blk.gfirst {
     padding-top: 3mm;
 }

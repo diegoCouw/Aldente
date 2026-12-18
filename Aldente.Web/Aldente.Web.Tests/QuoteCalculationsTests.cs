@@ -24,6 +24,18 @@ public class QuoteCalculationsTests
         Assert.Equal(expected, QuoteCalculations.FormatPhone(raw));
     }
 
+    [Theory]
+    [InlineData("022345678", "02/234.56.78")] // Brussel (2-cijferige zone)
+    [InlineData("096123456", "09/612.34.56")] // Gent (2-cijferige zone)
+    [InlineData("043123456", "04/312.34.56")] // Luik (zone "04", vast: 3e cijfer 0-4)
+    [InlineData("011234567", "011/23.45.67")] // Leuven (3-cijferige zone)
+    [InlineData("016123456", "016/12.34.56")] // Leuven-variant (3-cijferige zone)
+    [InlineData("0112", "011/2")] // tijdens het typen: zone nog niet volledig
+    public void FormatPhone_herkent_een_vast_nummer_negen_cijfers(string raw, string expected)
+    {
+        Assert.Equal(expected, QuoteCalculations.FormatPhone(raw));
+    }
+
     [Fact]
     public void FormatDimensions_toont_enkel_ingevulde_velden_met_x_ertussen()
     {

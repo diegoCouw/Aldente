@@ -66,7 +66,7 @@
                     </div>
                     <div class="d-field s6">
                         <label>Telefoon
-                            <input @bind="_phone" @bind:event="oninput" inputmode="tel" />
+                            <input @bind="_phone" @bind:event="oninput" @bind:after="FormatPhoneField" inputmode="tel" />
                         </label>
                     </div>
                     <div class="d-field s6">
@@ -111,13 +111,15 @@
 
     [Parameter] public EventCallback<CustomerEdit> OnSave { get; set; }
 
+    private void FormatPhoneField() => _phone = QuoteCalculations.FormatPhone(_phone);
+
     public async Task OpenAsync(Quote quote)
     {
         _name = quote.CustomerName;
         _street = quote.Street;
         _postalCode = quote.PostalCode;
         _city = quote.City;
-        _phone = quote.Phone ?? "";
+        _phone = QuoteCalculations.FormatPhone(quote.Phone ?? "");
         _email = quote.Email ?? "";
         _selectedClientId = "";
         StateHasChanged();
@@ -145,7 +147,7 @@
             _street = client.Street;
             _postalCode = client.PostalCode;
             _city = client.City;
-            _phone = client.Phone ?? "";
+            _phone = QuoteCalculations.FormatPhone(client.Phone ?? "");
             _email = client.Email ?? "";
         }
 
