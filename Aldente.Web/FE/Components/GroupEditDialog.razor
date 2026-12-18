@@ -92,9 +92,9 @@
                                     <option value="@item.Name"></option>
                                 }
                             </datalist>
-                            @if (Catalog.ItemsFor(l.Brand).Any(i => i.Name.Equals(l.Description, StringComparison.OrdinalIgnoreCase) && (i.Price is not null || i.Dim.Any(d => d.HasValue))))
+                            @if (MatchedStockItem(l) is not null)
                             {
-                                <p class="d-hint">Prijs/afmetingen uit de stockdatabank overgenomen - blijft hieronder aanpasbaar.</p>
+                                <p class="d-hint">Prijs/marge/afmetingen uit de stockdatabank overgenomen - enkel de marge blijft hieronder aanpasbaar (zie Interne gegevens).</p>
                             }
                         </div>
                     </div>
@@ -142,7 +142,9 @@
                     <div class="d-grid">
                         <div class="d-field s6">
                             <label>Kostprijs per stuk (€)
-                                <input type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0" disabled="@l.IsPricePending" />
+                                <input type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0"
+                                       disabled="@(l.IsPricePending || MatchedStockItem(l) is not null)"
+                                       title="@(MatchedStockItem(l) is not null ? "Prijs komt uit de stockdatabank en ligt vast voor dit meubel." : null)" />
                             </label>
                             <label class="pending-check" title="De prijs is nog niet gekend (bv. nog op te vragen bij de leverancier) - prijs wordt dan niet verplicht voor deze regel, en de offerte toont &quot;in afwachting&quot; i.p.v. een prijs">
                                 <input type="checkbox" @bind="l.IsPricePending" />
@@ -342,22 +344,31 @@
         (_lines[index], _lines[target]) = (_lines[target], _lines[index]);
     }
 
-    /// Als de ingetypte omschrijving exact een meubel uit de stockdatabank is (bv. gekozen uit de
-    /// autocomplete-lijst), worden de standaardprijs/-afmetingen van dat meubel overgenomen op de regel - dit
-    /// blijft daarna gewoon aanpasbaar, net als elk ander veld.
+    /// Als de ingetypte omschrijving exact een meubel uit de stockdatabank is (bv. gekozen uit de autocomplete-
+    /// lijst), worden de prijs/marge/afmetingen van dat meubel overgenomen op de regel. Zolang de omschrijving
+    /// zo'n meubel blijft aanduiden, ligt de kostprijs vast (zie MatchedStockItem/het "disabled" op het
+    /// prijsveld hierboven) - enkel de marge blijft dan nog aanpasbaar, de rest kan je zelf blijven intypen.
     private void OnDescriptionInput(QuoteLine l, string value)
     {
         l.Description = value;
-        var match = Catalog.ItemsFor(l.Brand).FirstOrDefault(i => i.Name.Equals(value, StringComparison.OrdinalIgnoreCase));
-        if (match is null || (match.Price is null && match.Dim.All(d => d is null)))
+        var match = MatchedStockItem(l);
+        if (match is null)
         {
             return;
         }
 
         l.UnitPrice = match.Price;
+        l.Margin = match.Margin;
+        l.MarginKind = match.MarginKind;
         l.Dim = [.. match.Dim];
         l.DimUnit = match.DimUnit;
     }
+
+    /// Het stockdatabank-meubel (van het ingevulde merk) waarvan de naam exact de ingetypte omschrijving is,
+    /// indien dat meubel al een aankoopprijs of marge heeft (anders niets om over te nemen/vast te zetten).
+    private CatalogItem? MatchedStockItem(QuoteLine l) =>
+        Catalog.ItemsFor(l.Brand).FirstOrDefault(i =>
+            i.Name.Equals(l.Description, StringComparison.OrdinalIgnoreCase) && (i.Price is not null || i.Margin is not null));
 
     private async Task Close()
     {
