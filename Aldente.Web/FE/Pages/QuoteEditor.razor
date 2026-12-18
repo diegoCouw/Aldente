@@ -48,7 +48,7 @@
             <Icon Name="user" /> Klanten
         </button>
 
-        <button type="button" class="pill" title="Uitleg over hoe de app werkt">
+        <button type="button" class="pill" @onclick="OpenHelp" title="Uitleg over hoe de app werkt">
             <Icon Name="info" /> Help
         </button>
 
@@ -103,6 +103,8 @@
 
 <LogDialog @ref="_logDialog" />
 
+<HelpDialog @ref="_helpDialog" />
+
 <QuoteCheckDialog @ref="_checkDialog" />
 
 <CustomerEditDialog @ref="_customerDialog" OnSave="ApplyCustomerEdit" />
@@ -142,6 +144,7 @@
     private bool _showInclVat;
     private PrintSettingsDialog? _printSettingsDialog;
     private LogDialog? _logDialog;
+    private HelpDialog? _helpDialog;
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
     private CustomerEditDialog? _customerDialog;
@@ -238,9 +241,9 @@
         }
     }
 
-    private void OpenStockDatabase() => Nav.NavigateTo("/stockdatabank");
+    private void OpenStockDatabase() => Nav.NavigateTo("stockdatabank");
 
-    private void OpenClients() => Nav.NavigateTo("/klanten");
+    private void OpenClients() => Nav.NavigateTo("klanten");
 
     private async Task OpenCustomerDialog()
     {
@@ -407,6 +410,14 @@
     private async Task CheckForUpdates()
     {
         Notify(await Updates.CheckNowAsync());
+    }
+
+    private async Task OpenHelp()
+    {
+        if (_helpDialog is not null)
+        {
+            await _helpDialog.OpenAsync();
+        }
     }
 
     private async Task OpenLog()

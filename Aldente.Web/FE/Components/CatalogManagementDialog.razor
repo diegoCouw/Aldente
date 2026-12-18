@@ -154,14 +154,14 @@
     private async Task OpenStockDatabase()
     {
         await Close();
-        Nav.NavigateTo("/stockdatabank");
+        Nav.NavigateTo("stockdatabank");
     }
 
     // ---- klantenbestand: eigen scherm, zie CatalogManagementDialog.razor-commentaar ----
     private async Task OpenClients()
     {
         await Close();
-        Nav.NavigateTo("/klanten");
+        Nav.NavigateTo("klanten");
     }
 
     /// Dubbele bevestiging voor het terugzetten van een lijst: eerst een bevestiging met wat er verloren gaat,

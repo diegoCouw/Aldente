@@ -1274,6 +1274,49 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       de race te forceren - over meerdere herhalingen bleef `#blazor-error-ui` steeds verborgen. `dotnet build`
       0/0, 144 tests ongewijzigd (JS-only wijziging).
 
+58. **Help-knop: echte inhoud** (op vraag van Diego, tekst-only, volledige scope): nieuwe
+    `Components/HelpDialog.razor`, bereikbaar via de Help-knop uit punt 55 (die had nog geen gedrag). Volgt
+    hetzelfde `d-dialog`/`d-section`/`d-stitle`/`d-content`-patroon als de andere dialogen (zie bv.
+    `GroupEditDialog.razor`), dus geen nieuwe CSS nodig. Zeven secties, elk met een korte, praktische uitleg in
+    het Vlaams:
+    - **Snelstart** - de volgorde om een offerte in te vullen, het automatisch bewaarde concept, excl./incl. btw.
+    - **Afdrukken en PDF** - benadrukt dat er geen aparte PDF-knop is: "Afdrukken" + "Opslaan als PDF" in het
+      afdrukvenster van de browser/computer is de manier. Papiersoort, achterzijde, kalibratie-testpagina.
+    - **Stockdatabank** - merken/meubels, automatisch invullen van prijs/afmeting op een offerteregel.
+    - **Klanten** - klantenbestand, automatisch invullen bij het kiezen van een klant.
+    - **Mijn offertes** - zoeken/openen/dupliceren/verwijderen, back-up, nieuwe offerte/voorbeeld laden.
+    - **App up-to-date houden** - de update-balk (nooit automatisch herladen), "Controleer op updates", en de
+      eenmalige "site-gegevens wissen"-stap bij een al langer geleden geïnstalleerde app (zie punt 52/57).
+    - **Als iets niet lukt** - eerst herladen, dan het Logboek raadplegen/kopiëren (punt 56), app-versie
+      controleren, en wat te melden als iets toch niet lukt.
+    - Geen screenshots (bewust, zie afspraak): enkel tekst, om snel te kunnen uitrollen en bij te werken; kan
+      later nog aangevuld worden.
+    - Getest via CDP (dev-mode): Help-knop opent de dialoog, alle 7 sectietitels aanwezig, "Sluiten" werkt, geen
+      `#blazor-error-ui`. `dotnet build` 0/0, 144 tests ongewijzigd (nieuwe statische tekst-component, geen
+      dedicated unit-tests).
+
+59. **Bugfix: navigeren naar Stockdatabank/Klanten gaf een 404 op GitHub Pages** (gemeld door Diego: `GET
+    https://diegocouw.github.io/stockdatabank 404` - merk op: zonder de `/Aldente/`-map):
+    - **Oorzaak**: alle `NavigationManager.NavigateTo(...)`-aanroepen gebruikten een pad met een beginnende `/`
+      (bv. `"/stockdatabank"`). Zo'n "absoluut pad" wordt bij het samenstellen van de volledige URL altijd
+      opgelost tegenover de **site-root**, en negeert daarbij de `<base href="/Aldente/">` volledig (gewoon
+      hoe URL's werken, zie RFC 3986) - lokaal (base = `/`) viel dit niet op, maar op GitHub Pages (base =
+      `/Aldente/`) ontbrak die map dus in de URL. Trof: `OpenStockDatabase`/`OpenClients` in
+      `QuoteEditor.razor`, dezelfde knoppen in `CatalogManagementDialog.razor`, "terug naar klanten" in
+      `CustomerEditDialog.razor`, en "terug naar de offerte" in `ClientsPage.razor`/`StockDatabasePage.razor`.
+    - **Opgelost**: overal het beginnende `/` weggelaten (bv. `"stockdatabank"` i.p.v. `"/stockdatabank"`,
+      `""` i.p.v. `"/"` voor terug-naar-start) - zo'n relatief pad wordt wél tegenover de `<base href>`
+      opgelost, zoals bedoeld.
+    - **Nieuw: nette 404-pagina** (op vraag van Diego): `Pages/NotFound.razor` toont nu "Deze pagina kan niet
+      worden gevonden (404)" met een knop terug naar de offerte, i.p.v. de standaard Engelse placeholdertekst.
+      Dit is zowel de pagina die de Blazor-router zelf toont bij een onbekende route (zie `App.razor`,
+      `NotFoundPage`) als wat een bezoeker op GitHub Pages ziet bij een onbestaand adres (via de
+      `404.html`-terugval uit punt 53, die gewoon de app herlaadt, waarna de router hier terechtkomt).
+    - Getest met een echte `dotnet publish` + een lokale server die de `/Aldente/`-submap van GitHub Pages
+      nabootst + CDP: op "Stockdatabank"/"Klanten" klikken navigeert nu correct binnen `/Aldente/...`, "terug"
+      gaat terug naar `/Aldente/`, en een onbestaand adres (`/Aldente/onbestaand`) toont de nieuwe 404-pagina -
+      geen `#blazor-error-ui` meer. `dotnet build` 0/0, 144 tests ongewijzigd.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:

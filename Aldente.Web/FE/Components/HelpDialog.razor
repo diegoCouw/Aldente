@@ -1,0 +1,129 @@
+@* Uitleg over hoe de app werkt, bereikbaar via de Help-knop in de werkbalk. Tekst-only (geen screenshots voor
+   nu), volledige scope: basiswerking + alle schermen + een apart stuk "als iets niet lukt" om op te vallen
+   als er een probleem is. *@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialogRef" class="d-dialog help-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="info" /></span>
+            <div>
+                <h2>Help</h2>
+                <p class="d-sub">Uitleg over hoe de app werkt, en wat te doen als iets niet lukt.</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="save" /></span>Snelstart</div>
+            <div class="d-content">
+                <p>Een offerte invullen gaat stap voor stap, van boven naar onder in het voorbeeld rechts:</p>
+                <ul>
+                    <li>Klant, plaats/datum en onderwerp aanklikken om in te vullen.</li>
+                    <li>Groepen toevoegen (bv. "Keuken", "Living") en daarin regels met meubels, aantal, prijs en eventueel korting.</li>
+                    <li>Eventueel diensten (plaatsing, levering, ...) en extra regels (bv. kortingen, vermeldingen) toevoegen.</li>
+                    <li>Bovenaan op <strong>Opslaan</strong> klikken slaat de offerte op in "Mijn offertes" - dat doe je gerust tussentijds.</li>
+                </ul>
+                <p>De offerte wordt ook automatisch bewaard als concept in deze browser (ook zonder op Opslaan te klikken), zodat je niets kwijtraakt bij een ongeluk (sluiten, herladen, stroompanne). "Opslaan" is wel nodig om de offerte terug te vinden onder "Mijn offertes" en om ze op meerdere toestellen te kunnen gebruiken (eenmaal dat voorzien is).</p>
+                <p>Bovenaan de offerte kan je wisselen tussen <strong>excl. btw</strong> en <strong>incl. btw</strong> - dat geldt zowel voor het scherm als voor wat er afgedrukt/als PDF bewaard wordt.</p>
+            </div>
+        </section>
+
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="printer" /></span>Afdrukken en PDF</div>
+            <div class="d-content">
+                <p>Er is geen aparte PDF-knop: <strong>"Afdrukken" is ook de manier om een PDF te maken</strong>. Klik op Afdrukken, en kies in het afdrukvenster van de browser/computer zelf een echte printer, of "Opslaan als PDF" (soms "Microsoft Print to PDF" genoemd).</p>
+                <p>Bij "Meer opties" → "Afdrukinstellingen" kies je:</p>
+                <ul>
+                    <li><strong>Papiersoort</strong>: blanco papier (logo, voettekst en voorwaarden worden mee afgedrukt) of voorgedrukt papier (dat staat al op het papier zelf, dus wordt niet nogmaals afgedrukt). Dit bepaalt steeds wat er op het scherm, bij het afdrukken én in de PDF verschijnt.</li>
+                    <li><strong>Achterzijde</strong>: wel of niet mee afdrukken (los van of je ze op het scherm toont).</li>
+                    <li>Een <strong>kalibratie-testpagina</strong>, vooral nuttig bij voorgedrukt papier: die laat toe de afdrukmarges fijn af te stellen zodat de tekst precies op de voorbedrukte vakken valt.</li>
+                </ul>
+                <p>Vóór het afdrukken/de PDF toont de app ook een controle met eventuele aandachtspunten (bv. een ontbrekende prijs) - je kan altijd kiezen om toch door te gaan.</p>
+            </div>
+        </section>
+
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="box" /></span>Stockdatabank</div>
+            <div class="d-content">
+                <p>De Stockdatabank (eigen knop in de werkbalk) is je eigen lijst van merken en hun meubels, elk met een naam, optionele categorie, standaardprijs en -afmetingen.</p>
+                <p>Kies je zo'n meubel op een offerteregel, dan vult de prijs en afmeting automatisch in - dat bespaart typwerk en zorgt dat prijzen overal consistent zijn. Je kan dat op de regel zelf nog altijd overschrijven voor een uitzondering.</p>
+                <p>Categorieën zijn een zelf beheerde lijst per merk: het scherm toont merk → categorie → meubel als een uitklapbare lijst; een meubel aanklikken opent zijn gegevens om te bewerken.</p>
+            </div>
+        </section>
+
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="user" /></span>Klanten</div>
+            <div class="d-content">
+                <p>Het klantenscherm (eigen knop in de werkbalk) houdt je klantenbestand bij: naam, adres, contactgegevens, ... Klanten staan alfabetisch; een klant aanklikken toont de volledige gegevens bewerkbaar.</p>
+                <p>Bij het invullen van een offerte kan je een bestaande klant kiezen (zijn gegevens vullen dan automatisch in), of een nieuwe klant ingeven.</p>
+            </div>
+        </section>
+
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="folder" /></span>Mijn offertes</div>
+            <div class="d-content">
+                <p>Via "Openen" → "Mijn offertes" vind je alle opgeslagen offertes terug: zoeken, een offerte openen, dupliceren (handig als basis voor een gelijkaardige offerte) of verwijderen (met bevestiging).</p>
+                <p>Er zit ook een back-up/herstel-functie in dit scherm, om je offertes elders te bewaren of terug in te laden.</p>
+                <p>"+ Nieuwe offerte" start een lege offerte; "Voorbeeld laden" vult een voorbeeldofferte in om de werking te verkennen.</p>
+            </div>
+        </section>
+
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="save" /></span>App up-to-date houden</div>
+            <div class="d-content">
+                <p>De app controleert vanzelf bij elke opstart of er een nieuwere versie is. Is dat zo, dan verschijnt een melding met een knop om te vernieuwen - de app herlaadt <strong>nooit vanzelf</strong>, zodat je nooit onverwacht onopgeslagen werk kwijtraakt. Klik pas op vernieuwen als je klaar bent met waar je mee bezig bent.</p>
+                <p>Je kan ook zelf meteen checken via "Meer opties" → "Controleer op updates".</p>
+                <p>Werkt dat onverwacht niet (bv. een update die maar niet lijkt te komen) bij een app die je al langer geleden geïnstalleerd hebt, dan helpt het meestal om eenmalig de site-gegevens van de app te wissen (via de instellingen van de browser/het toestel bij de app of site) en de app opnieuw te openen.</p>
+            </div>
+        </section>
+
+        <section class="d-section">
+            <div class="d-stitle"><span class="d-ico"><Icon Name="alert-triangle" /></span>Als iets niet lukt</div>
+            <div class="d-content">
+                <p>Lukt iets niet, of zie je een onverwachte foutmelding ("An unhandled error has occurred" of iets anders)?</p>
+                <ul>
+                    <li>Probeer de pagina/app eerst gewoon te herladen (of te sluiten en terug te openen) - je concept-offerte blijft bewaard.</li>
+                    <li>Raadpleeg daarna het <strong>Logboek</strong> (onder "Meer opties"): dat toont de recentste gebeurtenissen en foutmeldingen, ook als de app ondertussen al herladen is. Gebruik "Kopiëren" om de inhoud ergens in te plakken (bv. een bericht) om door te geven, zodat het probleem opgezocht kan worden.</li>
+                    <li>Controleer ook even of de app up-to-date is (zie hierboven) - veel problemen zijn ondertussen al opgelost in een nieuwere versie.</li>
+                    <li>Raak je iets kwijt of lukt iets echt niet: meld het met wat er in het Logboek staat en wat je juist aan het doen was.</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn primary" @onclick="Close">Sluiten</button>
+        </div>
+    </footer>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+
+    public async Task OpenAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
