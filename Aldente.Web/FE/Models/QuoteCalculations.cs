@@ -35,14 +35,20 @@ public static class QuoteCalculations
 
     /// Eenheidsprijs na korting per stuk (percentage of vast bedrag, zie <see cref="QuoteLine.DiscountKind"/>),
     /// toegepast op <see cref="SalePriceExclVat"/>. Dit is de echte, afgedrukte prijs excl. btw. Nooit negatief.
+    /// Afgerond op centen (zie bevinding 10 van de audit van 2026-12-18): zonder dit rekenden de totalen verder
+    /// met de volle, onafgeronde prijs (bv. kostprijs €99,99 + marge 33% = €132,9867) terwijl de offerte zelf
+    /// de afgeronde eenheidsprijs toonde (€132,99) - "eenheidsprijs × aantal" klopte dan niet met het getoonde
+    /// lijntotaal. Alle andere bedragen (LineTotal, PriceInclVat, ...) vertrekken hieruit, en zijn dus nu
+    /// automatisch mee consistent.
     public static decimal DiscountedUnitPrice(QuoteLine line)
     {
         var price = SalePriceExclVat(line) ?? 0;
-        if (line.Discount is not decimal discount || discount == 0) return price;
-        var reduced = line.DiscountKind == PercentOrAmount.Percentage
-            ? price * (1 - discount / 100m)
-            : price - discount;
-        return Math.Max(0, reduced);
+        var reduced = line.Discount is not decimal discount || discount == 0
+            ? price
+            : line.DiscountKind == PercentOrAmount.Percentage
+                ? price * (1 - discount / 100m)
+                : price - discount;
+        return Math.Round(Math.Max(0, reduced), 2, MidpointRounding.AwayFromZero);
     }
 
     /// Kortingsbedrag per stuk: het verschil tussen <see cref="SalePriceExclVat"/> en <see cref="DiscountedUnitPrice"/>
@@ -244,5 +250,16 @@ public static class QuoteCalculations
         return tweeCijferigeZone
             ? (new[] { 2, 3, 2, 2 }, new[] { "/", ".", "." })
             : (new[] { 3, 2, 2, 2 }, new[] { "/", ".", "." });
+    }
+
+    /// Eén gedeelde geldformattering voor de hele app (voorheen 5 eigen kopieën, in 2 verschillende formaten -
+    /// zie bevinding 10 van de audit van 2026-12-18): altijd exact 2 decimalen (dus "€ 112,50", nooit het
+    /// afgekapte "€ 112,5"), en nooit afgerond op een heel getal (dat verborg centen-verschillen, bv. "€ 133"
+    /// i.p.v. de werkelijke "€ 132,99").
+    public static string FormatMoney(decimal n)
+    {
+        var neg = n < 0;
+        var s = Math.Abs(n).ToString("#,0.00", CultureInfo.GetCultureInfo("nl-BE"));
+        return $"{(neg ? "- " : "")}€ {s}";
     }
 }

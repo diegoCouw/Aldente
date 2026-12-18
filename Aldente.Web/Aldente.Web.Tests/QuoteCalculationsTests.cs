@@ -217,6 +217,20 @@ public class QuoteCalculationsTests
         Assert.Equal(170m, QuoteCalculations.DiscountedUnitPrice(line));
     }
 
+    /// Bevinding 10 van de audit van 2026-12-18: kostprijs €99,99 + marge 33% gaf onafgerond €132,9867; de
+    /// offerte toonde €132,99, maar de totalen rekenden verder met het onafgeronde bedrag, waardoor
+    /// "eenheidsprijs × aantal" niet klopte met het getoonde lijntotaal (€398,96 i.p.v. de verwachte €398,97).
+    [Fact]
+    public void DiscountedUnitPrice_rondt_af_op_centen_zodat_lijntotaal_klopt_met_eenheidsprijs_keer_aantal()
+    {
+        var line = new QuoteLine { UnitPrice = 99.99m, Margin = 33, MarginKind = PercentOrAmount.Percentage, Qty = 3 };
+
+        var eenheidsprijs = QuoteCalculations.DiscountedUnitPrice(line);
+
+        Assert.Equal(132.99m, eenheidsprijs);
+        Assert.Equal(eenheidsprijs * line.Qty, QuoteCalculations.LineTotal(line));
+    }
+
     [Fact]
     public void DiscountedUnitPrice_gaat_nooit_onder_nul()
     {
@@ -489,5 +503,18 @@ public class QuoteCalculationsTests
         Assert.Equal("", QuoteCalculations.FormatPhone(null));
         Assert.Equal("", QuoteCalculations.FormatPhone(""));
         Assert.Equal("", QuoteCalculations.FormatPhone("+"));
+    }
+
+    /// Bevinding 10 van de audit van 2026-12-18: FormatMoney toonde voorheen "€ 112,5" i.p.v. "€ 112,50"
+    /// (afgekapte triling nul bij "#,0.##") - altijd exact 2 decimalen, nooit afgerond op een heel getal (zoals
+    /// de vroegere "C0"-kopieën in enkele dialogen deden).
+    [Theory]
+    [InlineData(112.5, "€ 112,50")]
+    [InlineData(132.99, "€ 132,99")]
+    [InlineData(100, "€ 100,00")]
+    [InlineData(-45.5, "- € 45,50")]
+    public void FormatMoney_toont_altijd_exact_twee_decimalen(double bedrag, string verwacht)
+    {
+        Assert.Equal(verwacht, QuoteCalculations.FormatMoney((decimal)bedrag));
     }
 }

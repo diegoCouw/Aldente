@@ -143,12 +143,7 @@
 
     private static decimal Net(SavedQuote r) => QuoteCalculations.ComputeTotals(r.Quote).NetExclVat;
 
-    private static string Money(decimal n)
-    {
-        var neg = n < 0;
-        var s = Math.Abs(n).ToString("#,0.##", CultureInfo.GetCultureInfo("nl-BE"));
-        return $"{(neg ? "- " : "")}€ {s}";
-    }
+    private static string Money(decimal n) => QuoteCalculations.FormatMoney(n);
 
     private static string DateStr(string iso)
     {

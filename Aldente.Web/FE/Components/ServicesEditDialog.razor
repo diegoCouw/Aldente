@@ -127,5 +127,5 @@
         await Close();
     }
 
-    private static string Money(decimal value) => value.ToString("C0", CultureInfo.GetCultureInfo("nl-BE"));
+    private static string Money(decimal value) => QuoteCalculations.FormatMoney(value);
 }

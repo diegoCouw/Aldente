@@ -910,10 +910,5 @@
             ? $"{service.Description} ({service.Hours!.Value.ToString("0.##", CultureInfo.GetCultureInfo("nl-BE"))} u)"
             : service.Description;
 
-    private static string Money(decimal n)
-    {
-        var neg = n < 0;
-        var s = Math.Abs(n).ToString("#,0.##", NlBe);
-        return $"{(neg ? "- " : "")}€ {s}";
-    }
+    private static string Money(decimal n) => QuoteCalculations.FormatMoney(n);
 }
