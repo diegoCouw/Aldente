@@ -71,7 +71,7 @@
     box-shadow: 0 0 0 3px var(--accent-light);
 }
 
-.stock-page details, .stock-page .advanced {
+.stock-page details {
     border: 1px solid #e9e4de;
     border-radius: 11px;
     background: #fff;

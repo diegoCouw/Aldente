@@ -275,19 +275,6 @@ public class CatalogStoreTests
     }
 
     [Fact]
-    public async Task ResetBrandCatalogAsync_zet_de_merkenlijst_terug_naar_de_standaardlijst()
-    {
-        var store = new CatalogStore(new FakeLocalStorageJsRuntime());
-        await store.EnsureLoadedAsync();
-        await store.AddBrandAsync("Vitra");
-        await store.RemoveBrandAsync("Zeus");
-
-        await store.ResetBrandCatalogAsync();
-
-        Assert.Equal(QuoteFactory.DefaultBrandCatalog.Keys, store.BrandCatalog.Keys);
-    }
-
-    [Fact]
     public async Task ItemsFor_geeft_de_meubels_van_een_merk_terug_ongeacht_hoofdletters()
     {
         var store = new CatalogStore(new FakeLocalStorageJsRuntime());

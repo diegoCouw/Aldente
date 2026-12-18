@@ -261,12 +261,6 @@ public sealed class CatalogStore
         return SaveBrandsAsync();
     }
 
-    public Task ResetBrandCatalogAsync()
-    {
-        BrandCatalog = CloneDefaultBrandCatalog();
-        return SaveBrandsAsync();
-    }
-
     /// Meubels die al eens voor dit merk gebruikt zijn (suggesties/stockdatabank bij "Meubel"); onbekend merk = leeg.
     public IReadOnlyList<CatalogItem> ItemsFor(string? brand)
     {

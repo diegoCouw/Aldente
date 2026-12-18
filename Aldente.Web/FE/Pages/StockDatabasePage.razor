@@ -73,12 +73,6 @@
             </details>
         }
 
-        <details class="advanced">
-            <summary><span>Geavanceerd</span><Icon Name="chevron-down" /></summary>
-            <div class="d-content">
-                <button type="button" class="d-danger-action" @onclick="ResetBrandCatalog"><Icon Name="trash" /> Standaard stockdatabank herstellen…</button>
-            </div>
-        </details>
     </div>
 </div>
 
@@ -342,44 +336,12 @@
         }
     }
 
-    private async Task ResetBrandCatalog()
-    {
-        var n = Catalog.BrandCatalog.Count;
-        if (await ConfirmReset(
-            "De stockdatabank terugzetten naar de standaardlijst?",
-            $"Je huidige stockdatabank ({n} merken) wordt vervangen door de standaardlijst. Opgeslagen offertes blijven ongewijzigd."))
-        {
-            await Catalog.ResetBrandCatalogAsync();
-            _itemDraftByKey.Clear();
-        }
-    }
-
     private static string Money(decimal value) => value.ToString("C0", CultureInfo.GetCultureInfo("nl-BE"));
 
     /// Waarschuwingstekst als dit meubel al in één of meer opgeslagen offertes gebruikt wordt (zie
     /// QuoteRepository.QuoteNumbersUsing): herinnert eraan dat het dan misschien niet meer in de stock zit.
     private static string UsageWarning(IReadOnlyList<string> quoteNumbers) =>
         $"Dit item wordt reeds gebruikt in offerte: {string.Join(", ", quoteNumbers)}, moet dit niet uit de stock verwijderd worden?";
-
-    /// Dubbele bevestiging voor het terugzetten van een lijst: eerst een bevestiging met wat er verloren gaat,
-    /// daarna moet het woord HERSTEL getypt worden. Zo gebeurt dit nooit per ongeluk (zie README §4).
-    private async Task<bool> ConfirmReset(string what, string consequence)
-    {
-        if (!await Confirm($"{what}\n\n{consequence}\n\nDit kan niet ongedaan gemaakt worden. Doorgaan?"))
-        {
-            return false;
-        }
-
-        try
-        {
-            var typed = await JS.InvokeAsync<string?>("prompt", "Typ HERSTEL (in hoofdletters) om te bevestigen:");
-            return (typed ?? "").Trim() == "HERSTEL";
-        }
-        catch (JSDisconnectedException)
-        {
-            return false;
-        }
-    }
 
     private async Task<bool> Confirm(string message)
     {
