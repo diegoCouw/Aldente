@@ -1380,6 +1380,26 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       direct vóór de `@`) werd door Razor niet als C#-expressie herkend en verscheen letterlijk als tekst op
       het scherm - opgelost met de expliciete `@(...)`-syntax (`v@(AppVersion.Current)`), die wel altijd
       correct herkend wordt ongeacht wat ervoor staat.
+    - **Kritieke bugfix: de service worker installeerde nooit correct op GitHub Pages** (gemeld door Diego: "de
+      update werkt gewoon niet als je de app installeert hebt"). **Oorzaak**: `service-worker.published.js`
+      heeft net als `index.html` een hardgecodeerd basis-pad (`const base = '/';`), gebruikt om de lijst met te
+      cachen bestanden tijdens de install op te bouwen. De CI-publicatie patchte dit wél voor `index.html`
+      (`<base href>`, zie punt 53) maar **vergat deze regel in de service worker zelf** - op het echte subpad
+      `/Aldente/` probeerde de install daardoor bestanden op te halen bij het verkeerde adres (zonder
+      `/Aldente/`), kreeg overal 404's, en de hele installatie faalde stilzwijgend. Resultaat: **sinds de app op
+      GitHub Pages staat, is er nooit een nieuwe versie succesvol geïnstalleerd** - "Controleer op updates" zei
+      terecht "actueel", want er was simpelweg nooit een geslaagde nieuwe installatie om te vinden, ongeacht
+      hoeveel releases er gepubliceerd werden. Lokale tests eerder in dit project misten dit, omdat ze niet
+      allemaal onder het `/Aldente/`-subpad draaiden.
+    - **Opgelost**: `deploy-pages.yml` patcht nu ook `service-worker.js` (`sed` naar `const base = '/Aldente/';`,
+      zelfde aanpak als bij `index.html`).
+    - Bewezen met een reproductie naast de fix: een lokale server die de `/Aldente/`-hosting van GitHub Pages
+      nabootst, met de **ongepatchte** service worker toont na een verse install `hasRegistration: false` en 0
+      gecachete bestanden (de bug, bevestigd); met de **gepatchte** versie toont diezelfde test een actieve
+      registratie met 68 gecachete bestanden (de fix, bevestigd).
+    - Omdat de **nieuwe** service-worker.js (met deze fix erin) zelf correct installeert, hoort deze fix zich al
+      bij de eerstvolgende "Controleer op updates" na het uitrollen normaal aan te kondigen - de browser haalt
+      en vergelijkt altijd de inhoud van het nieuwe bestand, los van of de vorige versie goed installeerde.
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).

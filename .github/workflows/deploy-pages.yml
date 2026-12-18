@@ -39,6 +39,7 @@ jobs:
       - name: Instellen voor GitHub Pages (subpad /Aldente/, SPA-fallback, geen Jekyll)
         run: |
           sed -i 's#<base href="/" />#<base href="/Aldente/" />#' published/wwwroot/index.html
+          sed -i "s#const base = '/';#const base = '/Aldente/';#" published/wwwroot/service-worker.js
           touch published/wwwroot/.nojekyll
           cp published/wwwroot/index.html published/wwwroot/404.html
 
