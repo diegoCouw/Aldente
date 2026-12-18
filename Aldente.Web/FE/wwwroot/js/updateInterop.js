@@ -14,7 +14,11 @@ window.updateInterop = {
         }
 
         dotNetRef = dotNetHelper;
-        registration = await navigator.serviceWorker.register('service-worker.js');
+        // updateViaCache: 'none' is nodig omdat service-worker.js zelf nooit van inhoud verandert (de
+        // versie zit enkel in het geïmporteerde service-worker-assets.js via self.assetsManifest.version) -
+        // zonder deze optie haalt de browser dat bestand standaard via de gewone HTTP-cache op, en kan een
+        // echte nieuwe release zo onopgemerkt blijven.
+        registration = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
 
         registration.addEventListener('updatefound', () => {
             const installing = registration.installing;
@@ -53,7 +57,7 @@ window.updateInterop = {
         }
 
         if (!registration) {
-            registration = await navigator.serviceWorker.register('service-worker.js');
+            registration = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
         }
 
         await registration.update();

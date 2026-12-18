@@ -1167,6 +1167,21 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       de meest recente versie."
     `dotnet build` 0/0, 144 tests ongewijzigd (geen dedicated unit-tests - pure JS-interop/UI, net als punt 51;
     CDP dient als verificatie).
+    - **Vervolg-bugfix (2026-12-18, na echt gebruik op GitHub Pages)**: Diego meldde dat "Controleer op updates"
+      wisselend "geen nieuwe versie" of wél een update toonde, ook wanneer er zeker een nieuwere versie online
+      stond. Oorzaak: `service-worker.js` zelf verandert nooit van inhoud (de versie zit enkel in het
+      geïmporteerde `service-worker-assets.js`, via `self.assetsManifest.version`) - zonder expliciete
+      `updateViaCache: 'none'` bij het registreren haalt de browser dat geïmporteerde bestand standaard via de
+      gewone HTTP-cache op (de `updateViaCache`-standaardwaarde is `'imports'`), waardoor een echte nieuwe
+      release soms gemist werd, afhankelijk van hoe lang GitHub Pages' cache-headers die kopie nog geldig
+      achtten. Opgelost door overal te registreren met `{ updateViaCache: 'none' }`
+      (`js/updateInterop.js`), zodat bij elke update-check zowel het hoofdscript als het geïmporteerde
+      assets-bestand altijd rechtstreeks van het netwerk komen. **Eenmalige stap voor een al geïnstalleerde app**:
+      omdat de bestaande installatie nog met de oude (cache-gevoelige) instelling geregistreerd stond, moet die
+      eerst éénmalig de sitegegevens laten wissen (Edge: rechtsklik op het slotje naast de adresbalk ->
+      "Rechten voor deze website" -> "Gegevens wissen", of gewoon een tijdje wachten tot de HTTP-cache vanzelf
+      verloopt) voor de nieuwe, betrouwbare instelling actief wordt - daarna werkt elke volgende "Controleer op
+      updates" rechtstreeks over het netwerk.
 
 53. **CI-pipeline + installeerbare app via GitHub Pages** (op vraag van Diego, 2026-12-18): de bedoeling is dat
     een gebruiker de app eenvoudig kan installeren (PWA, zie punt 9/52) én dat Diego op afstand updates kan
@@ -1196,10 +1211,11 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
 54. **Welkomstscherm bij opstarten** (op vraag van Diego, 2026-12-18, vooral om de update-functie uit punt 52
     visueel te kunnen testen): nieuwe `Components/SplashScreen.razor`, getoond vanuit `MainLayout.razor` zodra de
     app opstart - het Aldente-logo (`logo.svg`, dezelfde als op de offerte zelf) op een scherm met de
-    achtergrondkleur uit het PWA-manifest, blijft **~0,9s staan en vervaagt dan** (~0,4s) vanzelf, zonder dat de
-    gebruiker iets moet aanklikken. Verschijnt één keer per opstart van de app (niet bij elke interne
-    navigatie tussen offerte/stockdatabank/klanten, want `MainLayout` - en dus deze component - blijft bestaan
-    zolang de SPA-sessie loopt). Getest via CDP (dev-mode): het scherm verschijnt pas zodra Blazor WASM volledig
+    achtergrondkleur uit het PWA-manifest, blijft **~1,8s staan en vervaagt dan** (~0,5s) vanzelf, zonder dat de
+    gebruiker iets moet aanklikken (op vraag van Diego iets langer dan de eerste versie, die ~0,9s stond).
+    Verschijnt één keer per opstart van de app (niet bij elke interne navigatie tussen
+    offerte/stockdatabank/klanten, want `MainLayout` - en dus deze component - blijft bestaan zolang de
+    SPA-sessie loopt). Getest via CDP (dev-mode): het scherm verschijnt pas zodra Blazor WASM volledig
     geladen is (in `dotnet run` ca. 1-1,5s na navigeren), blijft dan zichtbaar, vervaagt en is nadien weg terwijl
     de rest van de app (werkbalk) al die tijd normaal bruikbaar blijft.
     `dotnet build` 0/0, 144 tests ongewijzigd (zuivere UI-component, geen nieuwe logica om te unit-testen).
