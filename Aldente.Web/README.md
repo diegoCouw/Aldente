@@ -1107,12 +1107,14 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       CDP - dit werkte al sinds punt 44 (`ClientStore.SaveFromQuoteAsync` zoekt op naam en werkt alle velden
       bij i.p.v. te verdubbelen), dus hier was geen wijziging nodig.
     - **Opslaan van een groep geblokkeerd bij een item dat al in een andere offerte zit**: `GroupEditDialog.
-      Save()` controleert nu eerst `UsedInOtherQuote` per regel. Is er een conflict, dan verschijnt een paneel
-      i.p.v. meteen op te slaan: "Haal item "`<meubel>`" uit groep voor opslaan, het wordt reeds gebruikt in
-      offerte: `<nummer(s)>`." met drie knoppen - **Annuleren** (paneel sluiten, niets gebeurt), **Item(s) uit
-      groep verwijderen en opslaan** (haalt de conflicterende regel(s) uit de groep en slaat dan op), of
-      **Toch opslaan** (vraagt eerst een expliciete "Ben je zeker?"-bevestiging, en slaat dan op met het item
-      nog in de groep).
+      Save()` controleert nu eerst `UsedInOtherQuote` per regel. Is er een conflict, dan verschijnt een **eigen
+      `<dialog>` bovenop** de groep-dialoog (gestapeld via `dialogInterop.showModal` - dat werkt met eender
+      welke `<dialog>`, ook meerdere tegelijk) i.p.v. meteen op te slaan: "Haal item "`<meubel>`" uit groep voor
+      opslaan, het wordt reeds gebruikt in offerte: `<nummer(s)>`." met drie knoppen - **Annuleren** (dialoog
+      sluiten, niets gebeurt), **Item(s) uit groep verwijderen en opslaan** (haalt de conflicterende regel(s)
+      uit de groep en slaat dan op), of **Toch opslaan** (vraagt eerst een expliciete "Ben je zeker?"-
+      bevestiging, en slaat dan op met het item nog in de groep). Eerste versie toonde dit als een paneel
+      binnenin dezelfde dialoog; op vraag van Diego omgezet naar een echte, gestapelde dialoog.
     - **Waarschuwing op merkniveau in de stockdatabank**: naast een merk waarvan minstens één meubel al in een
       offerte gebruikt wordt, verschijnt hetzelfde waarschuwingsicoon met uitleg "Er zitten items in dit merk
       die al in een offerte gebruikt worden en mogelijks uit de stock verwijderd moeten worden." (naast het

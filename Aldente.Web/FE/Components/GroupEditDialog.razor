@@ -272,21 +272,6 @@
             </section>
         }
         <button type="button" class="d-add" @onclick="AddLine">+ Regel toevoegen</button>
-
-        @if (_conflictingLines is { Count: > 0 } conflicts)
-        {
-            <div class="d-content save-conflict">
-                @foreach (var l in conflicts)
-                {
-                    <p class="d-hint warn">Haal item "@l.Description" uit groep voor opslaan, het wordt reeds gebruikt in offerte: @string.Join(", ", UsedInOtherQuote(l)).</p>
-                }
-                <div class="d-footer-actions">
-                    <button type="button" class="d-btn" @onclick="CancelSaveConflict">Annuleren</button>
-                    <button type="button" class="d-btn" @onclick="RemoveConflictingLinesAndSave">Item(s) uit groep verwijderen en opslaan</button>
-                    <button type="button" class="d-btn primary" @onclick="SaveAnyway">Toch opslaan</button>
-                </div>
-            </div>
-        }
     </div>
 
     <footer class="d-footer">
@@ -305,8 +290,44 @@
     </footer>
 </dialog>
 
+@* Eigen dialoog, boven de bovenstaande (zie dialogInterop.js: showModal/close werken met eender welke
+   <dialog>, ook gestapeld), voor het conflict bij "Opslaan" als een regel een item uit de stock gebruikt dat
+   al in een andere offerte zit (zie Save()/_conflictingLines). *@
+<dialog @ref="_conflictDialogRef" class="d-dialog save-conflict-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="info" /></span>
+            <div>
+                <h2>Item al in gebruik</h2>
+                <p class="d-sub">Dit kan niet zomaar opgeslagen worden.</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="CancelSaveConflict" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+    <div class="d-body">
+        <div class="d-content">
+            @if (_conflictingLines is { Count: > 0 } conflicts)
+            {
+                @foreach (var l in conflicts)
+                {
+                    <p class="d-hint warn">Haal item "@l.Description" uit groep voor opslaan, het wordt reeds gebruikt in offerte: @string.Join(", ", UsedInOtherQuote(l)).</p>
+                }
+            }
+        </div>
+    </div>
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="CancelSaveConflict">Annuleren</button>
+            <button type="button" class="d-btn" @onclick="RemoveConflictingLinesAndSave">Item(s) uit groep verwijderen en opslaan</button>
+            <button type="button" class="d-btn primary" @onclick="SaveAnyway">Toch opslaan</button>
+        </div>
+    </footer>
+</dialog>
+
 @code {
     private ElementReference _dialogRef;
+    private ElementReference _conflictDialogRef;
     private string _name = "";
     private List<QuoteLine> _lines = [];
     private bool _isExisting;
@@ -417,8 +438,8 @@
     }
 
     /// Lijnen die een item gebruiken dat al in een *andere* offerte zit: zolang deze lijst niet leeg is, blokkeert
-    /// Save() het opslaan en toont in plaats daarvan het conflict-paneel (zie markup hierboven), met de keuze om
-    /// het item uit de groep te halen, of toch op te slaan (met een extra "ben je zeker").
+    /// Save() het opslaan en toont in plaats daarvan een eigen dialoog bovenop deze (_conflictDialogRef), met de
+    /// keuze om het item uit de groep te halen, of toch op te slaan (met een extra "ben je zeker").
     private List<QuoteLine>? _conflictingLines;
 
     private async Task Save()
@@ -427,13 +448,35 @@
         if (conflicts.Count > 0)
         {
             _conflictingLines = conflicts;
+            try
+            {
+                await JS.InvokeVoidAsync("dialogInterop.showModal", _conflictDialogRef);
+            }
+            catch (JSDisconnectedException)
+            {
+                // Pagina is ondertussen weg: niets meer te tonen.
+            }
+
             return;
         }
 
         await DoSave();
     }
 
-    private void CancelSaveConflict() => _conflictingLines = null;
+    private async Task CloseConflictDialog()
+    {
+        _conflictingLines = null;
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _conflictDialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Pagina is ondertussen weg: niets meer te sluiten.
+        }
+    }
+
+    private Task CancelSaveConflict() => CloseConflictDialog();
 
     private async Task RemoveConflictingLinesAndSave()
     {
@@ -447,7 +490,7 @@
             _lines.Remove(l);
         }
 
-        _conflictingLines = null;
+        await CloseConflictDialog();
         await DoSave();
     }
 
@@ -468,7 +511,7 @@
             return;
         }
 
-        _conflictingLines = null;
+        await CloseConflictDialog();
         await DoSave();
     }
 

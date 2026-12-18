@@ -72,17 +72,9 @@
     accent-color: var(--accent);
 }
 
-/* Conflict-paneel bij "Opslaan" als een regel een item uit de stock gebruikt dat al in een andere offerte
-   zit (zie Save()/_conflictingLines): duidelijk gemarkeerd, met de keuze om het item te verwijderen of toch
-   op te slaan. */
-.save-conflict {
-    margin-top: 10px;
-    border: 1px solid #e7d9b2;
-    border-radius: 10px;
-    background: #fdf6ea;
-}
-
-.save-conflict .d-footer-actions {
-    justify-content: flex-end;
-    padding-top: 6px;
+/* Eigen, kleinere dialoog bovenop deze (zie dialogInterop.js: showModal werkt met gestapelde dialogen) voor
+   het conflict bij "Opslaan" als een regel een item uit de stock gebruikt dat al in een andere offerte zit
+   (zie Save()/_conflictingLines). */
+.save-conflict-dialog {
+    width: min(520px, calc(100vw - 24px));
 }
