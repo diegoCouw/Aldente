@@ -6,16 +6,21 @@ namespace Aldente.Web.Services;
 /// Registreert de service worker en laat weten wanneer er een nieuwe versie van de app klaarstaat
 /// (automatisch bij opstart, en op aanvraag via "Controleer op updates"). Herlaadt nooit uit zichzelf:
 /// dat zou onopgeslagen werk in de offerte kunnen wegsturen - de gebruiker klikt zelf op "Vernieuwen".
+/// Elke JS-interop-aanroep hier is bewust breed afgevangen (niet enkel JSDisconnectedException): dit is een
+/// best-effort functie die de rest van de app nooit mag laten crashen (zie het logboek, AppLogService, voor
+/// wat er precies misliep als iets toch faalt).
 /// </summary>
 public sealed class UpdateCheckService : IAsyncDisposable
 {
     private readonly IJSRuntime _js;
+    private readonly AppLogService _log;
     private DotNetObjectReference<UpdateCheckService>? _selfRef;
     private bool _registered;
 
-    public UpdateCheckService(IJSRuntime js)
+    public UpdateCheckService(IJSRuntime js, AppLogService log)
     {
         _js = js;
+        _log = log;
     }
 
     public bool UpdateAvailable { get; private set; }
@@ -34,10 +39,11 @@ public sealed class UpdateCheckService : IAsyncDisposable
         try
         {
             await _js.InvokeVoidAsync("updateInterop.register", _selfRef);
+            _log.Log("Service worker geregistreerd.");
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex)
         {
-            // Pagina is ondertussen weg: niets meer te registreren.
+            _log.Log($"Registreren van de service worker mislukt: {ex.Message}");
         }
     }
 
@@ -45,6 +51,7 @@ public sealed class UpdateCheckService : IAsyncDisposable
     public void OnUpdateAvailable()
     {
         UpdateAvailable = true;
+        _log.Log("Nieuwe versie gevonden (automatisch bij opstart).");
         Changed?.Invoke();
     }
 
@@ -56,11 +63,13 @@ public sealed class UpdateCheckService : IAsyncDisposable
         {
             resultaat = await _js.InvokeAsync<string>("updateInterop.checkNow");
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex)
         {
+            _log.Log($"Controleren op updates mislukt: {ex.Message}");
             return "Kan niet controleren op updates.";
         }
 
+        _log.Log($"Controleren op updates: {resultaat}.");
         return resultaat switch
         {
             "gevonden" => "Er is een nieuwe versie gevonden en wordt klaargezet. Even geduld, daarna verschijnt de melding om te vernieuwen.",
@@ -77,8 +86,9 @@ public sealed class UpdateCheckService : IAsyncDisposable
         {
             return await _js.InvokeAsync<bool>("updateInterop.consumeJustUpdated");
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex)
         {
+            _log.Log($"Nagaan of de app zonet bijgewerkt werd, mislukt: {ex.Message}");
             return false;
         }
     }
@@ -88,10 +98,11 @@ public sealed class UpdateCheckService : IAsyncDisposable
         try
         {
             await _js.InvokeVoidAsync("updateInterop.applyUpdate");
+            _log.Log("Update toegepast (Vernieuwen aangeklikt).");
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex)
         {
-            // Pagina is ondertussen weg: niets meer toe te passen.
+            _log.Log($"Update toepassen mislukt: {ex.Message}");
         }
     }
 

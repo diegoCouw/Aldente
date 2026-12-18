@@ -1226,6 +1226,34 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     (nieuwe release uitrollen en zien of een al geïnstalleerde app ze binnenkrijgt). De echte inhoud (uitleg over
     hoe de app werkt) volgt in een latere stap. `dotnet build` 0/0, 144 tests ongewijzigd.
 
+56. **Kritieke bugfix: "Controleer op updates" liet de hele app crashen + nieuw Logboek** (gemeld door Diego na
+    echt gebruik: "An unhandled error has occurred" bij het klikken op "Controleer op updates" op de
+    geïnstalleerde app, en de Help-knop verscheen niet na een herlading):
+    - **Oorzaak**: `UpdateCheckService` ving in elke JS-interop-aanroep enkel `JSDisconnectedException` op. Een
+      echte JS-fout (bv. `registration.update()` die faalt) gooit een `JSException`, die dus niet opgevangen
+      werd en als onverwachte fout de hele Blazor-app deed crashen (het "An unhandled error has occurred"-scherm
+      van `index.html`) - voor een "best effort"-functie als updates checken hoort dat nooit te kunnen gebeuren.
+      Opgelost: alle JS-interop-aanroepen in `UpdateCheckService` vangen nu breed `Exception` op i.p.v. enkel
+      `JSDisconnectedException`.
+    - **Nieuw: Logboek** (op vraag van Diego, om problemen zoals dit te kunnen raadplegen/doorsturen zonder de
+      browserconsole te moeten openen): nieuwe `Services/AppLogService.cs` houdt een beperkt logboek
+      (max. 200 regels) bij, bewaard in `localStorage` (niet enkel in het geheugen) zodat een regel ook na een
+      crash/herlading nog te zien is. `wwwroot/js/logInterop.js` (laadt bewust vroeg, vóór Blazor) vangt ook
+      onverwachte fouten buiten/vóór Blazor om op (`window.onerror`/`unhandledrejection`) en schrijft in
+      dezelfde sleutel/structuur. `UpdateCheckService` logt voortaan elke registratie/check/fout. Nieuwe
+      `Components/LogDialog.razor`, bereikbaar via **"Logboek"** onder "Meer opties" (er is geen apart
+      "Instellingen"-scherm in deze app; dit is de dichtstbijzijnde plek) - toont de regels (nieuwste eerst), met
+      "Wissen" en "Kopiëren" (naar klembord, om door te sturen).
+    - **Opgelet bij het bouwen**: een eerste versie van `AppLogService.Log()` kon de net-geschreven regels van
+      `logInterop.js` overschrijven als `Log()` aangeroepen werd vóór het Logboek-scherm ooit geopend was (dus
+      vóór `EnsureLoadedAsync()` ooit liep) - elke `Log()`-aanroep laadt nu eerst de bestaande inhoud in
+      (race-vrij via een gedeelde laad-`Task`, zodat twee gelijktijdige `Log()`-aanroepen bij opstart elkaar niet
+      missen/overschrijven).
+    - Getest via CDP (dev-mode): "Controleer op updates" crasht niet meer (`#blazor-error-ui` blijft verborgen)
+      en logt correct; een gesimuleerde onverwachte fout (`window.onerror`) verschijnt na een herlading nog in
+      het Logboek; "Wissen" leegt het logboek. `dotnet build` 0/0, 144 tests ongewijzigd (geen dedicated
+      unit-tests - diagnostiek/UI, CDP dient als verificatie).
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:

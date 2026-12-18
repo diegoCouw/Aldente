@@ -12,6 +12,7 @@ builder.Services.AddScoped<PrintSettingsStore>();
 builder.Services.AddScoped<CatalogStore>();
 builder.Services.AddScoped<QuoteRepository>();
 builder.Services.AddScoped<ClientStore>();
+builder.Services.AddScoped<AppLogService>();
 builder.Services.AddScoped<UpdateCheckService>();
 
 await builder.Build().RunAsync();

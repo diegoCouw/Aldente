@@ -60,6 +60,7 @@
                 <button type="button" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
                 <button type="button" @onclick="OpenCatalogManagement">Lijsten beheren</button>
                 <button type="button" @onclick="CheckForUpdates">Controleer op updates</button>
+                <button type="button" @onclick="OpenLog">Logboek</button>
             </div>
         </details>
 
@@ -100,6 +101,8 @@
 
 <PrintSettingsDialog @ref="_printSettingsDialog" />
 
+<LogDialog @ref="_logDialog" />
+
 <QuoteCheckDialog @ref="_checkDialog" />
 
 <CustomerEditDialog @ref="_customerDialog" OnSave="ApplyCustomerEdit" />
@@ -138,6 +141,7 @@
     private bool _showBackOnScreen = true;
     private bool _showInclVat;
     private PrintSettingsDialog? _printSettingsDialog;
+    private LogDialog? _logDialog;
     private QuoteCheckDialog? _checkDialog;
     private QuoteLibraryDialog? _libraryDialog;
     private CustomerEditDialog? _customerDialog;
@@ -403,6 +407,14 @@
     private async Task CheckForUpdates()
     {
         Notify(await Updates.CheckNowAsync());
+    }
+
+    private async Task OpenLog()
+    {
+        if (_logDialog is not null)
+        {
+            await _logDialog.OpenAsync();
+        }
     }
 
     /// Toont een melding onder de actieknoppen (bv. "Opgeslagen om 14:32"); verdwijnt na 6 seconden vanzelf.

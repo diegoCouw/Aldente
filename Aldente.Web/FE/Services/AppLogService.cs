@@ -1,0 +1,94 @@
+using System.Text.Json;
+using Microsoft.JSInterop;
+
+namespace Aldente.Web.Services;
+
+/// <summary>
+/// Licht logboek voor diagnose (zie "Logboek" onder Meer opties). Schrijft rechtstreeks naar localStorage
+/// (niet enkel naar het geheugen), zodat een regel nog te raadplegen is zelfs na een crash/herlading - het
+/// .NET-geheugen is dan weg, localStorage niet. `js/logInterop.js` schrijft in dezelfde sleutel/structuur,
+/// voor fouten die zich voordoen vóór of buiten Blazor om (bv. als de hele app crasht).
+/// </summary>
+public sealed class AppLogService
+{
+    private const string Key = "aldente.log";
+    private const int MaxEntries = 200;
+
+    private readonly IJSRuntime _js;
+    private List<string> _entries = new();
+    private Task? _loadTask;
+
+    public AppLogService(IJSRuntime js)
+    {
+        _js = js;
+    }
+
+    public IReadOnlyList<string> Entries => _entries;
+
+    public event Action? Changed;
+
+    /// <summary>Idempotent en race-vrij: bij gelijktijdige aanroepen (bv. twee Log()-oproepen vlak na elkaar
+    /// bij opstart) wacht iedereen op dezelfde, ene laad-taak i.p.v. elkaars inlading te missen/overschrijven.</summary>
+    public Task EnsureLoadedAsync()
+    {
+        return _loadTask ??= LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                _entries = JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+            }
+        }
+        catch
+        {
+            // Het logboek zelf mag nooit de app breken.
+        }
+    }
+
+    public void Log(string message)
+    {
+        _ = LogAsync(message);
+    }
+
+    private async Task LogAsync(string message)
+    {
+        // Eerst inladen (idempotent, zie EnsureLoadedAsync): anders overschrijft een vroege log-aanroep
+        // (bv. meteen bij opstart, vóór het Logboek-scherm ooit geopend is) alles wat logInterop.js al
+        // rechtstreeks in localStorage had gezet, met enkel dit ene nieuwe bericht.
+        await EnsureLoadedAsync();
+
+        _entries.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}");
+        while (_entries.Count > MaxEntries)
+        {
+            _entries.RemoveAt(0);
+        }
+
+        Changed?.Invoke();
+        await SaveAsync();
+    }
+
+    public async Task ClearAsync()
+    {
+        _entries.Clear();
+        Changed?.Invoke();
+        await SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(_entries);
+            await _js.InvokeVoidAsync("localStorage.setItem", Key, json);
+        }
+        catch
+        {
+            // Best effort: als bewaren faalt, is er niets aan te doen.
+        }
+    }
+}

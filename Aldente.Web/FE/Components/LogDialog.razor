@@ -1,0 +1,102 @@
+@* Logboek met recente gebeurtenissen/fouten (zie AppLogService), te raadplegen onder "Meer opties" - vooral
+   bedoeld om iets te kunnen melden/doorsturen als er iets misloopt (bv. de update-functie), zonder dat de
+   gebruiker daarvoor de browserconsole moet openen. *@
+@using System.Linq
+@inject IJSRuntime JS
+@inject AppLogService Log
+@implements IAsyncDisposable
+
+<dialog @ref="_dialogRef" class="d-dialog log-dialog">
+    <header class="d-head">
+        <div class="d-heading">
+            <span class="d-mark"><Icon Name="note" /></span>
+            <div>
+                <h2>Logboek</h2>
+                <p class="d-sub">Recente gebeurtenissen en foutmeldingen, bv. om door te sturen bij een probleem.</p>
+            </div>
+        </div>
+        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+    </header>
+
+    <div class="d-body">
+        <div class="d-content">
+            @if (Log.Entries.Count == 0)
+            {
+                <p class="d-hint">Nog niets gelogd.</p>
+            }
+            else
+            {
+                <ul class="log-entries">
+                    @foreach (var entry in Log.Entries.AsEnumerable().Reverse())
+                    {
+                        <li>@entry</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <footer class="d-footer">
+        <span></span>
+        <div class="d-footer-actions">
+            <button type="button" class="d-btn" @onclick="Wissen">Wissen</button>
+            <button type="button" class="d-btn" @onclick="Kopieren">Kopiëren</button>
+            <button type="button" class="d-btn primary" @onclick="Close">Sluiten</button>
+        </div>
+    </footer>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+
+    protected override void OnInitialized()
+    {
+        Log.Changed += OnLogChanged;
+    }
+
+    public async Task OpenAsync()
+    {
+        await Log.EnsureLoadedAsync();
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.showModal", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task Close()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dialogInterop.close", _dialogRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private Task Wissen() => Log.ClearAsync();
+
+    private async Task Kopieren()
+    {
+        var tekst = string.Join("\n", Log.Entries);
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", tekst);
+        }
+        catch (JSException)
+        {
+            // Klembord niet beschikbaar (bv. geen https) - niets aan te doen.
+        }
+    }
+
+    private void OnLogChanged() => InvokeAsync(StateHasChanged);
+
+    public ValueTask DisposeAsync()
+    {
+        Log.Changed -= OnLogChanged;
+        return ValueTask.CompletedTask;
+    }
+}
