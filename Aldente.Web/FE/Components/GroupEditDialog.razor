@@ -272,6 +272,21 @@
             </section>
         }
         <button type="button" class="d-add" @onclick="AddLine">+ Regel toevoegen</button>
+
+        @if (_conflictingLines is { Count: > 0 } conflicts)
+        {
+            <div class="d-content save-conflict">
+                @foreach (var l in conflicts)
+                {
+                    <p class="d-hint warn">Haal item "@l.Description" uit groep voor opslaan, het wordt reeds gebruikt in offerte: @string.Join(", ", UsedInOtherQuote(l)).</p>
+                }
+                <div class="d-footer-actions">
+                    <button type="button" class="d-btn" @onclick="CancelSaveConflict">Annuleren</button>
+                    <button type="button" class="d-btn" @onclick="RemoveConflictingLinesAndSave">Item(s) uit groep verwijderen en opslaan</button>
+                    <button type="button" class="d-btn primary" @onclick="SaveAnyway">Toch opslaan</button>
+                </div>
+            </div>
+        }
     </div>
 
     <footer class="d-footer">
@@ -310,6 +325,7 @@
         _name = group.Name;
         _lines = group.Lines.Select(Clone).ToList();
         _isExisting = isExisting;
+        _conflictingLines = null;
         await Repo.EnsureLoadedAsync();
         StateHasChanged();
         try
@@ -400,7 +416,63 @@
         }
     }
 
+    /// Lijnen die een item gebruiken dat al in een *andere* offerte zit: zolang deze lijst niet leeg is, blokkeert
+    /// Save() het opslaan en toont in plaats daarvan het conflict-paneel (zie markup hierboven), met de keuze om
+    /// het item uit de groep te halen, of toch op te slaan (met een extra "ben je zeker").
+    private List<QuoteLine>? _conflictingLines;
+
     private async Task Save()
+    {
+        var conflicts = _lines.Where(l => UsedInOtherQuote(l).Count > 0).ToList();
+        if (conflicts.Count > 0)
+        {
+            _conflictingLines = conflicts;
+            return;
+        }
+
+        await DoSave();
+    }
+
+    private void CancelSaveConflict() => _conflictingLines = null;
+
+    private async Task RemoveConflictingLinesAndSave()
+    {
+        if (_conflictingLines is null)
+        {
+            return;
+        }
+
+        foreach (var l in _conflictingLines)
+        {
+            _lines.Remove(l);
+        }
+
+        _conflictingLines = null;
+        await DoSave();
+    }
+
+    private async Task SaveAnyway()
+    {
+        bool confirmed;
+        try
+        {
+            confirmed = await JS.InvokeAsync<bool>("confirm", "Ben je zeker dat je wilt opslaan terwijl dit item nog in de groep zit?");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        _conflictingLines = null;
+        await DoSave();
+    }
+
+    private async Task DoSave()
     {
         await OnSave.InvokeAsync(new QuoteGroup { Name = _name, Lines = _lines });
         await Close();
