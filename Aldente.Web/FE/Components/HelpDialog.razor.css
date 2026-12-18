@@ -1,0 +1,31 @@
+/* Maakt elke sectie-titel (d-stitle) openklapbaar: section/div werden details/summary (zie HelpDialog.razor),
+   hier enkel het uiterlijk (chevron, cursor, geen standaard driehoekje van de browser). */
+.d-stitle {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.d-stitle::-webkit-details-marker {
+    display: none;
+}
+
+.d-stitle:hover {
+    background: linear-gradient(90deg, #f6f1ea, #fff);
+}
+
+.d-stitle::after {
+    content: '';
+    margin-left: auto;
+    width: 9px;
+    height: 9px;
+    flex: none;
+    border-right: 2px solid #8a8278;
+    border-bottom: 2px solid #8a8278;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+details[open] > .d-stitle::after {
+    transform: rotate(-135deg);
+}

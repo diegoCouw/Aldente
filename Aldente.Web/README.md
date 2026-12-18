@@ -1400,6 +1400,23 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     - Omdat de **nieuwe** service-worker.js (met deze fix erin) zelf correct installeert, hoort deze fix zich al
       bij de eerstvolgende "Controleer op updates" na het uitrollen normaal aan te kondigen - de browser haalt
       en vergelijkt altijd de inhoud van het nieuwe bestand, los van of de vorige versie goed installeerde.
+    - **Bevestigd op het echte, al langer geïnstalleerde toestel van Diego**, maar pas na een eenmalige
+      handeling: `updateViaCache: 'none'` (zie punt 60) wordt enkel toegepast bij de allereerste registratie
+      van een scope - een toestel dat al vóór die fix geïnstalleerd was, blijft voor altijd de gewone
+      HTTP-cache gebruiken voor `service-worker.js` zelf, ongeacht latere code-fixes. Oplossing: eenmalig de
+      bestaande registratie wissen via `edge://serviceworker-internals/` (knop "Unregister") en de app
+      opnieuw openen - daarna registreert ze zich opnieuw mét de juiste cache-instelling en werkt "Controleer
+      op updates" voortaan normaal. Dit is nu ook opgenomen in de Help-tekst (punt 60 hierboven) als eerste
+      stap bij een update die maar niet lijkt te komen.
+
+62. **Help-inhoud per thema openklapbaar** (op vraag van Diego): elke sectie-titel in de Help-dialoog
+    (`HelpDialog.razor`) is nu zelf het klikbare element - een `<details>`/`<summary>` i.p.v. een vaste
+    `<section>`/`<div>`, met een chevron die meedraait bij open/dicht. "Snelstart" staat standaard open, de
+    rest standaard dicht; elke sectie is onafhankelijk van de andere open/dicht te klikken. Uiterlijk
+    (chevron, cursor, geen standaard driehoekje) zit in een nieuwe, op dit component geschaalde
+    `HelpDialog.razor.css`, zodat de gedeelde `.d-section`/`.d-stitle`-klassen van andere dialogen (bv.
+    "Groep bewerken") ongemoeid blijven. `dotnet build` 0/0, 150 tests ongewijzigd, visueel bevestigd via CDP
+    (elke sectie onafhankelijk open/dicht te klikken, chevron draait correct mee).
 
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
