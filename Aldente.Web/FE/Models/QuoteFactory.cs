@@ -66,6 +66,8 @@ public static class QuoteFactory
     ];
 
     /// Merken met de meubels die er al voor gebruikt zijn (stockdatabank, zie <see cref="Services.CatalogStore"/>).
+    /// "Merkloos" staat er altijd bij (zie <see cref="Services.CatalogStore.BrandlessBrand"/>): een vast merk,
+    /// niet te verwijderen/hernoemen, voor meubels zonder specifieke fabrikant.
     public static readonly Dictionary<string, CatalogItem[]> DefaultBrandCatalog = new()
     {
         ["Zeus"] = [new() { Name = "Tavolo" }],
@@ -73,6 +75,7 @@ public static class QuoteFactory
         ["Arper"] = [new() { Name = "Catifa 46" }],
         ["B&B Italia"] = [new() { Name = "IU5" }],
         ["Flos"] = [new() { Name = "Kelvin EDGE base" }],
+        ["Merkloos"] = [],
     };
 
     private static QuoteLine Line(Action<QuoteLine> configure)

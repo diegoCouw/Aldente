@@ -1,8 +1,7 @@
 /* Eigen, volledig scherm (geen <dialog>): hergebruikt de kleuren/vormtaal van het "d-"-ontwerpsysteem
    (app.css), maar herhaalt hier de basisopmaak voor invoervelden en <details>, die in app.css bewust
-   beperkt is tot ".d-dialog ..." (zie commentaar daar). Drie geneste niveaus (merk -> categorie -> meubel),
-   elk een gewone <details>: elk niveau krijgt een eigen, iets kleinere/platter opmaak dan het vorige, zodat
-   de diepte visueel duidelijk blijft zonder dat het drie keer dezelfde kaart lijkt. */
+   beperkt is tot ".d-dialog ..." (zie commentaar daar). Twee geneste niveaus (merk -> meubel), elk een
+   gewone <details>. */
 
 .stock-page {
     max-width: 900px;
@@ -114,24 +113,7 @@
     align-items: center;
 }
 
-/* Niveau 2 (categorie): iets platter/kleiner dan het merk erboven, met wat ruimte links om de diepte te tonen. */
-.stock-category {
-    margin-left: 14px;
-    margin-top: 10px;
-    border-radius: 9px;
-}
-
-.stock-category summary {
-    padding: 9px 12px;
-    font-size: 13px;
-}
-
-.stock-category.none summary {
-    font-style: italic;
-    color: #78716a;
-}
-
-/* Niveau 3 (meubel): een platte rij die openplooit naar zijn eigenschappen, geen eigen kader meer. */
+/* Niveau 2 (meubel): een platte rij die openplooit naar zijn eigenschappen, geen eigen kader meer. */
 .stock-item {
     margin-top: 6px;
     border: 1px solid #f1ede8;
@@ -173,15 +155,6 @@
     padding: 0 10px 10px;
 }
 
-.stock-add-category {
-    display: flex;
-    gap: 8px;
-}
-
-.stock-add-category input {
-    flex: 1 1 auto;
-}
-
 .stock-add-item {
     display: flex;
     flex-wrap: wrap;
@@ -190,11 +163,12 @@
     align-items: center;
 }
 
-.stock-add-item input[placeholder^="Nieuw meubel"] {
+.stock-add-item input[placeholder^="Naam"] {
     flex: 2 1 180px;
 }
 
-.stock-add-item input[placeholder="Prijs"] {
+.stock-add-item input[placeholder^="Aankoopprijs"],
+.stock-add-item input[placeholder="Marge"] {
     flex: 1 1 90px;
 }
 
