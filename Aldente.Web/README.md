@@ -1418,6 +1418,34 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     "Groep bewerken") ongemoeid blijven. `dotnet build` 0/0, 150 tests ongewijzigd, visueel bevestigd via CDP
     (elke sectie onafhankelijk open/dicht te klikken, chevron draait correct mee).
 
+63. **Afgedrukte offerte had veel meer witruimte onderaan dan het scherm liet vermoeden** (gemeld door Diego met
+    screenshots): oorzaak was dat de paginering (`QuotePreviewPagination.Paginate`) blokhoogtes meet via een
+    onzichtbare `.measure`-container (`QuotePreview.razor` + `quotePreviewInterop.js`), en die meting gebeurt
+    altijd in schermcontext - de `@media print`-regels die schermeigen opmaak wegnemen (stippellijnen rond
+    klant/onderwerp/diensten/regels/totalen, "bewerken"-labels, de "+ Groep toevoegen"-knop) worden dus
+    **nooit** toegepast tijdens die meting, waardoor de paginering met te hoge (schermgrote) blokken rekende en
+    te weinig op elk blad liet passen.
+    - **Fix 1 (paginering correct)**: elke `@media print`-override in `QuotePreview.razor.css` heeft nu een
+      ongeconditioneerde tegenhanger onder `.measure` (bv. `.measure .totals { border: 0; ...}` naast
+      `@media print { .totals { border: 0; ...} }`), met exact dezelfde waarden. Zo meet `.measure` voortaan de
+      echt-afgedrukte afmeting, zonder dat er iets aan de zichtbare scherm- of printopmaak zelf verandert - enkel
+      waar de paginascheiding valt, verschuift. Bevestigd via CDP (print-emulatie): blad 1 van de
+      voorbeeldofferte gebruikt nu 740/820px in plaats van losser/ruimer gepakt te zijn.
+    - **Nieuw probleem ontdekt bij het testen van fix 1**: omdat de paginering nu op de kleinere afdrukmaten
+      rekent, past er meer op elk blad - maar diezelfde blokken zijn op het scherm wel nog hoger (door de
+      interactieve opmaak). Omdat `.sheet` `overflow: hidden` heeft, werd dat verschil **onzichtbaar afgesneden**
+      op het scherm (bevestigd via CDP: 216px echte overflow op blad 1 van de voorbeeldofferte).
+    - **Fix 2 (op vraag van Diego)**: een tweede onzichtbare meetcontainer (`.measure-screen`, zelfde blokken als
+      `.measure` via een gedeelde `RenderFragment measureBlocks` in `QuotePreview.razor`, om de ~170 regels
+      opmaak niet te moeten dupliceren) meet dezelfde blokken met schermeigen opmaak. Per blad wordt het verschil
+      tussen die schermmeting en de afdrukmeting berekend (`_pageExtraPx`, in `Paginate()`) en als extra hoogte
+      toegevoegd aan dat blad zijn `.sheet` (`style="height: calc(297mm + ...px);"`) - zo wordt het blad op het
+      scherm precies zo veel hoger als nodig om niets af te snijden. Bij het afdrukken zelf wordt dit genegeerd:
+      `@media print { .sheet { height: 297mm !important; } }` klemt elk blad terug op de echte A4-hoogte, dus het
+      afgedrukte/PDF-resultaat verandert niet. `dotnet build` 0/0, 150 tests ongewijzigd. Bevestigd via CDP:
+      scherm (geen print-emulatie) toont nu 0px overflow (voorheen 216px), print-emulatie toont nog steeds exact
+      1123px (= 297mm) per blad met de content keurig erbinnen.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:

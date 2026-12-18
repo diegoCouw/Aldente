@@ -53,6 +53,10 @@
 @media print {
     .sheet {
         break-before: page;
+        /* Een blad kan op het scherm hoger zijn gemaakt (inline "height", zie QuotePreview.razor) dan de echte
+           A4-hoogte, om schermeigen opmaak nooit af te snijden (".measure-screen" vs. ".measure", zie hierboven).
+           Bij het afdrukken telt enkel de echte A4-hoogte - "!important" negeert die inline stijl dan weer. */
+        height: 297mm !important;
     }
 
     /* Niet op het allereerste blad van het hele document (zie QuotePreview.razor: "first-sheet"-klasse op het
@@ -107,8 +111,12 @@
     bottom: var(--body-bottom, 25mm);
 }
 
-/* Onzichtbare meetcontainer (zelfde breedte/hoogte als het tekstvlak), bepaalt de paginering. */
-.measure {
+/* Onzichtbare meetcontainer (zelfde breedte/hoogte als het tekstvlak), bepaalt de paginering. Meet met
+   afdruk-opmaak (zie ".measure .meta" e.a. hieronder), ook al gebeurt de meting op het scherm. */
+.measure,
+/* Tweede onzichtbare meetcontainer, zelfde blokken maar MET schermeigen opmaak (geen overrides hieronder) - meet
+   hoeveel hoger de blokken écht zijn op het scherm, om het blad navenant te verlengen (zie QuotePreview.razor). */
+.measure-screen {
     visibility: hidden;
     pointer-events: none;
     position: absolute;
@@ -121,7 +129,8 @@
 }
 
 @media print {
-    .measure {
+    .measure,
+    .measure-screen {
         display: none;
     }
 }
@@ -167,6 +176,16 @@
         padding: 0;
         margin: 0;
     }
+}
+
+/* Dezelfde opmaak als hierboven, maar ook (altijd) binnen de onzichtbare meetcontainer (".measure") - zodat
+   de paginering gebaseerd is op de echte, afgedrukte afmeting i.p.v. de grotere, interactieve weergave op het
+   scherm (die enkel via "@media print" verkleind wordt, wat nooit actief is tijdens de meting zelf). */
+.measure .meta {
+    border-color: transparent !important;
+    background: none !important;
+    padding: 0;
+    margin: 0;
 }
 
 /* Klant/adresblok klikbaar maken om in te vullen/bewerken (roadmap-stap 16): altijd (niet enkel bij hover)
@@ -225,6 +244,18 @@
     }
 }
 
+/* Zie toelichting bij ".measure .meta" hierboven. */
+.measure .customer {
+    border-color: transparent !important;
+    background: none !important;
+    padding: 0;
+    margin: 0;
+}
+
+.measure .customer .edit-badge, .measure .customer .missing, .measure .customer .placeholder {
+    display: none;
+}
+
 /* Zelfde klikbare-vak-stijl als .customer (roadmap-stap 16). */
 .subject {
     position: relative;
@@ -269,6 +300,19 @@
     .subject .edit-badge, .subject .placeholder {
         display: none;
     }
+}
+
+/* Zie toelichting bij ".measure .meta" hierboven. */
+.measure .subject {
+    border-color: transparent !important;
+    background: none !important;
+    padding: 0;
+    margin: 0 0 2mm;
+    display: block;
+}
+
+.measure .subject .edit-badge, .measure .subject .placeholder {
+    display: none;
 }
 
 /* Zelfde klikbare-vak-stijl als .customer/.subject (roadmap-stap 16). */
@@ -318,6 +362,20 @@
     .services .edit-badge, .services .placeholder {
         display: none;
     }
+}
+
+/* Zie toelichting bij ".measure .meta" hierboven. */
+.measure .services {
+    border: 0;
+    border-top: 0.2mm solid #ccc;
+    border-radius: 0;
+    background: none !important;
+    padding: 1mm 0 0;
+    margin: 0 0 2mm;
+}
+
+.measure .services .edit-badge, .measure .services .placeholder {
+    display: none;
 }
 
 .service-row {
@@ -448,6 +506,27 @@
     .line-blk .edit-badge {
         display: none;
     }
+}
+
+/* Zie toelichting bij ".measure .meta" hierboven. */
+.measure .line-blk {
+    border: 0;
+    border-radius: 0;
+    background: none !important;
+    padding: 0 0 1mm;
+    margin: 0;
+}
+
+.measure .line-blk.gfirst {
+    padding-top: 3mm;
+}
+
+.measure .line-blk.glast {
+    padding-bottom: 2mm;
+}
+
+.measure .line-blk .edit-badge {
+    display: none;
 }
 
 .pre {
@@ -622,6 +701,20 @@
     }
 }
 
+/* Zie toelichting bij ".measure .meta" hierboven. */
+.measure .totals {
+    border: 0;
+    border-top: 0.3mm solid #1a1a1a;
+    border-radius: 0;
+    background: none !important;
+    margin-top: 4mm;
+    padding: 2mm 0 0;
+}
+
+.measure .totals .edit-badge {
+    display: none;
+}
+
 .totals .row {
     display: flex;
     justify-content: space-between;
@@ -676,6 +769,19 @@
     }
 }
 
+/* Zie toelichting bij ".measure .meta" hierboven. */
+.measure .terms {
+    border: 0;
+    border-radius: 0;
+    background: none !important;
+    padding: 0;
+    margin: 0;
+}
+
+.measure .terms .edit-badge {
+    display: none;
+}
+
 .terms p {
     margin: 0 0 1.5mm;
 }
@@ -710,6 +816,12 @@
     .add-group-bar {
         display: none;
     }
+}
+
+/* Zie toelichting bij ".measure .meta" hierboven - deze knop wordt nooit afgedrukt, dus telt ook niet mee in
+   de meting voor de paginering. */
+.measure .add-group-bar {
+    display: none;
 }
 
 .sign-title {

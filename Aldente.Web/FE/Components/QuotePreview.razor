@@ -10,7 +10,14 @@
 <div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBackOnScreenEffective ? "" : "no-back")"
      style="--body-top: @(SettingsStore.Current.Top)mm; --body-bottom: @(SettingsStore.Current.Bottom)mm; --body-side: @(SettingsStore.Current.Side)mm; --front-x: @(SettingsStore.Current.FrontX)mm; --front-y: @(SettingsStore.Current.FrontY)mm; --back-x: @(SettingsStore.Current.BackX)mm; --back-y: @(SettingsStore.Current.BackY)mm;">
 
-    <div class="measure body" @ref="_measureRef" aria-hidden="true">
+    @{
+        // Twee onzichtbare meetcontainers met exact dezelfde blokken (via deze gedeelde template, zodat de
+        // opmaak maar op een plek staat): ".measure" meet de écht afgedrukte afmeting (schermeigen opmaak als
+        // stippellijnen/"bewerken"-labels/"+ Groep toevoegen" telt daar niet mee, zie QuotePreview.razor.css) en
+        // bepaalt de paginering; ".measure-screen" meet dezelfde blokken mét die schermeigen opmaak, enkel om
+        // per blad te weten hoeveel extra (scherm-only) hoogte er nodig is zodat niets afgesneden wordt op het
+        // scherm (zie Paginate() en "sheet-extra" hieronder).
+        RenderFragment measureBlocks = @<text>
         @foreach (var b in _blocks)
         {
             @switch (b.Kind)
@@ -185,14 +192,23 @@
                     break;
             }
         }
+        </text>;
+    }
+
+    <div class="measure body" @ref="_measureRef" aria-hidden="true">
+        @measureBlocks
+    </div>
+    <div class="measure-screen body" @ref="_measureScreenRef" aria-hidden="true">
+        @measureBlocks
     </div>
 
     @* ============ Offertepagina's (voorkant + achterkant) ============ *@
     @for (var pageIndex = 0; pageIndex < _pages.Count; pageIndex++)
     {
         var page = _pages[pageIndex];
+        var extraPx = pageIndex < _pageExtraPx.Count ? _pageExtraPx[pageIndex] : 0;
         <div class="spread">
-            <section class="sheet @(pageIndex == 0 ? "first-sheet" : "")">
+            <section class="sheet @(pageIndex == 0 ? "first-sheet" : "")" style="@(extraPx > 0 ? $"height: calc(297mm + {extraPx.ToString(CultureInfo.InvariantCulture)}px);" : null)">
                 <header class="ghost letterhead"><img src="logo.svg" alt="Aldente Interieur" /></header>
                 <div class="body">
                     @for (var p = 0; p < page.Count; p++)
@@ -555,8 +571,16 @@
     public EventCallback OnGroupsReordered { get; set; }
 
     private ElementReference _measureRef;
+    private ElementReference _measureScreenRef;
     private List<PreviewBlock> _blocks = [];
     private List<List<int>> _pages = [[]];
+
+    /// Per blad, hoeveel extra hoogte (in px) het blad op het scherm nodig heeft bovenop de normale A4-hoogte,
+    /// zodat de schermeigen opmaak (stippellijnen, "bewerken"-labels, "+ Groep toevoegen", ...) er nooit
+    /// afgesneden wordt (".sheet" had "overflow: hidden") - puur een schermzaak, zie "sheet-extra" in de
+    /// stijl hieronder en "@media print" in QuotePreview.razor.css die dit bij het afdrukken weer negeert.
+    private List<double> _pageExtraPx = [0];
+
     private int _paginationGeneration;
 
     // ---- groepen herschikken via een sleepgreep, met pointer-events i.p.v. HTML5 drag-and-drop zodat dit ook
@@ -812,9 +836,11 @@
         var blocks = _blocks;
 
         MeasureResult result;
+        MeasureResult screenResult;
         try
         {
             result = await JS.InvokeAsync<MeasureResult>("quotePreviewInterop.measure", _measureRef);
+            screenResult = await JS.InvokeAsync<MeasureResult>("quotePreviewInterop.measure", _measureScreenRef);
         }
         catch (JSDisconnectedException)
         {
@@ -828,9 +854,27 @@
 
         var pages = QuotePreviewPagination.Paginate(blocks, result.Heights, result.Available);
 
+        // Per blad: hoeveel hoger de blokken écht zijn op het scherm (met interactieve opmaak) dan het beschikbare
+        // bladoppervlak - enkel om het blad op het scherm navenant te verlengen zodat niets wordt afgesneden
+        // (".sheet" heeft "overflow: hidden"); speelt geen rol bij de paginering zelf, die blijft op de
+        // afdruk-afmetingen (result.Heights) gebaseerd.
+        var pageExtra = pages
+            .Select(page =>
+            {
+                var screenSom = page.Sum(idx => idx < screenResult.Heights.Length ? screenResult.Heights[idx] : 0);
+                return Math.Max(0, screenSom - result.Available);
+            })
+            .ToList();
+
         if (!QuotePreviewPagination.PagesEqual(pages, _pages))
         {
             _pages = pages;
+            _pageExtraPx = pageExtra;
+            StateHasChanged();
+        }
+        else if (!pageExtra.SequenceEqual(_pageExtraPx))
+        {
+            _pageExtraPx = pageExtra;
             StateHasChanged();
         }
     }
