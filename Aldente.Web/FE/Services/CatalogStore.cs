@@ -283,40 +283,6 @@ public sealed class CatalogStore
         return key is null ? [] : BrandCatalog[key];
     }
 
-    /// Onthoudt de merken en meubels die al op de offerte ingevuld staan (aanroepen na elke wijziging aan
-    /// het formulier, net als in de Angular-legacy): zo moet je een merk niet apart "toevoegen" om het later
-    /// als suggestie terug te zien. Enkel de naam wordt bijgeleerd, zonder categorie/prijs/afmetingen: die vul
-    /// je zelf aan in de stockdatabank als je dat meubel voortaan met standaardwaarden wilt kunnen kiezen.
-    public Task LearnFromQuoteAsync(Quote quote)
-    {
-        var changed = false;
-        foreach (var line in quote.Groups.SelectMany(g => g.Lines))
-        {
-            var brand = line.Brand?.Trim();
-            if (string.IsNullOrEmpty(brand))
-            {
-                continue;
-            }
-
-            var key = FindBrandKey(brand);
-            if (key is null)
-            {
-                key = brand;
-                BrandCatalog[key] = [];
-                changed = true;
-            }
-
-            var item = line.Description?.Trim();
-            if (!string.IsNullOrEmpty(item) && FindItem(key, item) is null)
-            {
-                BrandCatalog[key].Add(new CatalogItem { Name = item });
-                changed = true;
-            }
-        }
-
-        return changed ? SaveBrandsAsync() : Task.CompletedTask;
-    }
-
     /// Voegt groepen uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up inlezen).
     public Task MergeGroupCatalogAsync(IEnumerable<string> other)
     {

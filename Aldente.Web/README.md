@@ -210,10 +210,11 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       ★-knop naast de groepsnaam bewaart de ingetypte naam expliciet in de catalogus. De meubel-invoer krijgt
       per regel een eigen `<datalist>`, gefilterd op het merk dat op die regel ingetypt staat
       (`CatalogStore.ItemsFor(brand)`, hoofdletterongevoelig).
-    - **Automatisch onthouden**: elk merk/meubel dat je rechtstreeks op een offerteregel intypt, wordt bij het
-      verlaten van het veld (change, niet elke toetsaanslag) ook in de catalogus opgenomen
-      (`CatalogStore.LearnFromQuoteAsync`, scant alle regels — zelfde aanpak als de legacy `learnBrands()`), ook
-      zonder de lijstbeheer-UI te gebruiken.
+    - ~~**Automatisch onthouden**: elk merk/meubel dat je rechtstreeks op een offerteregel intypt, wordt ook in de
+      catalogus opgenomen (`CatalogStore.LearnFromQuoteAsync`), ook zonder de lijstbeheer-UI te gebruiken.~~ —
+      **verwijderd** (bevinding 14(b) van de audit van 2026-12-18, zie §7): dit botste met punt 50 hieronder
+      ("nieuwe stock enkel via het stockscherm zelf"). Nieuwe merken/meubels moeten nu altijd bewust via het
+      lijstbeheer of de stockdatabank toegevoegd worden.
     - De "Groep toevoegen"-fieldset heeft een keuzelijst om snel een groep uit de catalogus toe te voegen (dit
       mutateert de offerte en roept dus wel `Touch()` aan), plus twee inklapbare `<details>`-blokken ("Lijst met
       groepen beheren", "Merken en meubels beheren") met per item een ✕ om te verwijderen (met bevestiging), een
@@ -233,10 +234,9 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     store-instantie rondt correct af, een naam/merk/meubel die al bestaat (ongeacht hoofdletters) of leeg is
     wordt genegeerd, een onbekend merk wordt genegeerd bij het toevoegen van een meubel, terugzetten naar
     standaard werkt voor beide lijsten, `ItemsFor` is hoofdletterongevoelig en geeft een lege lijst voor een
-    onbekend/leeg merk, `LearnFromQuoteAsync` onthoudt nieuwe merken/meubels, hergebruikt een bestaand merk
-    ongeacht hoofdletters i.p.v. een dubbel aan te maken, voegt geen dubbel meubel toe, slaat regels zonder merk
-    over, bewaart het geleerde voor een volgende paginalading, en de twee merge-methodes (voor het inlezen van
-    een back-up, zie §4 punt 13) voegen enkel de nog onbekende namen toe zonder dubbels.
+    onbekend/leeg merk, en de twee merge-methodes (voor het inlezen van een back-up, zie §4 punt 13) voegen enkel
+    de nog onbekende namen toe zonder dubbels. (De 4 tests voor `LearnFromQuoteAsync` zijn verwijderd samen met
+    die methode, zie hierboven en §7.)
     Getest via headless Edge (met een spion op `localStorage.setItem('aldente.draft', …)` om te tellen hóe vaak
     het concept bewaard wordt, want de inhoud zelf verandert toevallig niet bij een naam-loze `Touch()`): een
     groep/merk toevoegen of een meubel verwijderen via het lijstbeheer bewaart het concept **nul keer** (de
@@ -780,8 +780,8 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
     - **`CatalogStore`**: nieuwe `RenameBrandAsync` (merk hernoemen, met behoud van zijn meubels) en
       `UpdateBrandItemAsync` (naam/categorie/prijs/afmetingen van een meubel in één keer bijwerken); beide
       falen stil bij een naam die al bestaat (net als de bestaande add-methodes). `ItemsFor` geeft nu
-      `CatalogItem`s terug i.p.v. losse namen. `LearnFromQuoteAsync` (bijleren vanaf de offerte) voegt nog
-      steeds enkel de naam toe, zonder prijs/afmetingen te raden — die vul je zelf aan in de stockdatabank.
+      `CatalogItem`s terug i.p.v. losse namen. ~~`LearnFromQuoteAsync` (bijleren vanaf de offerte)~~ — **verwijderd**,
+      zie §4 (hogerop) en §7: botste met het volgende punt.
     - **Terugwaartse compatibiliteit**: zowel de browseropslag (`localStorage`) als een oude back-up (.json)
       kunnen nog in het vroegere formaat (enkel namen) staan. Nieuwe `CatalogStore.ConvertLegacyBrandCatalog`
       zet dat om; `EnsureLoadedAsync` en `QuoteLibraryDialog`'s back-up-inlezen proberen eerst het nieuwe
@@ -1608,13 +1608,21 @@ Niet (automatisch) aangepakt:
   bijna identiek twee keer uitgeschreven) - een "Laag"-bevinding (complexiteit/duplicatie, geen bug). Bewust niet
   aangepakt: dit is het meest afdrukkritische onderdeel van de app, een samenvoeging zou zonder browsertest te
   riskant zijn om blind door te voeren.
-- **Bevinding 14 (productbeslissing, nog te bespreken met Diego)**: (a) de conflict-check in
-  `GroupEditDialog.Save()` controleert alle regels, ook ongewijzigde, en vuurt daardoor soms onnodig (bv. na
-  "Dupliceren"); (b) `LearnFromQuoteAsync` voegt getypte merken/meubels nog steeds automatisch toe aan de stock,
-  terwijl §4 punt 50 net zegt dat nieuwe stock enkel via het stockscherm zelf hoort te gebeuren.
-- Automatische tests voor de Blazor-componentlogica (o.a. de Merkloos-koppeling en de marge-zonder-prijs-fix)
-  zijn niet toegevoegd: dat vereist bUnit, wat nog niet in gebruik is in dit project - deze fixes zijn manueel
-  gecontroleerd i.p.v. automatisch getest.
+- Automatische tests voor de Blazor-componentlogica (o.a. de Merkloos-koppeling, de marge-zonder-prijs-fix en de
+  conflict-check hieronder) zijn niet toegevoegd: dat vereist bUnit, wat nog niet in gebruik is in dit project -
+  deze fixes zijn manueel gecontroleerd i.p.v. automatisch getest.
+
+**Bevinding 14 (productbeslissing) - besproken met Diego 2026-12-19, beide onderdelen opgelost**:
+- (a) De conflict-check in `GroupEditDialog.Save()` controleerde alle regels, ook ongewijzigde, en vuurde daardoor
+  soms onnodig (bv. meteen na "Dupliceren" van een hele offerte, waar elke regel het conflict van de originele
+  offerte erft zonder dat de gebruiker hier al iets aanpaste). Opgelost: een momentopname van merk+omschrijving
+  bij het openen van de dialoog (`_originalLineIdentity`) laat Save() enkel nog waarschuwen voor een regel die de
+  gebruiker in deze sessie zelf aan het conflicterende item liet verwijzen.
+  (`GroupEditDialog.razor`).
+- (b) `LearnFromQuoteAsync` voegde getypte merken/meubels nog automatisch toe aan de stock, wat botste met §4
+  punt 50 ("nieuwe stock enkel via het stockscherm zelf"). Opgelost: de methode (en haar aanroep in
+  `QuoteEditor.razor`, en haar 4 tests) is volledig verwijderd - nieuwe merken/meubels moeten nu altijd bewust via
+  het lijstbeheer of de stockdatabank toegevoegd worden.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

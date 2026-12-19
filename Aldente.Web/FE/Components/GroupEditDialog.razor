@@ -331,6 +331,7 @@
     private string _name = "";
     private List<QuoteLine> _lines = [];
     private bool _isExisting;
+    private Dictionary<QuoteLine, (string? Brand, string Description)> _originalLineIdentity = [];
 
     [Parameter] public EventCallback<QuoteGroup> OnSave { get; set; }
 
@@ -347,6 +348,12 @@
         _lines = group.Lines.Select(Clone).ToList();
         _isExisting = isExisting;
         _conflictingLines = null;
+        // Momentopname van merk+omschrijving bij het openen: Save() mag enkel nog waarschuwen voor een conflict
+        // op een regel die de gebruiker in deze sessie zelf aan dat conflicterende item liet verwijzen, niet voor
+        // een regel die dat al was (bv. bij het bewerken van een zonet "Gedupliceerde" offerte, waar elke regel
+        // het conflict van de originele offerte erft zonder dat de gebruiker hier al iets aanpaste) - bevinding
+        // 14(a) van de audit van 2026-12-18.
+        _originalLineIdentity = _lines.ToDictionary(l => l, l => (l.Brand, l.Description));
         await Repo.EnsureLoadedAsync();
         StateHasChanged();
         try
@@ -462,9 +469,14 @@
     /// keuze om het item uit de groep te halen, of toch op te slaan (met een extra "ben je zeker").
     private List<QuoteLine>? _conflictingLines;
 
+    /// Een regel telt enkel mee voor de conflictcheck in Save() als de gebruiker ze in deze sessie zelf aan dit
+    /// merk+omschrijving liet verwijzen: nieuw (niet in de momentopname bij OpenAsync) of gewijzigd t.o.v. toen.
+    private bool LineChanged(QuoteLine l) =>
+        !_originalLineIdentity.TryGetValue(l, out var orig) || orig.Brand != l.Brand || orig.Description != l.Description;
+
     private async Task Save()
     {
-        var conflicts = _lines.Where(l => UsedInOtherQuote(l).Count > 0).ToList();
+        var conflicts = _lines.Where(l => LineChanged(l) && UsedInOtherQuote(l).Count > 0).ToList();
         if (conflicts.Count > 0)
         {
             _conflictingLines = conflicts;
