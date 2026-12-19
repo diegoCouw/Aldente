@@ -61,7 +61,7 @@
                             </div>
                         }
                     </div>
-                    <p class="d-hint">@(s.Price is null ? "Nog geen prijs ingevuld." : $"Totaal: {Money(QuoteCalculations.ServiceLineTotal(s))}")</p>
+                    <p class="d-hint">@(s.Price is null ? "Nog geen prijs ingevuld." : $"Totaal excl. btw: {Money(QuoteCalculations.ServiceLineTotal(s))}")</p>
                 </div>
             </section>
         }

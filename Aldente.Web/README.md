@@ -1650,6 +1650,13 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   terug, en een back-up inlezen houdt rekening met wat een ander venster ondertussen bewaarde. Wat al op het
   scherm staat in een ander venster wordt pas bijgewerkt bij de volgende eigen bewaaractie daar (geen live
   synchronisatie - bewust niet gebouwd). Tests: `TweeVenstersTests.cs`.
+- **H3 + M1 - bedragen incl. btw klopten niet op de offerte**: in de incl.-btw-modus stonden de diensten nog
+  excl. btw op de offerte (terwijl het totaal ze wel ×1,21 meetelde), en de bedragen incl. btw werden niet op
+  centen afgerond (€ 160,92 × 3 gaf € 482,75). Nu: elk bedrag incl. btw wordt per stuk/regel op centen afgerond
+  (`QuoteCalculations.Cent`), diensten en extra regels hebben een eigen `ServiceLineTotalInclVat`/
+  `ExtraLineInclVat` die zowel de weergave als het totaal gebruiken, een uurtarief × uren wordt ook op centen
+  afgerond, en een vast kortingsbedrag incl. btw is exact "oude prijs - nieuwe prijs". Het totaal is zo altijd
+  exact de som van wat op de offerte staat. Tests: `BedragenInclBtwTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

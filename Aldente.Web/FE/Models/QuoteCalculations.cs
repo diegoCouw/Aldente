@@ -58,15 +58,17 @@ public static class QuoteCalculations
     /// Korting als leesbare tekst voor op de offerte/in de dialoog, bv. "-10%" of "-€ 15" (null zonder korting).
     /// Een percentage blijft gelijk per stuk of in totaal; <paramref name="total"/> telt een vast kortingsbedrag
     /// × het aantal stuks op, voor gebruik in een totaal-kolom i.p.v. een eenheidsprijs-kolom.
-    public static string? DiscountLabel(QuoteLine line, Func<decimal, string> formatMoney, bool total = false)
+    /// Met <paramref name="inclVat"/> is een vast kortingsbedrag het verschil tussen de (afgeronde) oude en nieuwe
+    /// prijs incl. btw, zodat "oude prijs - korting = nieuwe prijs" ook op de offerte incl. btw tot op de cent klopt.
+    public static string? DiscountLabel(QuoteLine line, Func<decimal, string> formatMoney, bool total = false, bool inclVat = false)
     {
         if (!HasDiscount(line)) return null;
         if (line.DiscountKind == PercentOrAmount.Percentage)
         {
             return $"-{line.Discount!.Value.ToString("0.##", CultureInfo.GetCultureInfo("nl-BE"))}%";
         }
-        var amount = DiscountAmount(line) * (total ? line.Qty : 1);
-        return $"-{formatMoney(amount)}";
+        var perStuk = inclVat ? (SalePriceInclVat(line) ?? 0) - (PriceInclVat(line) ?? 0) : DiscountAmount(line);
+        return $"-{formatMoney(perStuk * (total ? line.Qty : 1))}";
     }
 
     /// Marge als leesbare tekst, bv. "25%" of "€ 40" (null zonder kostprijs of zonder marge).
@@ -83,7 +85,13 @@ public static class QuoteCalculations
     /// Verkoopprijs incl. btw per stuk, vóór korting (het incl.-btw-equivalent van <see cref="SalePriceExclVat"/>,
     /// voor de doorgestreepte oude prijs als de incl./excl. btw-checkbox aanstaat).
     public static decimal? SalePriceInclVat(QuoteLine line) =>
-        SalePriceExclVat(line) is decimal price ? price * (1 + (line.VatPercent ?? 0) / 100m) : null;
+        SalePriceExclVat(line) is decimal price ? Cent(price * (1 + (line.VatPercent ?? 0) / 100m)) : null;
+
+    /// Afronden op centen (zoals een bedrag op de offerte getoond wordt). Elk bedrag incl. btw wordt per stuk/per
+    /// regel afgerond vóór er verder mee gerekend wordt - net als de eenheidsprijs excl. btw (zie
+    /// <see cref="DiscountedUnitPrice"/>): zonder dit gaf bv. € 160,92 × 3 een getoond lijntotaal van € 482,75
+    /// i.p.v. € 482,76 (bevinding M1 van de audit van 2026-12-19).
+    public static decimal Cent(decimal bedrag) => Math.Round(bedrag, 2, MidpointRounding.AwayFromZero);
 
     /// Totaal incl. btw voor het volledige aantal stuks van deze regel (het incl.-btw-equivalent van
     /// <see cref="LineTotal"/>).
@@ -105,7 +113,7 @@ public static class QuoteCalculations
     public static decimal? PriceInclVat(QuoteLine line)
     {
         if (line.UnitPrice is null) return null;
-        return DiscountedUnitPrice(line) * (1 + (line.VatPercent ?? 0) / 100m);
+        return Cent(DiscountedUnitPrice(line) * (1 + (line.VatPercent ?? 0) / 100m));
     }
 
     /// Btw-bedrag per stuk, bovenop de prijs na korting (zie <see cref="PriceInclVat"/>). Nul zonder kostprijs.
@@ -114,9 +122,18 @@ public static class QuoteCalculations
     /// Prijs van een dienst: het vaste bedrag, of het uurtarief x aantal uur.
     public static decimal ServiceLineTotal(ServiceLine service) =>
         service.PriceKind == ServicePriceKind.Hourly
-            ? (service.Price ?? 0) * (service.Hours ?? 0)
+            ? Cent((service.Price ?? 0) * (service.Hours ?? 0))
             : service.Price ?? 0;
 
+    /// Prijs van een dienst incl. btw (vast percentage <see cref="VatRate"/>), afgerond op centen - zo staat ze
+    /// op de offerte zodra "Incl. btw" aanstaat (voorheen bleef de dienst daar excl. btw staan terwijl het totaal
+    /// ze wel incl. btw meetelde - bevinding H3 van de audit van 2026-12-19).
+    public static decimal ServiceLineTotalInclVat(ServiceLine service) => Cent(ServiceLineTotal(service) * (1 + VatRate / 100m));
+
+    /// Bedrag van een extra regel incl. btw (vast percentage <see cref="VatRate"/>), afgerond op centen.
+    public static decimal ExtraLineInclVat(QuoteExtraLine extra) => Cent(extra.Amount * (1 + VatRate / 100m));
+
+    /// Alle totalen zijn exact de som van de bedragen zoals ze (afgerond) op de offerte staan.
     public static QuoteTotals ComputeTotals(Quote quote)
     {
         var lines = quote.Groups.SelectMany(g => g.Lines).Where(l => !l.IsVariant).ToList();
@@ -125,8 +142,8 @@ public static class QuoteCalculations
 
         // Incl. btw: per offerteregel haar eigen percentage (VatPercent); diensten en extra regels hebben geen
         // eigen percentage, dus die vallen terug op VatRate (zie het commentaar daarbij).
-        var totalInclVat = lines.Sum(LineTotalInclVat) + quote.Services.Sum(s => ServiceLineTotal(s) * (1 + VatRate / 100m));
-        var netInclVat = totalInclVat + quote.ExtraLines.Sum(e => e.Amount * (1 + VatRate / 100m));
+        var totalInclVat = lines.Sum(LineTotalInclVat) + quote.Services.Sum(ServiceLineTotalInclVat);
+        var netInclVat = totalInclVat + quote.ExtraLines.Sum(ExtraLineInclVat);
 
         return new QuoteTotals(totalExclVat, netExclVat, totalInclVat, netInclVat);
     }

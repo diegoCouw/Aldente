@@ -96,7 +96,7 @@
                                         <span>@ServiceTitle(service)</span>
                                         @if (service.Price is not null)
                                         {
-                                            <span>@Money(QuoteCalculations.ServiceLineTotal(service))</span>
+                                            <span>@Money(DisplayService(service))</span>
                                         }
                                     </div>
                                 }
@@ -179,7 +179,7 @@
                         <div class="row"><span>@TotalLabel</span><span>@Money(ShowInclVat ? Totals.TotalInclVat : Totals.TotalExclVat)</span></div>
                         @foreach (var extra in Quote.ExtraLines)
                         {
-                            <div class="row"><span>@extra.Label</span><span>@Money(DisplayExtra(extra.Amount))</span></div>
+                            <div class="row"><span>@extra.Label</span><span>@Money(DisplayExtra(extra))</span></div>
                         }
                         <div class="row net"><span>@NetLabel</span><span>@Money(ShowInclVat ? Totals.NetInclVat : Totals.NetExclVat)</span></div>
                         @MarginPanel()
@@ -297,7 +297,7 @@
                                                     <span>@ServiceTitle(service)</span>
                                                     @if (service.Price is not null)
                                                     {
-                                                        <span>@Money(QuoteCalculations.ServiceLineTotal(service))</span>
+                                                        <span>@Money(DisplayService(service))</span>
                                                     }
                                                 </div>
                                             }
@@ -388,7 +388,7 @@
                                     <div class="row"><span>@TotalLabel</span><span>@Money(ShowInclVat ? Totals.TotalInclVat : Totals.TotalExclVat)</span></div>
                                     @foreach (var extra in Quote.ExtraLines)
                                     {
-                                        <div class="row"><span>@extra.Label</span><span>@Money(DisplayExtra(extra.Amount))</span></div>
+                                        <div class="row"><span>@extra.Label</span><span>@Money(DisplayExtra(extra))</span></div>
                                     }
                                     <div class="row net"><span>@NetLabel</span><span>@Money(ShowInclVat ? Totals.NetInclVat : Totals.NetExclVat)</span></div>
                                     @MarginPanel()
@@ -600,7 +600,12 @@
     /// Extra regels hebben geen eigen btw-percentage (zie QuoteExtraLine), dus die vallen terug op het vaste
     /// percentage (zie QuoteCalculations.VatRate) - in tegenstelling tot offerteregels, die hun eigen
     /// VatPercent gebruiken (zie DisplayUnitPrice e.a. hieronder).
-    private decimal DisplayExtra(decimal exclVat) => ShowInclVat ? exclVat * (1 + QuoteCalculations.VatRate / 100m) : exclVat;
+    private decimal DisplayExtra(QuoteExtraLine extra) => ShowInclVat ? QuoteCalculations.ExtraLineInclVat(extra) : extra.Amount;
+
+    /// Een dienst volgt net als al de rest de incl./excl. btw-keuze (voorheen stond ze altijd excl. btw op de
+    /// offerte, ook als het totaal ze incl. btw meetelde - bevinding H3 van de audit van 2026-12-19).
+    private decimal DisplayService(ServiceLine service) =>
+        ShowInclVat ? QuoteCalculations.ServiceLineTotalInclVat(service) : QuoteCalculations.ServiceLineTotal(service);
 
     private decimal LineVatMultiplier(QuoteLine line) => 1 + (line.VatPercent ?? 0) / 100m;
 
@@ -616,7 +621,7 @@
     /// Korting als leesbare tekst, incl. btw als de checkbox aanstaat (enkel relevant voor een vast
     /// kortingsbedrag - een percentage-korting blijft hetzelfde percentage, ongeacht btw).
     private string? DisplayDiscountLabel(QuoteLine line, bool total) =>
-        QuoteCalculations.DiscountLabel(line, amount => Money(ShowInclVat ? amount * LineVatMultiplier(line) : amount), total);
+        QuoteCalculations.DiscountLabel(line, Money, total, inclVat: ShowInclVat);
 
     /// Marge per meubel (roadmap-stap 17): puur informatief voor de gebruiker zelf, nooit afgedrukt (zie
     /// MarginPanel, enkel zichtbaar op het scherm). Variant-regels en regels zonder kostprijs tellen niet mee,
