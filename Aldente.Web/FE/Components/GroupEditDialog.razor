@@ -79,7 +79,7 @@
                                 <input @bind="l.Brand" @bind:event="oninput" placeholder="Merk" list="merken-catalogus-dlg" disabled="@l.IsBrandless" />
                             </label>
                             <label class="brandless-check" title="Dit object heeft geen merk - merk wordt dan niet verplicht voor deze regel">
-                                <input type="checkbox" @bind="l.IsBrandless" />
+                                <input type="checkbox" checked="@l.IsBrandless" @onchange="e => OnBrandlessChanged(l, (bool)e.Value!)" />
                                 Merkloos
                             </label>
                         </div>
@@ -148,8 +148,8 @@
                         <div class="d-field s6">
                             <label>Kostprijs per stuk (€)
                                 <input type="number" step="0.01" @bind="l.UnitPrice" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="0"
-                                       disabled="@(l.IsPricePending || MatchedStockItem(l) is not null)"
-                                       title="@(MatchedStockItem(l) is not null ? "Prijs komt uit de stockdatabank en ligt vast voor dit meubel." : null)" />
+                                       disabled="@(l.IsPricePending || PriceLockedByStock(l))"
+                                       title="@(PriceLockedByStock(l) ? "Prijs komt uit de stockdatabank en ligt vast voor dit meubel." : null)" />
                             </label>
                             <label class="pending-check" title="De prijs is nog niet gekend (bv. nog op te vragen bij de leverancier) - prijs wordt dan niet verplicht voor deze regel, en de offerte toont &quot;in afwachting&quot; i.p.v. een prijs">
                                 <input type="checkbox" @bind="l.IsPricePending" />
@@ -380,6 +380,15 @@
         IsVariant = l.IsVariant,
     };
 
+    /// Koppelt het "Merkloos"-vinkje aan het vaste stock-merk <see cref="CatalogStore.BrandlessBrand"/>: zonder dit
+    /// bleef l.Brand op wat er al stond (of leeg), waardoor de omschrijving-autocomplete en de stock-overname nooit
+    /// de "Merkloos"-meubels uit de stockdatabank vonden (bevinding 12 van de audit van 2026-12-18).
+    private void OnBrandlessChanged(QuoteLine l, bool isBrandless)
+    {
+        l.IsBrandless = isBrandless;
+        l.Brand = isBrandless ? CatalogStore.BrandlessBrand : "";
+    }
+
     private void AddLine() => _lines.Add(QuoteFactory.NewLine());
 
     private void RemoveLine(int index) => _lines.RemoveAt(index);
@@ -404,7 +413,14 @@
             return;
         }
 
-        l.UnitPrice = match.Price;
+        // match.Price kan null zijn bij een (legacy) stockmeubel dat enkel een marge heeft en nog geen prijs -
+        // dan niets overschrijven, anders zou het prijsveld blijvend vastzitten op leeg (bevinding 13 van de
+        // audit van 2026-12-18: "marge-zonder-prijs blokkeert het prijsveld voorgoed").
+        if (match.Price is not null)
+        {
+            l.UnitPrice = match.Price;
+        }
+
         l.Margin = match.Margin;
         l.MarginKind = match.MarginKind;
         l.Dim = [.. match.Dim];
@@ -416,6 +432,10 @@
     private CatalogItem? MatchedStockItem(QuoteLine l) =>
         Catalog.ItemsFor(l.Brand).FirstOrDefault(i =>
             i.Name.Equals(l.Description, StringComparison.OrdinalIgnoreCase) && (i.Price is not null || i.Margin is not null));
+
+    /// Het prijsveld ligt enkel vast als de stock ook echt een prijs oplegt: een (legacy) meubel met enkel een
+    /// marge mag de prijs niet blokkeren, anders is er geen manier meer om er zelf een in te vullen.
+    private bool PriceLockedByStock(QuoteLine l) => MatchedStockItem(l)?.Price is not null;
 
     /// Offertenummers (buiten de offerte die hier bewerkt wordt) die dit merk+meubel ook al gebruiken (zie
     /// QuoteRepository.QuoteNumbersUsing) - zelfde waarschuwing als in de stockdatabank, maar dan hier meteen
