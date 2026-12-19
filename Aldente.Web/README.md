@@ -1820,12 +1820,19 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   eigen `cancel`-luisteraar, enkel op dialogen met het attribuut `data-annuleer-vragen` - Escape in Help, Logboek,
   ... sluit gewoon. Losse regels verwijderen binnen een dialoog vraagt (zoals afgesproken) nog steeds niets.
   Tests: `Componenten/AnnulerenTests.cs` (bUnit); Escape gecontroleerd in headless Edge.
+- **N2 (nieuw, gemeld door Diego na release 0.26.12.19-2) - margeknop bij het totaal werkte niet meer**: gevolg van
+  N1 (offerte nu in 9pt): het totalenblok kwam op het scherm over de onzichtbare voettekst te liggen, die de klik
+  opving; de meting telde de marges tussen de blokken niet mee, en het margepaneel werd onderaan afgesneden.
+  Opgelost in commit `c6ff8f6` (volledige uitleg: §4 punt 65). Les: na een wijziging aan opmaak of meting ook de
+  klikbare onderdelen onderaan een blad (margeknop, "extra regels bewerken") in de browser nalopen - dat is niet
+  met unit tests af te dekken (de A4-weergave staat op 0% coverage). **Nog niet uitgebracht**: wacht op een
+  release (voorstel `0.26.12.19-3`).
 
 Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere keuzes van Diego):
 - Regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal (deel van L9;
   bewust zo gelaten - de regel zelf toont "in afwachting").
 
-Testdekking na de tweede audit (release 0.26.12.19-2): 171 → 273 tests. Nieuw gedekt: onleesbare opslag (`VeiligheidskopieTests`), twee
+Testdekking na de tweede audit (release 0.26.12.19-2): 171 → 273 tests, **37,9% regeldekking** (Models 89%, Services 81%, Components 15%, Pages 18%; zie §4 "Coverage meten"). Nieuw gedekt: onleesbare opslag (`VeiligheidskopieTests`), twee
 vensters (`TweeVenstersTests`), bedragen incl. btw (`BedragenInclBtwTests`), "in afwachting" en stockkoppeling
 (`PrijsInAfwachtingEnStockTests`), back-up (`BackupBestandTests`), redenen i.p.v. stille mislukkingen
 (`GeenStilleMislukkingenTests`), paginering met vervolgtitel (`PagineringVervolgTests`), CSS-commentaar
