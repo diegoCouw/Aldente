@@ -1708,6 +1708,12 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   die op elk vervolgblad (ook voor de schermhoogte); de margeknop/-popover is verborgen in de meetcontainer.
   Gecontroleerd in headless Edge met 30 varianten (45-90 regels, 0-2 detailregels): voorheen tot 2 overlopende
   bladen, nu 0; aantal bladen = aantal PDF-pagina's. Tests: `PagineringVervolgTests.cs`.
+- **M7 - concept stil niet bewaard bij een volle opslag**: het concept werd na elke wijziging op de achtergrond
+  bewaard zonder dat een fout opgemerkt werd (en de Help belooft dat het concept altijd bewaard wordt); in
+  "Opslaan" gaf dezelfde fout zelfs een crash, terwijl de offerte zelf al bewaard was. Nu toont de werkbalk een
+  blijvende waarschuwing ("⚠ Concept niet bewaard: de opslag is vol ...") zolang het concept niet bewaard kan
+  worden (ook in het Logboek), die vanzelf verdwijnt zodra het weer lukt. Gecontroleerd in headless Edge met een
+  nagebootste volle opslag (component-logica, geen unit test zonder bUnit).
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

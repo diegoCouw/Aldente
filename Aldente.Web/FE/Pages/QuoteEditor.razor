@@ -72,6 +72,10 @@
             {
                 @_notice
             }
+            else if (_conceptWaarschuwing is not null)
+            {
+                @_conceptWaarschuwing
+            }
             else if (IsDirty)
             {
                 @:● Niet opgeslagen
@@ -550,18 +554,42 @@
     private static Quote CloneQuote(Quote quote) =>
         JsonSerializer.Deserialize<Quote>(JsonSerializer.Serialize(quote))!;
 
+    /// Bewaart het concept. Lukt dat niet (opslag vol), dan blijft er een waarschuwing in de werkbalk staan tot
+    /// het weer lukt: voorheen faalde dit stil, terwijl de Help belooft dat het concept altijd bewaard wordt
+    /// (bevinding M7 van de audit van 2026-12-19) - en in SaveQuote gaf dezelfde fout zelfs een crash.
     private async Task SaveDraftAsync()
     {
+        string? waarschuwing;
         try
         {
             var json = JsonSerializer.Serialize(_quote);
             await JS.InvokeVoidAsync("localStorage.setItem", DraftKey, json);
+            waarschuwing = null;
         }
         catch (JSDisconnectedException)
         {
             // Pagina is ondertussen weg (navigatie weg van de component): niets meer te bewaren.
+            return;
+        }
+        catch (JSException)
+        {
+            waarschuwing = "⚠ Concept niet bewaard: de opslag is vol. Klik op Opslaan of maak een back-up.";
+        }
+
+        if (waarschuwing != _conceptWaarschuwing)
+        {
+            _conceptWaarschuwing = waarschuwing;
+            if (waarschuwing is not null)
+            {
+                Log.Log("Concept kon niet bewaard worden: de opslag van de browser is vol.");
+            }
+
+            await InvokeAsync(StateHasChanged);
         }
     }
+
+    /// Blijft staan (i.t.t. _notice) zolang het concept niet bewaard kan worden, zie SaveDraftAsync.
+    private string? _conceptWaarschuwing;
 
     private async Task PrintQuote()
     {
