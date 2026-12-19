@@ -1825,8 +1825,8 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   opving; de meting telde de marges tussen de blokken niet mee, en het margepaneel werd onderaan afgesneden.
   Opgelost in commit `c6ff8f6` (volledige uitleg: §4 punt 65). Les: na een wijziging aan opmaak of meting ook de
   klikbare onderdelen onderaan een blad (margeknop, "extra regels bewerken") in de browser nalopen - dat is niet
-  met unit tests af te dekken (de A4-weergave staat op 0% coverage). **Nog niet uitgebracht**: wacht op een
-  release (voorstel `0.26.12.19-3`).
+  met unit tests af te dekken (de A4-weergave staat op 0% coverage). **Uitgebracht** in release 0.26.12.19-3 (was eerst nog
+  niet uitgebracht).
 
 Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere keuzes van Diego):
 - Regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal (deel van L9;
