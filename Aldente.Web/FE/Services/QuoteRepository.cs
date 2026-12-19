@@ -58,16 +58,14 @@ public sealed class QuoteRepository
             Quote = Clone(quote),
         };
 
-        var fresh = await MergedWithStorageAsync();
+        var fresh = await ActueleLijstAsync();
         await PersistAsync(fresh.Where(r => r.Id != record.Id).Prepend(record).ToList());
         return record;
     }
 
     public async Task RemoveAsync(string id)
     {
-        // Eerst samenvoegen met de opslag, dan pas verwijderen - anders zou de net verwijderde offerte alsnog
-        // terugkomen uit een niet-gewiste kopie in de opslag (bevinding 6 van de audit van 2026-12-18).
-        var fresh = await MergedWithStorageAsync();
+        var fresh = await ActueleLijstAsync();
         await PersistAsync(fresh.Where(r => r.Id != id).ToList());
     }
 
@@ -97,35 +95,15 @@ public sealed class QuoteRepository
         return lijst;
     }
 
-    /// Leest de opslag opnieuw in en voegt elke offerte die enkel daar staat (door een ander venster/tabblad
-    /// bewaard, nog niet in dit venster z'n geheugen) toe aan een momentopname van <see cref="Items"/> - anders
-    /// overschrijft dit venster zo'n offerte stilletjes bij de volgende keer bewaren.
-    private async Task<List<SavedQuote>> MergedWithStorageAsync()
+    /// De actuele lijst om een wijziging op toe te passen: wat in de opslag staat is leidend (zoals een ander
+    /// venster/tabblad het misschien ondertussen bewaarde). Voorheen werden enkel offertes met een onbekend Id
+    /// uit de opslag toegevoegd, waardoor een bewerking of verwijdering in een ander venster bij de volgende
+    /// bewaaractie hier stil ongedaan gemaakt werd - bevinding H2 van de audit van 2026-12-19. Niets bewaard
+    /// (of de pagina is weg) = de lijst in het geheugen.
+    private async Task<List<SavedQuote>> ActueleLijstAsync()
     {
-        var merged = new List<SavedQuote>(Items);
-        List<SavedQuote>? opgeslagen;
-        try
-        {
-            opgeslagen = await LeesOpslagAsync(voorSchrijven: true);
-        }
-        catch (JSDisconnectedException)
-        {
-            return merged;
-        }
-
-        if (opgeslagen is not null)
-        {
-            var bekendeIds = new HashSet<string>(merged.Select(r => r.Id));
-            foreach (var r in opgeslagen)
-            {
-                if (!bekendeIds.Contains(r.Id))
-                {
-                    merged.Add(r);
-                }
-            }
-        }
-
-        return merged;
+        var opgeslagen = await LeesOpslagAsync(voorSchrijven: true);
+        return opgeslagen ?? new List<SavedQuote>(Items);
     }
 
     /// Nummers van de opgeslagen offertes die dit merk+meubel al gebruiken (voor de stockdatabank-waarschuwing
@@ -151,7 +129,7 @@ public sealed class QuoteRepository
     /// Voegt offertes uit een back-upbestand samen met de bestaande; bij dezelfde id wint de recentste.
     public async Task<(int Added, int Updated)> MergeAsync(List<SavedQuote> records)
     {
-        var byId = Items.ToDictionary(r => r.Id);
+        var byId = (await ActueleLijstAsync()).ToDictionary(r => r.Id);
         var added = 0;
         var updated = 0;
         foreach (var r in records)

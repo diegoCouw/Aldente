@@ -1556,7 +1556,8 @@ getest commit (`dotnet build` + `dotnet test`, telkens met nieuwe/uitgebreide re
   laatste bewaaractie won, alles ervoor ging verloren) - elke opslag leest nu eerst de actuele opslag erbij vóór
   ze zelf bewaart. Let op: dit lost enkel op dat een opslagactie geen gegevens meer *verliest* die ondertussen
   door een ander venster bijkwamen; het garandeert niet dat een verwijdering in het ene venster zichtbaar wordt
-  in een al-geopend ander venster (dat zou een sterker mechanisme vereisen, bewust niet gebouwd).
+  in een al-geopend ander venster (dat zou een sterker mechanisme vereisen, bewust niet gebouwd). **Aangevuld bij de
+  tweede audit (H2)**: de opslag is nu leidend bij elke bewaaractie, zie verder.
   (`QuoteRepository.cs`, `ClientStore.cs`, `CatalogStore.cs`).
 - **Volle/onbeschikbare opslag** gaf voorheen een inconsistente (soms Engelstalige crash-)melding per scherm -
   nu overal een duidelijke Nederlandse foutmelding.
@@ -1640,6 +1641,15 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   Lukt zelfs die kopie niet (opslag vol), dan weigert het bewaren liever dan te overschrijven. Bij het opstarten
   verschijnt een melding. Ontbrekende (null-)velden in een ingelezen offerte worden aangevuld
   (`Models/QuoteHerstel.cs`) i.p.v. later de app te laten crashen. Tests: `VeiligheidskopieTests.cs`.
+- **H2 (+ L4) - twee vensters: een bewerking of verwijdering ging verloren**: de fix van de vorige audit voegde bij
+  het bewaren enkel offertes/klanten/meubels met een *onbekend* Id uit de opslag toe; een offerte die venster B
+  bewerkte (of venster A verwijderde) werd bij de volgende bewaaractie in het andere venster stil teruggezet naar
+  de oude momentopname. Nu is de opslag leidend: elke bewaaractie leest eerst de actuele opslag en past daar haar
+  eigen wijziging op toe (`QuoteRepository.ActueleLijstAsync`, `ClientStore.VernieuwAsync`,
+  `CatalogStore.VernieuwGroepenAsync`/`VernieuwMerkenAsync`) - ook een hernoemd merk komt zo niet meer dubbel
+  terug, en een back-up inlezen houdt rekening met wat een ander venster ondertussen bewaarde. Wat al op het
+  scherm staat in een ander venster wordt pas bijgewerkt bij de volgende eigen bewaaractie daar (geen live
+  synchronisatie - bewust niet gebouwd). Tests: `TweeVenstersTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

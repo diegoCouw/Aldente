@@ -67,7 +67,8 @@ public sealed class CatalogStore
                 // die niet lukte) mag het opstarten niet laten crashen: dan gewoon met de ingelezen lijst verder.
                 try
                 {
-                    await SaveBrandsAsync();
+                    await VernieuwMerkenAsync();
+                    await PersistBrandsAsync();
                 }
                 catch (InvalidOperationException ex)
                 {
@@ -217,24 +218,26 @@ public sealed class CatalogStore
         $"{{\"merk\":{JsonSerializer.Serialize(merk)},\"inhoud\":{ruweTekst}}}";
 
     // ---- groepen ----
-    public Task AddGroupAsync(string name)
+    // Elke wijziging leest eerst de actuele opslag in (VernieuwGroepenAsync) en past daar haar wijziging op
+    // toe: wat een ander venster/tabblad ondertussen bewaarde (toevoeging, verwijdering, ...) blijft zo altijd
+    // staan - bevinding H2 van de audit van 2026-12-19 (voorheen enkel een samenvoeging van toevoegingen).
+    public async Task AddGroupAsync(string name)
     {
+        await VernieuwGroepenAsync();
         var trimmed = name.Trim();
         if (trimmed.Length == 0 || GroupCatalog.Any(g => g.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         GroupCatalog.Add(trimmed);
-        return SaveGroupsAsync();
+        await PersistGroupsAsync();
     }
 
     public async Task RemoveGroupAsync(string name)
     {
-        // Eerst samenvoegen, dan pas verwijderen (zie MergeGroupsFromStorageAsync hierboven) - anders zou de
-        // samenvoeging deze naam terugzetten vanuit een opslag die de verwijdering nog niet kent.
-        await MergeGroupsFromStorageAsync();
-        GroupCatalog.Remove(name);
+        await VernieuwGroepenAsync();
+        GroupCatalog.RemoveAll(g => g.Equals(name, StringComparison.OrdinalIgnoreCase));
         await PersistGroupsAsync();
     }
 
@@ -245,16 +248,19 @@ public sealed class CatalogStore
     }
 
     // ---- merken en meubels (stockdatabank) ----
-    public Task AddBrandAsync(string name)
+    // Zelfde werkwijze als bij de groepen hierboven: eerst de actuele opslag (VernieuwMerkenAsync), dan pas de
+    // wijziging - ook een hernoeming of verwijdering in een ander venster blijft zo staan.
+    public async Task AddBrandAsync(string name)
     {
+        await VernieuwMerkenAsync();
         var trimmed = name.Trim();
         if (trimmed.Length == 0 || FindBrandKey(trimmed) is not null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         BrandCatalog[trimmed] = [];
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     /// Weigert stil als het om <see cref="BrandlessBrand"/> ("Merkloos") gaat: dat merk blijft altijd bestaan.
@@ -265,9 +271,12 @@ public sealed class CatalogStore
             return;
         }
 
-        // Eerst samenvoegen, dan pas verwijderen - zie RemoveGroupAsync hierboven voor de reden.
-        await MergeBrandsFromStorageAsync();
-        BrandCatalog.Remove(brand);
+        await VernieuwMerkenAsync();
+        if (FindBrandKey(brand) is string key)
+        {
+            BrandCatalog.Remove(key);
+        }
+
         await PersistBrandsAsync();
     }
 
@@ -276,6 +285,7 @@ public sealed class CatalogStore
     /// dat merk blijft altijd onder die naam bestaan.
     public async Task RenameBrandAsync(string oldName, string newName)
     {
+        await VernieuwMerkenAsync();
         var key = FindBrandKey(oldName);
         var trimmed = newName.Trim();
         if (key is null || trimmed.Length == 0 || key.Equals(BrandlessBrand, StringComparison.OrdinalIgnoreCase))
@@ -289,32 +299,29 @@ public sealed class CatalogStore
             return;
         }
 
-        // Eerst samenvoegen, dan pas de oude merknaam verwijderen - anders zou de samenvoeging de oude naam
-        // terugzetten vanuit een opslag die de hernoeming nog niet kent (zie RemoveGroupAsync hierboven).
-        await MergeBrandsFromStorageAsync();
         var items = BrandCatalog[key];
         BrandCatalog.Remove(key);
         BrandCatalog[trimmed] = items;
         await PersistBrandsAsync();
     }
 
-    public Task AddBrandItemAsync(string brand, string item)
+    public async Task AddBrandItemAsync(string brand, string item)
     {
+        await VernieuwMerkenAsync();
         var key = FindBrandKey(brand);
         var trimmed = item.Trim();
         if (key is null || trimmed.Length == 0 || FindItem(key, trimmed) is not null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         BrandCatalog[key].Add(new CatalogItem { Name = trimmed });
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     public async Task RemoveBrandItemAsync(string brand, string item)
     {
-        // Eerst samenvoegen, dan pas verwijderen - zie RemoveGroupAsync hierboven voor de reden.
-        await MergeBrandsFromStorageAsync();
+        await VernieuwMerkenAsync();
         var key = FindBrandKey(brand);
         if (key is not null)
         {
@@ -329,6 +336,7 @@ public sealed class CatalogStore
     /// ingevuld was (zie <see cref="CatalogItem.Price"/>) - eens gezet, blijft ze ongewijzigd staan.
     public async Task UpdateBrandItemAsync(string brand, string oldName, CatalogItem updated)
     {
+        await VernieuwMerkenAsync();
         var key = FindBrandKey(brand);
         var item = key is null ? null : FindItem(key, oldName);
         var trimmedName = updated.Name.Trim();
@@ -343,11 +351,6 @@ public sealed class CatalogStore
             return;
         }
 
-        // Eerst samenvoegen, dan pas de naam wijzigen - bij een hernoeming zou de samenvoeging anders de oude
-        // naam ernaast terugzetten vanuit een opslag die de hernoeming nog niet kent (zie RemoveGroupAsync
-        // hierboven). "item" blijft geldig: de samenvoeging voegt enkel ONTBREKENDE meubels toe, nooit bestaande.
-        await MergeBrandsFromStorageAsync();
-
         item.Name = trimmedName;
         if (item.Price is null)
         {
@@ -356,7 +359,7 @@ public sealed class CatalogStore
 
         item.Margin = updated.Margin;
         item.MarginKind = updated.MarginKind;
-        item.Dim = updated.Dim;
+        item.Dim = QuoteHerstel.VolledigeAfmeting(updated.Dim);
         item.DimUnit = updated.DimUnit;
 
         await PersistBrandsAsync();
@@ -370,42 +373,61 @@ public sealed class CatalogStore
     }
 
     /// Voegt groepen uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up inlezen).
-    public Task MergeGroupCatalogAsync(IEnumerable<string> other)
+    public async Task MergeGroupCatalogAsync(IEnumerable<string> other)
     {
+        await VernieuwGroepenAsync();
         var known = new HashSet<string>(GroupCatalog.Select(g => g.ToLowerInvariant()));
         foreach (var name in other)
         {
-            if (known.Add(name.ToLowerInvariant()))
+            if (string.IsNullOrWhiteSpace(name))
             {
-                GroupCatalog.Add(name);
+                continue;
+            }
+
+            var trimmed = name.Trim();
+            if (known.Add(trimmed.ToLowerInvariant()))
+            {
+                GroupCatalog.Add(trimmed);
             }
         }
 
-        return SaveGroupsAsync();
+        await PersistGroupsAsync();
     }
 
     /// Voegt merken/meubels uit een back-upbestand samen met de bestaande lijst (zie "Mijn offertes" - back-up
     /// inlezen). Een meubel dat al bestaat (zelfde naam, zelfde merk) wordt niet overschreven.
-    public Task MergeBrandsAsync(Dictionary<string, List<CatalogItem>> other)
+    public async Task MergeBrandsAsync(Dictionary<string, List<CatalogItem>> other)
     {
+        await VernieuwMerkenAsync();
         foreach (var (brand, items) in other)
         {
-            var key = FindBrandKey(brand) ?? brand;
+            if (string.IsNullOrWhiteSpace(brand))
+            {
+                continue;
+            }
+
+            var key = FindBrandKey(brand) ?? brand.Trim();
             if (!BrandCatalog.ContainsKey(key))
             {
                 BrandCatalog[key] = [];
             }
 
-            foreach (var item in items)
+            foreach (var item in items ?? [])
             {
+                if (item is null || string.IsNullOrWhiteSpace(item.Name))
+                {
+                    continue;
+                }
+
                 if (FindItem(key, item.Name) is null)
                 {
+                    item.Dim = QuoteHerstel.VolledigeAfmeting(item.Dim);
                     BrandCatalog[key].Add(item);
                 }
             }
         }
 
-        return SaveBrandsAsync();
+        await PersistBrandsAsync();
     }
 
     /// Zet het back-upformaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen) om
@@ -430,29 +452,15 @@ public sealed class CatalogStore
         return BrandCatalog.Keys.FirstOrDefault(b => b.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// Leest de opslag opnieuw in en voegt elke groepsnaam die enkel daar staat (door een ander venster/tabblad
-    /// toegevoegd) toe aan <see cref="GroupCatalog"/> - zonder dit overschrijft dit venster zo'n naam stilletjes
-    /// bij de volgende keer bewaren (bevinding 6 van de audit van 2026-12-18). Bewust aanroepen VOOR een
-    /// verwijdering/reset, nooit erna: anders haalt de samenvoeging de net verwijderde naam terug op uit een
-    /// opslag die deze sessie nog niet heeft bijgewerkt.
-    private async Task MergeGroupsFromStorageAsync()
+    /// Neemt de actuele groepenlijst uit de opslag over (zoals een ander venster/tabblad ze misschien
+    /// ondertussen bewaarde), vóór een wijziging erop toegepast wordt. Niets bewaard = de lijst in het geheugen
+    /// blijft.
+    private async Task VernieuwGroepenAsync()
     {
-        List<string>? opgeslagen;
-        try
+        var opgeslagen = await LeesGroepenAsync(voorSchrijven: true);
+        if (opgeslagen is not null)
         {
-            opgeslagen = await LeesGroepenAsync(voorSchrijven: true);
-        }
-        catch (JSDisconnectedException)
-        {
-            return;
-        }
-
-        foreach (var naam in opgeslagen ?? [])
-        {
-            if (!GroupCatalog.Any(g => g.Equals(naam, StringComparison.OrdinalIgnoreCase)))
-            {
-                GroupCatalog.Add(naam);
-            }
+            GroupCatalog = opgeslagen;
         }
     }
 
@@ -476,49 +484,18 @@ public sealed class CatalogStore
         }
     }
 
-    /// Voor toevoegingen: eerst samenvoegen met wat ondertussen al in de opslag staat, dan pas bewaren - hier is
-    /// de volgorde niet kritiek (een toevoeging kan niets "terughalen" dat hoort te blijven verdwenen).
-    private async Task SaveGroupsAsync()
+    /// Zelfde als <see cref="VernieuwGroepenAsync"/>, voor de stockdatabank. "Merkloos" blijft altijd aanwezig.
+    private async Task VernieuwMerkenAsync()
     {
-        await MergeGroupsFromStorageAsync();
-        await PersistGroupsAsync();
-    }
-
-    /// Leest de opslag opnieuw in en voegt elk merk/meubel dat enkel daar staat (door een ander venster
-    /// toegevoegd) toe aan <see cref="BrandCatalog"/> - zelfde reden en volgorde-aandachtspunt als
-    /// <see cref="MergeGroupsFromStorageAsync"/> hierboven.
-    private async Task MergeBrandsFromStorageAsync()
-    {
-        (Dictionary<string, List<CatalogItem>> Catalogus, bool Verouderd)? opgeslagen;
-        try
+        var opgeslagen = await LeesMerkenAsync(voorSchrijven: true);
+        if (opgeslagen is not null)
         {
-            opgeslagen = await LeesMerkenAsync(voorSchrijven: true);
-        }
-        catch (JSDisconnectedException)
-        {
-            return;
+            BrandCatalog = opgeslagen.Value.Catalogus;
         }
 
-        if (opgeslagen is null)
+        if (FindBrandKey(BrandlessBrand) is null)
         {
-            return;
-        }
-
-        foreach (var (merk, items) in opgeslagen.Value.Catalogus)
-        {
-            if (!BrandCatalog.TryGetValue(merk, out var lokaleItems))
-            {
-                BrandCatalog[merk] = items;
-                continue;
-            }
-
-            foreach (var item in items)
-            {
-                if (!lokaleItems.Any(i => i.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)))
-                {
-                    lokaleItems.Add(item);
-                }
-            }
+            BrandCatalog[BrandlessBrand] = [];
         }
     }
 
@@ -541,12 +518,6 @@ public sealed class CatalogStore
             throw new InvalidOperationException(
                 "Het meubel kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
         }
-    }
-
-    private async Task SaveBrandsAsync()
-    {
-        await MergeBrandsFromStorageAsync();
-        await PersistBrandsAsync();
     }
 
     private static Dictionary<string, List<CatalogItem>> CloneDefaultBrandCatalog() =>

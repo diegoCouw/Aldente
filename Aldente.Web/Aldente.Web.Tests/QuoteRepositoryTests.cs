@@ -207,10 +207,8 @@ public class QuoteRepositoryTests
 
     /// Als ditzelfde venster eerst verwijdert en dan zelf nog iets bewaart, blijft de verwijdering staan (geen
     /// regressie door de samenvoeging-met-opslag in SaveAsync/RemoveAsync, zie bevinding 6 van de audit van
-    /// 2026-12-18). De bredere garantie - een verwijdering in venster A overleeft een latere bewaaractie door
-    /// een venster B dat de verwijdering nog niet kent - vraagt een stevigere oplossing (bv. tombstones of het
-    /// "storage"-event) en is bewust (nog) niet geïmplementeerd; dat venster B herschrijft dan gewoon zijn eigen,
-    /// nog-stale momentopname, zoals voorheen.
+    /// 2026-12-18). De bredere garantie (een verwijdering in venster A overleeft een bewaaractie in venster B)
+    /// staat sinds de audit van 2026-12-19 in TweeVenstersTests.
     [Fact]
     public async Task Verwijderen_blijft_verwijderd_na_nog_een_bewaaractie_in_hetzelfde_venster()
     {

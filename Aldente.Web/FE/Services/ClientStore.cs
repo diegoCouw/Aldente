@@ -80,6 +80,7 @@ public sealed class ClientStore
     /// die met een eigen kopie werkt in plaats van rechtstreeks met de offerte).
     public async Task<Client> SaveFieldsAsync(string name, string street, string postalCode, string city, string? phone, string? email)
     {
+        await VernieuwAsync();
         var existing = FindByName(name);
         var client = existing ?? new Client { Id = Guid.NewGuid().ToString("N") };
         client.Name = name.Trim();
@@ -94,31 +95,26 @@ public sealed class ClientStore
             Clients.Add(client);
         }
 
-        // Bewust een echte "await" i.p.v. ".ContinueWith(_ => client)": dat liet een fout uit SaveAsync (bv.
-        // een volle opslag) stilletjes verdwijnen zonder de aanroeper te bereiken (bevinding 7 van de audit
-        // van 2026-12-18) - met een await propageert zo'n fout gewoon normaal naar de aanroeper.
-        await SaveAsync();
+        await PersistAsync();
         return client;
     }
 
     public async Task RemoveAsync(string id)
     {
-        // Eerst samenvoegen met de opslag, dan pas verwijderen - anders zou de samenvoeging in SaveAsync de
-        // net verwijderde klant alsnog terugzetten (die staat op dat moment nog in de opslag van een eventueel
-        // ander venster/tabblad, zie bevinding 6 van de audit van 2026-12-18).
-        await MergeFromStorageAsync();
+        await VernieuwAsync();
         Clients.RemoveAll(c => c.Id == id);
         await PersistAsync();
     }
 
     /// Nieuwe klant rechtstreeks aanmaken (vanuit het klantenscherm, los van een offerte). Faalt stil bij een
     /// lege naam of een naam die al bestaat (hoofdletterongevoelig) - net als de andere lijsten (CatalogStore).
-    public Task AddClientAsync(string name, string street, string postalCode, string city, string? phone, string? email)
+    public async Task AddClientAsync(string name, string street, string postalCode, string city, string? phone, string? email)
     {
+        await VernieuwAsync();
         var trimmed = name.Trim();
         if (trimmed.Length == 0 || FindByName(trimmed) is not null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         Clients.Add(new Client
@@ -131,19 +127,20 @@ public sealed class ClientStore
             Phone = phone,
             Email = email,
         });
-        return SaveAsync();
+        await PersistAsync();
     }
 
     /// Bestaande klant bijwerken op basis van zijn Id (ook een naamswijziging/hernoemen), i.p.v. zoeken op naam
     /// zoals <see cref="SaveFieldsAsync"/> - anders zou een hernoeming een nieuwe klant aanmaken i.p.v. de
     /// bestaande bij te werken.
-    public Task UpdateClientAsync(string id, string name, string street, string postalCode, string city, string? phone, string? email)
+    public async Task UpdateClientAsync(string id, string name, string street, string postalCode, string city, string? phone, string? email)
     {
+        await VernieuwAsync();
         var client = Clients.FirstOrDefault(c => c.Id == id);
         var trimmed = name.Trim();
         if (client is null || trimmed.Length == 0)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         client.Name = trimmed;
@@ -152,7 +149,7 @@ public sealed class ClientStore
         client.City = city;
         client.Phone = phone;
         client.Email = email;
-        return SaveAsync();
+        await PersistAsync();
     }
 
     /// Vult de klantgegevens van de offerte met die van de gekozen klant (kopie, geen verwijzing).
@@ -171,15 +168,20 @@ public sealed class ClientStore
     /// overschreven - net als MergeGroupCatalogAsync/MergeBrandsAsync in CatalogStore.
     public async Task<int> MergeAsync(IEnumerable<Client> other)
     {
+        await VernieuwAsync();
         var knownIds = new HashSet<string>(Clients.Select(c => c.Id));
         var added = 0;
         foreach (var client in other)
         {
-            if (knownIds.Contains(client.Id) || FindByName(client.Name) is not null)
+            if (client is null || string.IsNullOrWhiteSpace(client.Id) || string.IsNullOrWhiteSpace(client.Name)
+                || knownIds.Contains(client.Id) || FindByName(client.Name) is not null)
             {
                 continue;
             }
 
+            client.Street ??= "";
+            client.PostalCode ??= "";
+            client.City ??= "";
             Clients.Add(client);
             knownIds.Add(client.Id);
             added++;
@@ -187,7 +189,7 @@ public sealed class ClientStore
 
         if (added > 0)
         {
-            await SaveAsync();
+            await PersistAsync();
         }
 
         return added;
@@ -204,31 +206,17 @@ public sealed class ClientStore
         return Clients.FirstOrDefault(c => c.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// Leest de opslag opnieuw in en voegt elke klant die enkel daar staat (door een ander venster/tabblad
-    /// toegevoegd, nog niet in dit venster z'n geheugen) toe - anders overschrijft dit venster die klant
-    /// stilletjes bij de volgende keer bewaren (bevinding 6 van de audit van 2026-12-18).
-    private async Task MergeFromStorageAsync()
+    /// Neemt het actuele klantenbestand uit de opslag over vóór een wijziging erop toegepast wordt: wat een
+    /// ander venster/tabblad ondertussen bewaarde (nieuwe klant, bewerking, verwijdering) blijft zo staan.
+    /// Voorheen werden enkel klanten met een onbekend Id toegevoegd, waardoor een bewerking in een ander venster
+    /// hier stil overschreven werd - bevinding H2 van de audit van 2026-12-19. Niets bewaard = de lijst in het
+    /// geheugen blijft.
+    private async Task VernieuwAsync()
     {
-        List<Client>? opgeslagen;
-        try
-        {
-            opgeslagen = await LeesOpslagAsync(voorSchrijven: true);
-        }
-        catch (JSDisconnectedException)
-        {
-            return;
-        }
-
+        var opgeslagen = await LeesOpslagAsync(voorSchrijven: true);
         if (opgeslagen is not null)
         {
-            var bekendeIds = new HashSet<string>(Clients.Select(c => c.Id));
-            foreach (var client in opgeslagen)
-            {
-                if (!bekendeIds.Contains(client.Id))
-                {
-                    Clients.Add(client);
-                }
-            }
+            Clients = opgeslagen;
         }
     }
 
@@ -245,17 +233,11 @@ public sealed class ClientStore
         }
         catch (JSException)
         {
-            // Zelfde nette melding als QuoteRepository - voorheen liet dit (via SaveAsync().ContinueWith, zie
+            // Zelfde nette melding als QuoteRepository - voorheen liet dit (via .ContinueWith, zie
             // SaveFieldsAsync) een fout stilletjes verdwijnen, zonder dat de klant echt bewaard werd en zonder
             // enige melding (bevinding 7 van de audit van 2026-12-18).
             throw new InvalidOperationException(
                 "De klant kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
         }
-    }
-
-    private async Task SaveAsync()
-    {
-        await MergeFromStorageAsync();
-        await PersistAsync();
     }
 }
