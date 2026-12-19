@@ -6,6 +6,7 @@
 @implements IDisposable
 @inject IJSRuntime JS
 @inject PrintSettingsStore SettingsStore
+@inject ILogger<QuotePreview> Logger
 
 <div class="preview @(Mode == PrintMode.Preprinted ? "preprinted" : "") @(ShowBackOnScreenEffective ? "" : "no-back")"
      style="--body-top: @(SettingsStore.Current.Top)mm; --body-bottom: @(SettingsStore.Current.Bottom)mm; --body-side: @(SettingsStore.Current.Side)mm; --front-x: @(SettingsStore.Current.FrontX)mm; --front-y: @(SettingsStore.Current.FrontY)mm; --back-x: @(SettingsStore.Current.BackX)mm; --back-y: @(SettingsStore.Current.BackY)mm;">
@@ -873,6 +874,14 @@
         }
         catch (JSDisconnectedException)
         {
+            return;
+        }
+        catch (JSException ex)
+        {
+            // Een meetfout in de browser (bv. een element nog niet in de DOM) mag de hele weergave niet laten
+            // crashen - vorige paginering blijft dan gewoon staan tot de volgende render het opnieuw probeert
+            // (bevinding uit de "Laag"-lijst van de audit van 2026-12-18).
+            Logger.LogWarning(ex, "Paginering mislukt, vorige verdeling blijft staan");
             return;
         }
 

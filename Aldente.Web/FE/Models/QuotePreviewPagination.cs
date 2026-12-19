@@ -46,6 +46,16 @@ public static class QuotePreviewPagination
     /// dan begint ze bovenaan een nieuw blad en loopt ze daarna, blok per blok, verder over meerdere bladen door.
     public static List<List<int>> Paginate(IReadOnlyList<PreviewBlock> blocks, IReadOnlyList<double> heights, double available)
     {
+        // Een meting van 0 (of minder) betekent dat het blad nog niet goed gemeten kon worden (bv. nog niet
+        // zichtbaar in de DOM): zonder ondergrens zou elk blok hier als "langer dan een volledig blad" gelden en
+        // op zijn eigen blad belanden, voor een offerte met veel regels dus tientallen lege bladen (bevinding uit
+        // de "Laag"-lijst van de audit van 2026-12-18). Neem in dat geval de hoogste gemeten blokhoogte als
+        // ondergrens, zodat op zijn minst elke eenheid die alleen staat nog op één blad past.
+        if (available <= 0)
+        {
+            available = heights.Count > 0 ? heights.Max() : 1;
+        }
+
         double HeightOf(int i) => i < heights.Count ? heights[i] : 0;
 
         var units = new List<(List<int> Idx, double Height)>();

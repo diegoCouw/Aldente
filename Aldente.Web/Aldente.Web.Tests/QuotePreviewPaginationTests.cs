@@ -56,6 +56,29 @@ public class QuotePreviewPaginationTests
     }
 
     [Fact]
+    public void Paginate_met_available_nul_mag_blokken_nog_samenvoegen_i_p_v_elk_apart_blad()
+    {
+        // available=0 (of minder) betekent dat het blad nog niet gemeten kon worden - zonder ondergrens zou elk
+        // blok hier als "langer dan een volledig blad" gelden en dus altijd een eigen blad krijgen, voor een
+        // offerte met veel regels dus tientallen lege bladen (bevinding uit de "Laag"-lijst van de audit van
+        // 2026-12-18). Met de hoogste gemeten hoogte als ondergrens kunnen kleinere blokken nog samen op een
+        // blad: hier past blok 2 nog net bij blok 1, enkel blok 0 (de hoogste) staat alleen.
+        var blocks = new List<PreviewBlock>
+        {
+            new(PreviewBlockKind.Head),
+            new(PreviewBlockKind.Totals),
+            new(PreviewBlockKind.AddGroup),
+        };
+        var heights = new double[] { 5, 3, 2 };
+
+        var pages = QuotePreviewPagination.Paginate(blocks, heights, available: 0);
+
+        Assert.Equal(2, pages.Count);
+        Assert.Equal([0], pages[0]);
+        Assert.Equal([1, 2], pages[1]);
+    }
+
+    [Fact]
     public void Paginate_groep_die_niet_meer_past_gaat_volledig_naar_volgend_blad()
     {
         var group = QuoteFactory.NewGroup("Tafel");
