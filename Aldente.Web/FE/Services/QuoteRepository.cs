@@ -21,6 +21,9 @@ public sealed class QuoteRepository
     /// Alle opgeslagen offertes, laatst opgeslagen eerst.
     public List<SavedQuote> Items { get; private set; } = new();
 
+    /// Melding voor de gebruiker als er bij het inlezen iets niet gelezen kon worden (zie Veiligheidskopie).
+    public string? LaadProbleem { get; private set; }
+
     public async Task EnsureLoadedAsync()
     {
         if (_loaded)
@@ -32,19 +35,15 @@ public sealed class QuoteRepository
 
         try
         {
-            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
-            if (!string.IsNullOrWhiteSpace(json))
+            var opgeslagen = await LeesOpslagAsync(voorSchrijven: false);
+            if (opgeslagen is not null)
             {
-                var data = JsonSerializer.Deserialize<List<SavedQuote>>(json);
-                if (data is not null)
-                {
-                    Items = data;
-                }
+                Items = opgeslagen;
             }
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        catch (JSDisconnectedException)
         {
-            // Opslag niet beschikbaar, of verouderde/corrupte data erin: met een lege lijst starten.
+            // Opslag niet beschikbaar: met een lege lijst starten.
         }
     }
 
@@ -72,33 +71,58 @@ public sealed class QuoteRepository
         await PersistAsync(fresh.Where(r => r.Id != id).ToList());
     }
 
+    /// Leest de opgeslagen offertes in, offerte per offerte: een onleesbare offerte wordt eerst apart bewaard
+    /// (zie Veiligheidskopie) i.p.v. ze - en voorheen alle andere mee - bij de volgende bewaaractie stil te
+    /// overschrijven (bevinding H1 van de audit van 2026-12-19). null = er is nog nooit iets bewaard.
+    /// Met <paramref name="voorSchrijven"/> gooit dit een InvalidOperationException als het apart bewaren
+    /// niet lukt: dan mag er niets overschreven worden.
+    private async Task<List<SavedQuote>?> LeesOpslagAsync(bool voorSchrijven)
+    {
+        var json = await Veiligheidskopie.LeesRuwAsync(_js, Key);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        var gelezen = Veiligheidskopie.LeesLijst<SavedQuote>(json, r => !string.IsNullOrWhiteSpace(r.Id) && r.Quote is not null);
+        List<string> onleesbaar = gelezen is null ? [json] : gelezen.Value.Onleesbaar;
+        LaadProbleem = await Veiligheidskopie.BewaarAllesAsync(_js, Key, onleesbaar, voorSchrijven) ?? LaadProbleem;
+
+        var lijst = gelezen?.Leesbaar ?? [];
+        foreach (var r in lijst)
+        {
+            QuoteHerstel.MaakVolledig(r.Quote);
+        }
+
+        return lijst;
+    }
+
     /// Leest de opslag opnieuw in en voegt elke offerte die enkel daar staat (door een ander venster/tabblad
     /// bewaard, nog niet in dit venster z'n geheugen) toe aan een momentopname van <see cref="Items"/> - anders
     /// overschrijft dit venster zo'n offerte stilletjes bij de volgende keer bewaren.
     private async Task<List<SavedQuote>> MergedWithStorageAsync()
     {
         var merged = new List<SavedQuote>(Items);
+        List<SavedQuote>? opgeslagen;
         try
         {
-            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
-            if (!string.IsNullOrWhiteSpace(json))
+            opgeslagen = await LeesOpslagAsync(voorSchrijven: true);
+        }
+        catch (JSDisconnectedException)
+        {
+            return merged;
+        }
+
+        if (opgeslagen is not null)
+        {
+            var bekendeIds = new HashSet<string>(merged.Select(r => r.Id));
+            foreach (var r in opgeslagen)
             {
-                var opgeslagen = JsonSerializer.Deserialize<List<SavedQuote>>(json);
-                if (opgeslagen is not null)
+                if (!bekendeIds.Contains(r.Id))
                 {
-                    var bekendeIds = new HashSet<string>(merged.Select(r => r.Id));
-                    foreach (var r in opgeslagen)
-                    {
-                        if (!bekendeIds.Contains(r.Id))
-                        {
-                            merged.Add(r);
-                        }
-                    }
+                    merged.Add(r);
                 }
             }
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
-        {
         }
 
         return merged;

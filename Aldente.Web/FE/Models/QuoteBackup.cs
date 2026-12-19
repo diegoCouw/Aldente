@@ -25,4 +25,8 @@ public sealed class QuoteBackup
     /// behouden. Null bij een ouder back-upbestand van vóór dit punt - dan blijven de instellingen van het
     /// toestel waar de back-up ingelezen wordt, ongemoeid.
     public PrintSettingsData? PrintSettings { get; set; }
+
+    /// Opgeslagen gegevens die op dit toestel niet gelezen konden worden en daarom apart bewaard zijn (zie
+    /// Services.Veiligheidskopie) - gaan bewust mee in de back-up, zodat ze nog te herstellen zijn.
+    public List<OnleesbaarStuk> Onleesbaar { get; set; } = new();
 }

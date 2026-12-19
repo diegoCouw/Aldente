@@ -8,6 +8,7 @@
 @inject ClientStore Clients
 @inject NavigationManager Nav
 @inject UpdateCheckService Updates
+@inject AppLogService Log
 
 <PageTitle>Aldente - Offertes</PageTitle>
 
@@ -183,6 +184,15 @@
         await Catalog.EnsureLoadedAsync();
         await Repo.EnsureLoadedAsync();
         await Clients.EnsureLoadedAsync();
+
+        // Iets in de opslag kon niet gelezen worden en is apart bewaard (zie Veiligheidskopie, bevinding H1 van de
+        // audit van 2026-12-19): dat moet de gebruiker weten, zodat het via een back-up hersteld kan worden.
+        var laadProbleem = Repo.LaadProbleem ?? Catalog.LaadProbleem ?? Clients.LaadProbleem;
+        if (laadProbleem is not null)
+        {
+            Log.Log($"Opslag: {laadProbleem}");
+            await ShowAlert(laadProbleem);
+        }
 
         _mode = SettingsStore.Current.Mode;
         _showBackOnScreen = SettingsStore.Current.ShowBackOnScreen;
@@ -603,6 +613,17 @@
         catch (JSDisconnectedException)
         {
             return false;
+        }
+    }
+
+    private async Task ShowAlert(string message)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("alert", message);
+        }
+        catch (JSDisconnectedException)
+        {
         }
     }
 }

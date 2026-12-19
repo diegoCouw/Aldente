@@ -1624,6 +1624,23 @@ Niet (automatisch) aangepakt:
   `QuoteEditor.razor`, en haar 4 tests) is volledig verwijderd - nieuwe merken/meubels moeten nu altijd bewust via
   het lijstbeheer of de stockdatabank toegevoegd worden.
 
+**Tweede externe audit (2026-12-19) - resultaat en opvolging**: een nieuwe, onafhankelijke Claude-sessie (Opus 5.5)
+deed opnieuw een code review en testdekking-analyse, nu met extra aandacht voor klanten, stockdatabank, back-up,
+de offerteberekeningen, de controle vóór afdrukken en de JS-interop. Bevindingen met code H1-H3 (hoog), M1-M12
+(middel) en L1-L14 (laag). Productbeslissingen, besproken met Diego op 2026-12-19: "Merkloos" komt niet op de
+offerte; een Angular-back-up wordt duidelijk geweigerd; bij een klant met dezelfde naam maar andere gegevens vraagt
+de app eerst; de controle vóór afdrukken blokkeert ook een dienst zonder omschrijving, een uurtarief zonder uren,
+een regel zonder omschrijving en een korting ≥ prijs/negatieve prijs. Elke fix is een eigen commit met
+regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via CDP).
+- **H1 - onleesbare opslag werd stil overschreven**: één onleesbare waarde (bv. een beschadigde offerte) liet de
+  app met een lege lijst starten, en de volgende "Opslaan" wiste dan alle offertes (idem stockdatabank: vervangen
+  door de demolijst; idem klanten). Nu: offertes, klanten, groepen en meubels worden element per element
+  ingelezen; wat onleesbaar is, wordt eerst ongewijzigd apart bewaard in `aldente.onleesbaar`
+  (`Services/Veiligheidskopie.cs`, `Models/OnleesbaarStuk.cs`) en gaat mee in elke back-up (`QuoteBackup.Onleesbaar`).
+  Lukt zelfs die kopie niet (opslag vol), dan weigert het bewaren liever dan te overschrijven. Bij het opstarten
+  verschijnt een melding. Ontbrekende (null-)velden in een ingelezen offerte worden aangevuld
+  (`Models/QuoteHerstel.cs`) i.p.v. later de app te laten crashen. Tests: `VeiligheidskopieTests.cs`.
+
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt
   kwam uit de legacy en is hier niet meer van toepassing.

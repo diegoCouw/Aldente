@@ -19,6 +19,9 @@ public sealed class ClientStore
 
     public List<Client> Clients { get; private set; } = [];
 
+    /// Melding voor de gebruiker als er bij het inlezen iets niet gelezen kon worden (zie Veiligheidskopie).
+    public string? LaadProbleem { get; private set; }
+
     public async Task EnsureLoadedAsync()
     {
         if (_loaded)
@@ -30,20 +33,42 @@ public sealed class ClientStore
 
         try
         {
-            var json = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
-            if (!string.IsNullOrWhiteSpace(json))
+            var opgeslagen = await LeesOpslagAsync(voorSchrijven: false);
+            if (opgeslagen is not null)
             {
-                var data = JsonSerializer.Deserialize<List<Client>>(json);
-                if (data is not null)
-                {
-                    Clients = data;
-                }
+                Clients = opgeslagen;
             }
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        catch (JSDisconnectedException)
         {
-            // Opslag niet beschikbaar, of verouderde/corrupte data erin: bij een lege lijst blijven.
+            // Opslag niet beschikbaar: bij een lege lijst blijven.
         }
+    }
+
+    /// Leest het klantenbestand in, klant per klant: een onleesbare klant wordt eerst apart bewaard (zie
+    /// Veiligheidskopie) i.p.v. bij de volgende bewaaractie stil overschreven te worden (bevinding H1 van de
+    /// audit van 2026-12-19). null = er is nog nooit iets bewaard.
+    private async Task<List<Client>?> LeesOpslagAsync(bool voorSchrijven)
+    {
+        var json = await Veiligheidskopie.LeesRuwAsync(_js, Key);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        var gelezen = Veiligheidskopie.LeesLijst<Client>(json, c => !string.IsNullOrWhiteSpace(c.Id) && c.Name is not null);
+        List<string> onleesbaar = gelezen is null ? [json] : gelezen.Value.Onleesbaar;
+        LaadProbleem = await Veiligheidskopie.BewaarAllesAsync(_js, Key, onleesbaar, voorSchrijven) ?? LaadProbleem;
+
+        var lijst = gelezen?.Leesbaar ?? [];
+        foreach (var c in lijst)
+        {
+            c.Street ??= "";
+            c.PostalCode ??= "";
+            c.City ??= "";
+        }
+
+        return lijst;
     }
 
     /// Bewaart de klantgegevens van de offerte als klant: bestaat er al een klant met dezelfde naam
@@ -184,27 +209,26 @@ public sealed class ClientStore
     /// stilletjes bij de volgende keer bewaren (bevinding 6 van de audit van 2026-12-18).
     private async Task MergeFromStorageAsync()
     {
+        List<Client>? opgeslagen;
         try
         {
-            var bestaand = await _js.InvokeAsync<string?>("localStorage.getItem", Key);
-            if (!string.IsNullOrWhiteSpace(bestaand))
+            opgeslagen = await LeesOpslagAsync(voorSchrijven: true);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (opgeslagen is not null)
+        {
+            var bekendeIds = new HashSet<string>(Clients.Select(c => c.Id));
+            foreach (var client in opgeslagen)
             {
-                var opgeslagen = JsonSerializer.Deserialize<List<Client>>(bestaand);
-                if (opgeslagen is not null)
+                if (!bekendeIds.Contains(client.Id))
                 {
-                    var bekendeIds = new HashSet<string>(Clients.Select(c => c.Id));
-                    foreach (var client in opgeslagen)
-                    {
-                        if (!bekendeIds.Contains(client.Id))
-                        {
-                            Clients.Add(client);
-                        }
-                    }
+                    Clients.Add(client);
                 }
             }
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
-        {
         }
     }
 

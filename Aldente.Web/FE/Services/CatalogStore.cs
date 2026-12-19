@@ -27,6 +27,9 @@ public sealed class CatalogStore
     /// Merk -> meubels (met prijs/marge/afmetingen) die er al voor gebruikt zijn (stockdatabank).
     public Dictionary<string, List<CatalogItem>> BrandCatalog { get; private set; } = CloneDefaultBrandCatalog();
 
+    /// Melding voor de gebruiker als er bij het inlezen iets niet gelezen kon worden (zie Veiligheidskopie).
+    public string? LaadProbleem { get; private set; }
+
     public async Task EnsureLoadedAsync()
     {
         if (_loaded)
@@ -38,97 +41,180 @@ public sealed class CatalogStore
 
         try
         {
-            var json = await _js.InvokeAsync<string?>("localStorage.getItem", GroupsKey);
-            if (!string.IsNullOrWhiteSpace(json))
+            var groepen = await LeesGroepenAsync(voorSchrijven: false);
+            if (groepen is not null)
             {
-                var data = JsonSerializer.Deserialize<List<string>>(json);
-                if (data is not null)
-                {
-                    GroupCatalog = data;
-                }
+                GroupCatalog = groepen;
             }
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
-        {
-            // Opslag niet beschikbaar, of verouderde/corrupte data erin: bij de standaardlijst blijven.
-        }
 
-        try
-        {
-            var json = await _js.InvokeAsync<string?>("localStorage.getItem", BrandsKey);
-            if (!string.IsNullOrWhiteSpace(json))
+            var merken = await LeesMerkenAsync(voorSchrijven: false);
+            if (merken is not null)
             {
-                await LoadBrandsAsync(json);
+                BrandCatalog = merken.Value.Catalogus;
+            }
+
+            var moetBewaren = merken?.Verouderd == true;
+            if (FindBrandKey(BrandlessBrand) is null)
+            {
+                // Veiligheidsnet voor opslag van vóór dit vaste merk bestond.
+                BrandCatalog[BrandlessBrand] = [];
+                moetBewaren = true;
+            }
+
+            if (moetBewaren)
+            {
+                // Meteen in het huidige formaat terugschrijven - maar een mislukking hier (bv. een veiligheidskopie
+                // die niet lukte) mag het opstarten niet laten crashen: dan gewoon met de ingelezen lijst verder.
+                try
+                {
+                    await SaveBrandsAsync();
+                }
+                catch (InvalidOperationException ex)
+                {
+                    LaadProbleem = ex.Message;
+                }
             }
         }
         catch (JSDisconnectedException)
         {
-            // Opslag niet beschikbaar: bij de standaardlijst blijven.
-        }
-
-        if (FindBrandKey(BrandlessBrand) is null)
-        {
-            // Veiligheidsnet voor opslag van vóór dit vaste merk bestond.
-            BrandCatalog[BrandlessBrand] = [];
-            await SaveBrandsAsync();
+            // Opslag niet beschikbaar: bij de standaardlijsten blijven.
         }
     }
 
-    /// Leest de stockdatabank uit `json`, met twee oplopend oudere formaten die elk geprobeerd worden tot er
-    /// één lukt: het huidige (merken+meubels, eventueel met een oudere "Categories"-sleutel ernaast die dan
-    /// genegeerd wordt), en het formaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van
-    /// meubelnamen). Lukt geen enkel formaat (echt corrupte data), dan blijft de standaardlijst gewoon staan.
-    private async Task LoadBrandsAsync(string json)
+    /// Leest de groepsnamen in, naam per naam; onleesbare stukken worden eerst apart bewaard (zie
+    /// Veiligheidskopie, bevinding H1 van de audit van 2026-12-19). null = nog nooit iets bewaard.
+    private async Task<List<string>?> LeesGroepenAsync(bool voorSchrijven)
     {
+        var json = await Veiligheidskopie.LeesRuwAsync(_js, GroupsKey);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        var gelezen = Veiligheidskopie.LeesLijst<string>(json, s => !string.IsNullOrWhiteSpace(s));
+        List<string> onleesbaar = gelezen is null ? [json] : gelezen.Value.Onleesbaar;
+        LaadProbleem = await Veiligheidskopie.BewaarAllesAsync(_js, GroupsKey, onleesbaar, voorSchrijven) ?? LaadProbleem;
+
+        // Helemaal onleesbaar (en apart bewaard): terugvallen op wat er al in het geheugen staat.
+        return gelezen?.Leesbaar ?? (gelezen is null ? [.. GroupCatalog] : []);
+    }
+
+    /// Leest de stockdatabank in (zie <see cref="LeesMerken"/>); onleesbare stukken worden eerst apart bewaard.
+    /// null = nog nooit iets bewaard.
+    private async Task<(Dictionary<string, List<CatalogItem>> Catalogus, bool Verouderd)?> LeesMerkenAsync(bool voorSchrijven)
+    {
+        var json = await Veiligheidskopie.LeesRuwAsync(_js, BrandsKey);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        var gelezen = LeesMerken(json);
+        List<string> onleesbaar = gelezen.Catalogus is null ? [json] : gelezen.Onleesbaar;
+        LaadProbleem = await Veiligheidskopie.BewaarAllesAsync(_js, BrandsKey, onleesbaar, voorSchrijven) ?? LaadProbleem;
+
+        // Helemaal onleesbaar (en apart bewaard): terugvallen op wat er al in het geheugen staat.
+        return (gelezen.Catalogus ?? BrandCatalog.ToDictionary(kv => kv.Key, kv => kv.Value.ToList()), gelezen.Verouderd);
+    }
+
+    /// Leest de stockdatabank uit `json`, meubel per meubel, in elk van de drie formaten die ooit bewaard zijn:
+    /// het huidige (<c>{"Brands": {merk: [meubel]}}</c>, eventueel met een oudere "Categories"-sleutel ernaast
+    /// die genegeerd wordt), de kale dictionary (<c>{merk: [meubel]}</c>), en het formaat van vóór de
+    /// stockdatabank-uitbreiding (<c>{merk: ["naam"]}</c>). Een onleesbaar meubel of merk maakt de rest niet
+    /// meer onbruikbaar (zoals voorheen, toen één fout de hele stock door de standaardlijst liet vervangen -
+    /// bevinding H1 van de audit van 2026-12-19): het komt in Onleesbaar (met zijn merk erbij), de rest wordt
+    /// gewoon ingelezen. Catalogus is null als de tekst helemaal geen leesbaar JSON-object is. Verouderd = in
+    /// een ouder formaat, moet in het huidige teruggeschreven worden.
+    public static (Dictionary<string, List<CatalogItem>>? Catalogus, List<string> Onleesbaar, bool Verouderd) LeesMerken(string json)
+    {
+        JsonDocument doc;
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("Brands", out _))
+            doc = JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return (null, [], false);
+        }
+
+        using (doc)
+        {
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
             {
-                var data = JsonSerializer.Deserialize<StoredCatalogData>(json);
-                if (data is not null)
+                return (null, [], false);
+            }
+
+            var verouderd = true;
+            var merkenElement = doc.RootElement;
+            if (doc.RootElement.TryGetProperty("Brands", out var brands) && brands.ValueKind == JsonValueKind.Object)
+            {
+                merkenElement = brands;
+                verouderd = false;
+            }
+
+            var catalogus = new Dictionary<string, List<CatalogItem>>();
+            var onleesbaar = new List<string>();
+            foreach (var merk in merkenElement.EnumerateObject())
+            {
+                if (merk.Value.ValueKind != JsonValueKind.Array || string.IsNullOrWhiteSpace(merk.Name))
                 {
-                    BrandCatalog = data.Brands;
+                    onleesbaar.Add(MetMerk(merk.Name, merk.Value.GetRawText()));
+                    continue;
                 }
 
-                return;
-            }
-        }
-        catch (JsonException)
-        {
-            // Totaal onleesbare JSON: hieronder nog de oudere formaten proberen (zelfde als bij corrupte data).
-        }
+                var items = new List<CatalogItem>();
+                foreach (var element in merk.Value.EnumerateArray())
+                {
+                    var item = LeesMeubel(element);
+                    if (item is null)
+                    {
+                        onleesbaar.Add(MetMerk(merk.Name, element.GetRawText()));
+                    }
+                    else if (!items.Any(i => i.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        items.Add(item);
+                    }
+                }
 
-        try
-        {
-            var data = JsonSerializer.Deserialize<Dictionary<string, List<CatalogItem>>>(json);
-            if (data is not null)
-            {
-                BrandCatalog = data;
-                await SaveBrandsAsync();
+                catalogus[merk.Name] = items;
             }
 
-            return;
-        }
-        catch (JsonException)
-        {
-            // Formaat van vóór de stockdatabank-uitbreiding (enkel merk -> lijst van meubelnamen): hieronder proberen.
-        }
-
-        try
-        {
-            var legacy = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
-            if (legacy is not null)
-            {
-                BrandCatalog = ConvertLegacyBrandCatalog(legacy);
-                await SaveBrandsAsync();
-            }
-        }
-        catch (JsonException)
-        {
-            // Verouderde/corrupte data: bij de standaardlijst blijven.
+            return (catalogus, onleesbaar, verouderd);
         }
     }
+
+    private static CatalogItem? LeesMeubel(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.String)
+        {
+            var naam = element.GetString();
+            return string.IsNullOrWhiteSpace(naam) ? null : new CatalogItem { Name = naam };
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        try
+        {
+            var item = element.Deserialize<CatalogItem>();
+            if (item is null || string.IsNullOrWhiteSpace(item.Name))
+            {
+                return null;
+            }
+
+            item.Dim = QuoteHerstel.VolledigeAfmeting(item.Dim);
+            return item;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string MetMerk(string merk, string ruweTekst) =>
+        $"{{\"merk\":{JsonSerializer.Serialize(merk)},\"inhoud\":{ruweTekst}}}";
 
     // ---- groepen ----
     public Task AddGroupAsync(string name)
@@ -351,26 +437,22 @@ public sealed class CatalogStore
     /// opslag die deze sessie nog niet heeft bijgewerkt.
     private async Task MergeGroupsFromStorageAsync()
     {
+        List<string>? opgeslagen;
         try
         {
-            var bestaand = await _js.InvokeAsync<string?>("localStorage.getItem", GroupsKey);
-            if (!string.IsNullOrWhiteSpace(bestaand))
-            {
-                var opgeslagen = JsonSerializer.Deserialize<List<string>>(bestaand);
-                if (opgeslagen is not null)
-                {
-                    foreach (var naam in opgeslagen)
-                    {
-                        if (!GroupCatalog.Any(g => g.Equals(naam, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            GroupCatalog.Add(naam);
-                        }
-                    }
-                }
-            }
+            opgeslagen = await LeesGroepenAsync(voorSchrijven: true);
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
+        catch (JSDisconnectedException)
         {
+            return;
+        }
+
+        foreach (var naam in opgeslagen ?? [])
+        {
+            if (!GroupCatalog.Any(g => g.Equals(naam, StringComparison.OrdinalIgnoreCase)))
+            {
+                GroupCatalog.Add(naam);
+            }
         }
     }
 
@@ -407,35 +489,36 @@ public sealed class CatalogStore
     /// <see cref="MergeGroupsFromStorageAsync"/> hierboven.
     private async Task MergeBrandsFromStorageAsync()
     {
+        (Dictionary<string, List<CatalogItem>> Catalogus, bool Verouderd)? opgeslagen;
         try
         {
-            var bestaand = await _js.InvokeAsync<string?>("localStorage.getItem", BrandsKey);
-            if (!string.IsNullOrWhiteSpace(bestaand))
-            {
-                var data = JsonSerializer.Deserialize<StoredCatalogData>(bestaand);
-                if (data is not null)
-                {
-                    foreach (var (merk, items) in data.Brands)
-                    {
-                        if (!BrandCatalog.TryGetValue(merk, out var lokaleItems))
-                        {
-                            BrandCatalog[merk] = items;
-                            continue;
-                        }
+            opgeslagen = await LeesMerkenAsync(voorSchrijven: true);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
 
-                        foreach (var item in items)
-                        {
-                            if (!lokaleItems.Any(i => i.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)))
-                            {
-                                lokaleItems.Add(item);
-                            }
-                        }
-                    }
+        if (opgeslagen is null)
+        {
+            return;
+        }
+
+        foreach (var (merk, items) in opgeslagen.Value.Catalogus)
+        {
+            if (!BrandCatalog.TryGetValue(merk, out var lokaleItems))
+            {
+                BrandCatalog[merk] = items;
+                continue;
+            }
+
+            foreach (var item in items)
+            {
+                if (!lokaleItems.Any(i => i.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    lokaleItems.Add(item);
                 }
             }
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JsonException)
-        {
         }
     }
 

@@ -223,6 +223,7 @@
             BrandCatalog = Catalog.BrandCatalog,
             Clients = Clients.Clients,
             PrintSettings = PrintSettings.Current,
+            Onleesbaar = await Veiligheidskopie.LeesAllesAsync(JS),
         };
         var json = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
         var day = DateTime.Now.ToString("yyyyMMdd");
