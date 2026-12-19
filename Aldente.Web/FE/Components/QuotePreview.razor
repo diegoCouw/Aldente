@@ -757,10 +757,15 @@
     private Task AddGroup() => EditGroup(QuoteFactory.NewGroup(""));
 
     // ---- groepen herschikken via de sleepgreep (roadmap-stap 16) ----
+    private double _dragStartX;
+    private double _dragStartY;
+
     private void OnDragHandlePointerDown(PointerEventArgs e, QuoteGroup group)
     {
         _draggingGroup = group;
         _dropTargetIndex = GroupIndex(group);
+        _dragStartX = e.ClientX;
+        _dragStartY = e.ClientY;
     }
 
     private async Task OnDragPointerMove(PointerEventArgs e)
@@ -788,6 +793,17 @@
         var idx = await GroupIndexAt(e.ClientX, e.ClientY);
         _draggingGroup = null;
         _dropTargetIndex = -1;
+
+        // Een tikje op de sleepgreep (zonder echt te verslepen) mag niets verschuiven: groupIndexAt kiest de
+        // groep met het dichtstbijzijnde midden, en dat kan toevallig de VORIGE groep zijn als haar laatste
+        // regel korter is dan de eigen eerste regel - puur tikken verplaatste de groep dan ongewild één plaats
+        // (bevinding 9 van de audit van 2026-12-18). Enkel als de aanwijzer ook echt verplaatst is, tellen.
+        const double MinSleepafstandPx = 6;
+        var afstand = Math.Sqrt(Math.Pow(e.ClientX - _dragStartX, 2) + Math.Pow(e.ClientY - _dragStartY, 2));
+        if (afstand < MinSleepafstandPx)
+        {
+            return;
+        }
 
         if (idx < 0)
         {
