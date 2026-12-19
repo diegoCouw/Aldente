@@ -1,6 +1,12 @@
 /* Overgezet uit App/src/app/quote-preview/quote-preview.scss.
-   De marges (--body-*) en de kalibratie (--front-*/--back-*) komen later uit een PrintSettings-service
-   (roadmap-stap 5); tot dan gelden de standaardwaarden hieronder als vaste fallback. */
+   De marges (--body-top, --body-bottom, --body-side) en de kalibratie (--front-x/y, --back-x/y) komen uit de
+   afdrukinstellingen (PrintSettingsStore, inline gezet in QuotePreview.razor); de waarden achter de komma's
+   hieronder zijn enkel een terugval.
+   LET OP: nooit "*" direct gevolgd door "/" in een commentaar schrijven (bv. een opsomming als "--front-x of
+   --back-x" met een sterretje en schuine streep ertussen): dat sluit de commentaar te vroeg af, en de browser gooit
+   dan de eerstvolgende regel weg. Zo verdween hier ooit de hele ".preview"-regel (lettergrootte 9pt) - op het
+   scherm en in de meting voor de paginering stond alles daardoor in 16 px, terwijl de afdruk 9pt gebruikte
+   (bevinding N1 van de audit van 2026-12-19). */
 
 .preview {
     display: block;

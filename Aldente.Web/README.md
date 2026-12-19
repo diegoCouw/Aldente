@@ -1690,6 +1690,16 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   staan; een klant hernoemen naar de naam van een andere klant wordt geweigerd; een meubel wordt in één
   bewaaractie toegevoegd; overal een melding i.p.v. een crash; de ster geeft nu ook een bevestiging; het
   telefoonnummer wordt ook in het klantenscherm opgemaakt. Tests: `GeenStilleMislukkingenTests.cs`.
+- **N1 (nieuw, gevonden tijdens het testen van M5) - lettergrootte op het scherm en in de paginering was 16 px i.p.v.
+  9pt**: de openingscommentaar van `QuotePreview.razor.css` bevatte de tekst "(--front-" + "*/--back-" + "*)"; die
+  "*/" sloot de commentaar te vroeg af, waardoor de browser de eerste regel (`.preview`: 9pt, Jost) stil
+  weggooide. Op het scherm en in de meetcontainer stond de offerte daardoor in 16 px, terwijl `@media print` wel
+  9pt gebruikte: de paginering schatte elke regel ±25% te hoog, zodat elk afgedrukt blad ±4 cm onnodige
+  witruimte onderaan kreeg (en een lange offerte meer bladen dan nodig) - én het scherm was niet echt "wat je
+  ziet is wat je afdrukt". Hersteld; gecontroleerd in headless Edge: meting = afdruk tot op de pixel (regel
+  19,6 px in beide), een blad vult nu 818 van 820 px i.p.v. 664. Vangnet-test `CssCommentaarTests.cs`: geen
+  "*/" die niet door witruimte gevolgd wordt, in geen enkel CSS-bestand. **Let op voor Diego**: de offerte
+  ziet er op het scherm nu kleiner uit (zoals op papier), en een lange offerte kan op minder bladen passen.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt
