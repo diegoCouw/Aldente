@@ -179,6 +179,15 @@ public static class QuoteCalculations
         return sb.ToString();
     }
 
+    /// De titel van een regel zoals op de offerte: "Merk - Model". Een merkloze regel toont enkel de
+    /// omschrijving - sinds de koppeling aan het vaste stock-merk (bevinding 12 van de audit van 2026-12-18)
+    /// stond er anders "Merkloos - Tafelblad" op de offerte (bevinding M2 van de audit van 2026-12-19; beslist
+    /// met Diego: "Merkloos" komt nooit op de offerte).
+    public static string LineTitle(QuoteLine line) =>
+        string.Join(" - ", new[] { line.IsBrandless ? null : line.Brand, line.Description }
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s!.Trim()));
+
     private static readonly CultureInfo DimCulture = CultureInfo.GetCultureInfo("nl-BE");
 
     /// "12 cm x 7 cm x 8 cm": enkel de ingevulde velden, met een x ertussen.

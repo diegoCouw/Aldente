@@ -517,4 +517,13 @@ public class QuoteCalculationsTests
     {
         Assert.Equal(verwacht, QuoteCalculations.FormatMoney((decimal)bedrag));
     }
+
+    /// Bevinding M2 van de audit van 2026-12-19 (beslist met Diego): "Merkloos" komt nooit op de offerte.
+    [Fact]
+    public void LineTitle_toont_merk_en_model_maar_nooit_Merkloos()
+    {
+        Assert.Equal("Zeus - Tavolo", QuoteCalculations.LineTitle(new QuoteLine { Brand = "Zeus", Description = "Tavolo" }));
+        Assert.Equal("Tafelblad", QuoteCalculations.LineTitle(new QuoteLine { Brand = "Merkloos", IsBrandless = true, Description = "Tafelblad" }));
+        Assert.Equal("Tavolo", QuoteCalculations.LineTitle(new QuoteLine { Brand = "  ", Description = " Tavolo " }));
+    }
 }

@@ -935,11 +935,7 @@
             : "";
     }
 
-    /// "Merk - Model"
-    private static string Title(QuoteLine line) =>
-        string.Join(" - ", new[] { line.Brand, line.Description }
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .Select(s => s!.Trim()));
+    private static string Title(QuoteLine line) => QuoteCalculations.LineTitle(line);
 
     private static bool ShowUnit(QuoteLine line) => line.Qty > 1 && QuoteCalculations.HasPrice(line);
 

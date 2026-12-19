@@ -1667,6 +1667,10 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   Merkloos-vinkje) koppelen ook opnieuw, de prijs ligt enkel vast als de regel echt de stockprijs heeft, en
   anders toont de groepsdialoog "wijkt af van de stockprijs" met een knop "Stockprijs overnemen".
   Tests: `PrijsInAfwachtingEnStockTests.cs`.
+- **M2 - "Merkloos" stond als merk op de afgedrukte offerte** (regressie van fix 12 van de vorige audit, die het
+  vinkje aan het vaste stock-merk koppelde): "Merkloos - Tafelblad". Beslist met Diego: "Merkloos" komt nooit op
+  de offerte. De regeltitel zit nu in `QuoteCalculations.LineTitle` (merkloze regel = enkel de omschrijving);
+  de koppeling met het stock-merk blijft intern gewoon werken.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt
