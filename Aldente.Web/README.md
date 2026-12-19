@@ -1680,6 +1680,16 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   wordt apart bewaard (Veiligheidskopie) en houdt de rest niet tegen. "Back-up maken" is altijd beschikbaar,
   leest eerst de actuele opslag opnieuw in (`HerlaadAsync`, ook wat een ander venster bewaarde) en meldt enkel
   "gemaakt" als de download echt lukte. Tests: `BackupBestandTests.cs`.
+- **M4 + M6 + L2 - klantenscherm, stille mislukkingen, volle opslag**: het klantenscherm laadde het
+  klantenbestand niet zelf (na herladen op `/klanten`: "Nog geen klanten"); toevoegen/bijwerken van een klant,
+  merk, meubel of groep met een lege of al bestaande naam faalde stil en veegde de ingetypte gegevens toch weg;
+  en op een aantal plaatsen (merk verwijderen/hernoemen, meubel toevoegen, groepen in "Lijsten beheren", de ster
+  "Bewaar als klant", afdrukinstellingen, een offerte verwijderen, de werkbalkvoorkeuren) liet een volle opslag
+  de app crashen. Nu: het klantenscherm (en de stockdatabank) laden en herladen zelf; de store-methodes geven een
+  Nederlandstalige reden terug (`Task<string?>`, null = gelukt) die getoond wordt terwijl de invoer blijft
+  staan; een klant hernoemen naar de naam van een andere klant wordt geweigerd; een meubel wordt in één
+  bewaaractie toegevoegd; overal een melding i.p.v. een crash; de ster geeft nu ook een bevestiging; het
+  telefoonnummer wordt ook in het klantenscherm opgemaakt. Tests: `GeenStilleMislukkingenTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

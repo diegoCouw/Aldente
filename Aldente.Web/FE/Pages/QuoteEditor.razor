@@ -214,14 +214,14 @@
     private Task SaveModePreference()
     {
         SettingsStore.Current.Mode = _mode;
-        return SettingsStore.SaveAsync();
+        return SavePreferenceAsync();
     }
 
     /// Puur een scherm-voorkeur (zie QuotePreview.ShowBackOnScreen): heeft geen invloed op het afdrukken/de PDF.
     private Task SaveShowBackOnScreenPreference()
     {
         SettingsStore.Current.ShowBackOnScreen = _showBackOnScreen;
-        return SettingsStore.SaveAsync();
+        return SavePreferenceAsync();
     }
 
     /// In tegenstelling tot ShowBackOnScreen heeft deze keuze wel degelijk invloed op wat er afgedrukt/als
@@ -229,7 +229,21 @@
     private Task SaveShowInclVatPreference()
     {
         SettingsStore.Current.ShowInclVat = _showInclVat;
-        return SettingsStore.SaveAsync();
+        return SavePreferenceAsync();
+    }
+
+    /// Een volle opslag geeft een melding onder de knoppen i.p.v. de app te laten crashen (bevinding L2 van de
+    /// audit van 2026-12-19); de keuze geldt dan wel voor deze sessie, maar wordt niet onthouden.
+    private async Task SavePreferenceAsync()
+    {
+        try
+        {
+            await SettingsStore.SaveAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Notify(ex.Message);
+        }
     }
 
     private string InitialBaseline()

@@ -196,7 +196,17 @@
         var number = string.IsNullOrWhiteSpace(r.Quote.Number) ? "zonder nummer" : r.Quote.Number;
         if (await Confirm($"Ben je zeker dat je de offerte van \"{name}\" ({number}) definitief wilt verwijderen?"))
         {
-            await Repo.RemoveAsync(r.Id);
+            try
+            {
+                await Repo.RemoveAsync(r.Id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Bv. een volle opslag (bevinding L2 van de audit van 2026-12-19): melding i.p.v. een crash.
+                _message = ex.Message;
+                return;
+            }
+
             await OnQuoteDeleted.InvokeAsync(r);
         }
     }

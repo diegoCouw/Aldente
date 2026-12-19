@@ -116,11 +116,14 @@
     }
 
     // ---- groepen ----
-    private Task AddGroup()
+    // Een reden (lege/bestaande naam) of fout (volle opslag) wordt getoond i.p.v. stil genegeerd of de app te
+    // laten crashen; het invoerveld blijft dan ingevuld (bevindingen M6 en L2 van de audit van 2026-12-19).
+    private async Task AddGroup()
     {
-        var task = Catalog.AddGroupAsync(_newGroupName);
-        _newGroupName = "";
-        return task;
+        if (await Probeer(() => Catalog.AddGroupAsync(_newGroupName)))
+        {
+            _newGroupName = "";
+        }
     }
 
     private async Task OnGroupNameKeyDown(KeyboardEventArgs e)
@@ -135,7 +138,7 @@
     {
         if (await Confirm($"Ben je zeker dat je \"{name}\" uit de lijst met groepen wilt verwijderen?"))
         {
-            await Catalog.RemoveGroupAsync(name);
+            await Probeer(async () => { await Catalog.RemoveGroupAsync(name); return null; });
         }
     }
 
@@ -146,8 +149,36 @@
             "De lijst met groepen terugzetten naar de standaardlijst?",
             $"Je huidige lijst ({n} groepen) wordt vervangen door de standaardgroepen. Opgeslagen offertes blijven ongewijzigd."))
         {
-            await Catalog.ResetGroupCatalogAsync();
+            await Probeer(async () => { await Catalog.ResetGroupCatalogAsync(); return null; });
         }
+    }
+
+    private async Task<bool> Probeer(Func<Task<string?>> actie)
+    {
+        string? fout;
+        try
+        {
+            fout = await actie();
+        }
+        catch (InvalidOperationException ex)
+        {
+            fout = ex.Message;
+        }
+
+        if (fout is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("alert", fout);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        return false;
     }
 
     // ---- stockdatabank (merken/meubels): eigen scherm, zie CatalogManagementDialog.razor-commentaar ----

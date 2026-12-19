@@ -24,7 +24,7 @@
             <input @bind="_newClient.Street" @bind:event="oninput" placeholder="Straat + nr" />
             <input @bind="_newClient.PostalCode" @bind:event="oninput" placeholder="Postcode" />
             <input @bind="_newClient.City" @bind:event="oninput" placeholder="Stad" />
-            <input @bind="_newClient.Phone" @bind:event="oninput" placeholder="Telefoon" />
+            <input @bind="_newClient.Phone" @bind:event="oninput" placeholder="Telefoon" inputmode="tel" />
             <input @bind="_newClient.Email" @bind:event="oninput" placeholder="E-mail" type="email" />
             <button type="button" class="d-btn primary" @onclick="AddClient">+ Klant toevoegen</button>
         </div>
@@ -61,7 +61,7 @@
                             <input @bind="draft.City" @bind:event="oninput" />
                         </label>
                         <label>Telefoon
-                            <input @bind="draft.Phone" @bind:event="oninput" />
+                            <input @bind="draft.Phone" @bind:event="oninput" inputmode="tel" />
                         </label>
                         <label>E-mail
                             <input @bind="draft.Email" @bind:event="oninput" type="email" />
@@ -93,6 +93,19 @@
 
     private void GoBack() => Nav.NavigateTo("");
 
+    /// Het klantenbestand zelf inladen: voorheen gebeurde dat enkel in de offerte-editor, waardoor dit scherm
+    /// na een herlading (of bij rechtstreeks openen van /klanten) "Nog geen klanten" toonde (bevinding M4 van de
+    /// audit van 2026-12-19). HerlaadAsync toont ook wat een ander venster/tabblad ondertussen bewaarde.
+    protected override async Task OnInitializedAsync()
+    {
+        await Clients.EnsureLoadedAsync();
+        await Clients.HerlaadAsync();
+        if (Clients.LaadProbleem is { } probleem)
+        {
+            await ShowError(probleem);
+        }
+    }
+
     private ClientDraft DraftFor(Client client)
     {
         if (!_draftById.TryGetValue(client.Id, out var draft))
@@ -112,16 +125,25 @@
         return draft;
     }
 
+    /// Bij een probleem (lege of al bestaande naam, volle opslag) blijft het formulier ingevuld en verschijnt een
+    /// melding - voorheen werd het formulier dan toch leeggemaakt en was de ingetypte klant stil weg (bevinding
+    /// M6 van de audit van 2026-12-19).
     private async Task AddClient()
     {
+        string? fout;
         try
         {
-            await Clients.AddClientAsync(_newClient.Name, _newClient.Street, _newClient.PostalCode, _newClient.City,
-                NullIfBlank(_newClient.Phone), NullIfBlank(_newClient.Email));
+            fout = await Clients.AddClientAsync(_newClient.Name, _newClient.Street, _newClient.PostalCode, _newClient.City,
+                NullIfBlank(QuoteCalculations.FormatPhone(_newClient.Phone)), NullIfBlank(_newClient.Email));
         }
         catch (InvalidOperationException ex)
         {
-            await ShowError(ex.Message);
+            fout = ex.Message;
+        }
+
+        if (fout is not null)
+        {
+            await ShowError(fout);
             return;
         }
 
@@ -135,14 +157,21 @@
             return;
         }
 
+        string? fout;
         try
         {
-            await Clients.UpdateClientAsync(client.Id, draft.Name, draft.Street, draft.PostalCode, draft.City,
-                NullIfBlank(draft.Phone), NullIfBlank(draft.Email));
+            fout = await Clients.UpdateClientAsync(client.Id, draft.Name, draft.Street, draft.PostalCode, draft.City,
+                NullIfBlank(QuoteCalculations.FormatPhone(draft.Phone)), NullIfBlank(draft.Email));
         }
         catch (InvalidOperationException ex)
         {
-            await ShowError(ex.Message);
+            fout = ex.Message;
+        }
+
+        if (fout is not null)
+        {
+            // De bewerking blijft staan, zodat ze na het rechtzetten opnieuw bewaard kan worden.
+            await ShowError(fout);
             return;
         }
 

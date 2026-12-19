@@ -116,15 +116,21 @@ public sealed class ClientStore
         await PersistAsync();
     }
 
-    /// Nieuwe klant rechtstreeks aanmaken (vanuit het klantenscherm, los van een offerte). Faalt stil bij een
-    /// lege naam of een naam die al bestaat (hoofdletterongevoelig) - net als de andere lijsten (CatalogStore).
-    public async Task AddClientAsync(string name, string street, string postalCode, string city, string? phone, string? email)
+    /// Nieuwe klant rechtstreeks aanmaken (vanuit het klantenscherm, los van een offerte). Geeft een
+    /// Nederlandstalige reden terug als het niet kan (lege naam, naam bestaat al), anders null - voorheen faalde
+    /// dit stil en maakte het klantenscherm het formulier toch leeg (bevinding M6 van de audit van 2026-12-19).
+    public async Task<string?> AddClientAsync(string name, string street, string postalCode, string city, string? phone, string? email)
     {
         await VernieuwAsync();
         var trimmed = name.Trim();
-        if (trimmed.Length == 0 || FindByName(trimmed) is not null)
+        if (trimmed.Length == 0)
         {
-            return;
+            return "Vul een naam in.";
+        }
+
+        if (FindByName(trimmed) is { } bestaand)
+        {
+            return $"Er bestaat al een klant met de naam \"{bestaand.Name}\". Pas die klant aan in de lijst hieronder, of kies een andere naam.";
         }
 
         Clients.Add(new Client
@@ -138,19 +144,30 @@ public sealed class ClientStore
             Email = email,
         });
         await PersistAsync();
+        return null;
     }
 
     /// Bestaande klant bijwerken op basis van zijn Id (ook een naamswijziging/hernoemen), i.p.v. zoeken op naam
     /// zoals <see cref="SaveFieldsAsync"/> - anders zou een hernoeming een nieuwe klant aanmaken i.p.v. de
-    /// bestaande bij te werken.
-    public async Task UpdateClientAsync(string id, string name, string street, string postalCode, string city, string? phone, string? email)
+    /// bestaande bij te werken. Geeft een Nederlandstalige reden terug als het niet kan, anders null.
+    public async Task<string?> UpdateClientAsync(string id, string name, string street, string postalCode, string city, string? phone, string? email)
     {
         await VernieuwAsync();
         var client = Clients.FirstOrDefault(c => c.Id == id);
         var trimmed = name.Trim();
-        if (client is null || trimmed.Length == 0)
+        if (client is null)
         {
-            return;
+            return "Deze klant bestaat niet meer (misschien verwijderd in een ander venster).";
+        }
+
+        if (trimmed.Length == 0)
+        {
+            return "Vul een naam in.";
+        }
+
+        if (FindByName(trimmed) is { } ander && ander.Id != id)
+        {
+            return $"Er bestaat al een andere klant met de naam \"{ander.Name}\".";
         }
 
         client.Name = trimmed;
@@ -160,6 +177,7 @@ public sealed class ClientStore
         client.Phone = phone;
         client.Email = email;
         await PersistAsync();
+        return null;
     }
 
     /// Vult de klantgegevens van de offerte met die van de gekozen klant (kopie, geen verwijzing).

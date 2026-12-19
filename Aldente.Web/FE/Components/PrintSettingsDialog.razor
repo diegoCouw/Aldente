@@ -178,13 +178,32 @@
         }
     }
 
-    private Task Save() => Store.SaveAsync();
+    private Task Save() => Bewaar(Store.SaveAsync);
+
+    /// Een volle opslag geeft een melding i.p.v. de app te laten crashen (bevinding L2 van de audit van 2026-12-19).
+    private async Task Bewaar(Func<Task> actie)
+    {
+        try
+        {
+            await actie();
+        }
+        catch (InvalidOperationException ex)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("alert", ex.Message);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
 
     private async Task ResetMargins()
     {
         if (await Confirm("deze instellingen"))
         {
-            await Store.ResetMarginsAsync();
+            await Bewaar(Store.ResetMarginsAsync);
         }
     }
 
@@ -192,7 +211,7 @@
     {
         if (await Confirm("deze instellingen"))
         {
-            await Store.ResetCalibrationAsync();
+            await Bewaar(Store.ResetCalibrationAsync);
         }
     }
 
@@ -200,7 +219,7 @@
     {
         if (await Confirm("alle afdrukinstellingen"))
         {
-            await Store.ResetAllAsync();
+            await Bewaar(Store.ResetAllAsync);
         }
     }
 

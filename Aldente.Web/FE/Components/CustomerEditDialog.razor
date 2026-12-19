@@ -49,6 +49,10 @@
                         </label>
                         <button type="button" class="d-ghost-btn" style="margin-bottom:0" title="Klantgegevens bewaren/bijwerken in het klantenbestand" @onclick="SaveAsClient"><Icon Name="star" /></button>
                     </div>
+                    @if (_klantMelding.Length > 0)
+                    {
+                        <p class="d-hint d-field s12" role="status">@_klantMelding</p>
+                    }
                     <div class="d-field s12">
                         <label>Straat en nummer
                             <input @bind="_street" @bind:event="oninput" />
@@ -108,6 +112,7 @@
     private string _phone = "";
     private string _email = "";
     private string _selectedClientId = "";
+    private string _klantMelding = "";
 
     [Parameter] public EventCallback<CustomerEdit> OnSave { get; set; }
 
@@ -122,6 +127,7 @@
         _phone = QuoteCalculations.FormatPhone(quote.Phone ?? "");
         _email = quote.Email ?? "";
         _selectedClientId = "";
+        _klantMelding = "";
         StateHasChanged();
         try
         {
@@ -154,8 +160,26 @@
         _selectedClientId = "";
     }
 
-    private Task SaveAsClient() =>
-        string.IsNullOrWhiteSpace(_name) ? Task.CompletedTask : Clients.SaveFieldsAsync(_name, _street, _postalCode, _city, _phone, _email);
+    /// De ster: bewaart de klant in het klantenbestand, met een korte bevestiging (voorheen geen enkele
+    /// feedback) en een melding i.p.v. een crash bij een volle opslag (bevinding L2 van de audit van 2026-12-19).
+    private async Task SaveAsClient()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _klantMelding = "Vul eerst een naam in.";
+            return;
+        }
+
+        try
+        {
+            await Clients.SaveFieldsAsync(_name, _street, _postalCode, _city, _phone, _email);
+            _klantMelding = $"\"{_name.Trim()}\" is bewaard in het klantenbestand.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _klantMelding = ex.Message;
+        }
+    }
 
     private async Task OpenClients()
     {

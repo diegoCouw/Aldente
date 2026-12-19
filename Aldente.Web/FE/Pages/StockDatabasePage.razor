@@ -103,24 +103,54 @@
     {
         await Catalog.EnsureLoadedAsync();
         await Repo.EnsureLoadedAsync();
+        // Ook tonen wat een ander venster/tabblad ondertussen bewaarde.
+        await Catalog.HerlaadAsync();
+        await Repo.HerlaadAsync();
+        if (Catalog.LaadProbleem is { } probleem)
+        {
+            await ShowError(probleem);
+        }
     }
 
     private void GoBack() => Nav.NavigateTo("");
 
-    // ---- merken ----
-    private async Task AddBrand()
+    /// Voert een bewaaractie uit en toont een eventuele reden/fout (lege of al bestaande naam, volle opslag, ...)
+    /// i.p.v. ze stil te negeren of de app te laten crashen (bevindingen M6 en L2 van de audit van 2026-12-19).
+    /// Geeft true terug als het gelukt is.
+    private async Task<bool> Probeer(Func<Task<string?>> actie)
     {
+        string? fout;
         try
         {
-            await Catalog.AddBrandAsync(_newBrandName);
+            fout = await actie();
         }
         catch (InvalidOperationException ex)
         {
-            await ShowError(ex.Message);
-            return;
+            fout = ex.Message;
         }
 
-        _newBrandName = "";
+        if (fout is not null)
+        {
+            await ShowError(fout);
+            return false;
+        }
+
+        return true;
+    }
+
+    private Task<bool> Probeer(Func<Task> actie) => Probeer(async () =>
+    {
+        await actie();
+        return null;
+    });
+
+    // ---- merken ----
+    private async Task AddBrand()
+    {
+        if (await Probeer(() => Catalog.AddBrandAsync(_newBrandName)))
+        {
+            _newBrandName = "";
+        }
     }
 
     private async Task OnBrandNameKeyDown(KeyboardEventArgs e)
@@ -135,7 +165,7 @@
     {
         if (await Confirm($"Ben je zeker dat je \"{brand}\" (en al zijn meubels) uit de stockdatabank wilt verwijderen?"))
         {
-            await Catalog.RemoveBrandAsync(brand);
+            await Probeer(() => Catalog.RemoveBrandAsync(brand));
         }
     }
 
@@ -149,9 +179,9 @@
 
     private async Task ConfirmRenameBrand()
     {
-        if (_renamingBrand is not null)
+        if (_renamingBrand is { } oud && !await Probeer(() => Catalog.RenameBrandAsync(oud, _renameBrandValue)))
         {
-            await Catalog.RenameBrandAsync(_renamingBrand, _renameBrandValue);
+            return; // het hernoemveld blijft open, zodat de naam rechtgezet kan worden
         }
 
         _renamingBrand = null;
@@ -255,6 +285,8 @@
         return draft;
     }
 
+    /// Bij een probleem (lege naam, naam al in gebruik, volle opslag) blijft de bewerking staan en verschijnt een
+    /// melding - voorheen werd ze dan stil weggegooid (bevinding M6 van de audit van 2026-12-19).
     private async Task SaveItem(string brand, string oldName, string draftKey)
     {
         if (!_itemDraftByKey.TryGetValue(draftKey, out var draft))
@@ -262,39 +294,17 @@
             return;
         }
 
-        var name = draft.Name.Trim();
-        if (name.Length == 0)
+        if (await Probeer(() => Catalog.UpdateBrandItemAsync(brand, oldName, ToCatalogItem(draft, draft.Name.Trim()))))
         {
-            return;
+            _itemDraftByKey.Remove(draftKey);
         }
-
-        try
-        {
-            await Catalog.UpdateBrandItemAsync(brand, oldName, ToCatalogItem(draft, name));
-        }
-        catch (InvalidOperationException ex)
-        {
-            await ShowError(ex.Message);
-            return;
-        }
-
-        _itemDraftByKey.Remove(draftKey);
     }
 
     private async Task RemoveItem(string brand, string item, string draftKey)
     {
-        if (await Confirm($"Ben je zeker dat je \"{item}\" wilt verwijderen?"))
+        if (await Confirm($"Ben je zeker dat je \"{item}\" wilt verwijderen?")
+            && await Probeer(() => Catalog.RemoveBrandItemAsync(brand, item)))
         {
-            try
-            {
-                await Catalog.RemoveBrandItemAsync(brand, item);
-            }
-            catch (InvalidOperationException ex)
-            {
-                await ShowError(ex.Message);
-                return;
-            }
-
             _itemDraftByKey.Remove(draftKey);
         }
     }
@@ -354,19 +364,12 @@
             return;
         }
 
-        // "Opnieuw toevoegen" met een naam die al bestaat: AddBrandItemAsync faalde dan voorheen stil, waarna
-        // UpdateBrandItemAsync meteen erna het BESTAANDE meubel overschreef (prijs bleef oud, marge/afmetingen
-        // werden stilletjes gewist - bevinding 11 van de audit van 2026-12-18), zonder enige melding. Nu eerst
-        // waarschuwen i.p.v. zomaar te overschrijven.
-        if (Catalog.ItemsFor(brand).Any(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        // In één bewaaractie, met een duidelijke melding als de naam al bestaat (zie bevinding 11 van de audit
+        // van 2026-12-18: voorheen overschreef dit dan stil het bestaande meubel).
+        if (await Probeer(() => Catalog.AddBrandItemAsync(brand, ToCatalogItem(draft, name))))
         {
-            await ShowError($"\"{name}\" bestaat al bij dit merk. Gebruik \"Opslaan\" bij dat bestaande meubel om het te wijzigen, of kies een andere naam.");
-            return;
+            _newItemByBrand.Remove(brand);
         }
-
-        await Catalog.AddBrandItemAsync(brand, name);
-        await Catalog.UpdateBrandItemAsync(brand, name, ToCatalogItem(draft, name));
-        _newItemByBrand.Remove(brand);
     }
 
     // Zie bevinding 7 van de audit van 2026-12-18 (volle/niet-beschikbare opslag) en bevinding 11 (meubel

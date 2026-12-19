@@ -235,17 +235,26 @@ public sealed class CatalogStore
     // Elke wijziging leest eerst de actuele opslag in (VernieuwGroepenAsync) en past daar haar wijziging op
     // toe: wat een ander venster/tabblad ondertussen bewaarde (toevoeging, verwijdering, ...) blijft zo altijd
     // staan - bevinding H2 van de audit van 2026-12-19 (voorheen enkel een samenvoeging van toevoegingen).
-    public async Task AddGroupAsync(string name)
+    // De toevoeg-/bijwerkmethodes geven een Nederlandstalige reden terug als iets niet kan (lege naam, bestaat al,
+    // ...), anders null. Voorheen faalden ze stil, waardoor de schermen de ingetypte gegevens toch wegveegden
+    // (bevinding M6 van de audit van 2026-12-19).
+    public async Task<string?> AddGroupAsync(string name)
     {
         await VernieuwGroepenAsync();
         var trimmed = name.Trim();
-        if (trimmed.Length == 0 || GroupCatalog.Any(g => g.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
+        if (trimmed.Length == 0)
         {
-            return;
+            return "Vul een groepsnaam in.";
+        }
+
+        if (GroupCatalog.FirstOrDefault(g => g.Equals(trimmed, StringComparison.OrdinalIgnoreCase)) is { } bestaand)
+        {
+            return $"De groep \"{bestaand}\" staat al in de lijst.";
         }
 
         GroupCatalog.Add(trimmed);
         await PersistGroupsAsync();
+        return null;
     }
 
     public async Task RemoveGroupAsync(string name)
@@ -264,20 +273,27 @@ public sealed class CatalogStore
     // ---- merken en meubels (stockdatabank) ----
     // Zelfde werkwijze als bij de groepen hierboven: eerst de actuele opslag (VernieuwMerkenAsync), dan pas de
     // wijziging - ook een hernoeming of verwijdering in een ander venster blijft zo staan.
-    public async Task AddBrandAsync(string name)
+    public async Task<string?> AddBrandAsync(string name)
     {
         await VernieuwMerkenAsync();
         var trimmed = name.Trim();
-        if (trimmed.Length == 0 || FindBrandKey(trimmed) is not null)
+        if (trimmed.Length == 0)
         {
-            return;
+            return "Vul een merknaam in.";
+        }
+
+        if (FindBrandKey(trimmed) is { } bestaand)
+        {
+            return $"Het merk \"{bestaand}\" bestaat al.";
         }
 
         BrandCatalog[trimmed] = [];
         await PersistBrandsAsync();
+        return null;
     }
 
-    /// Weigert stil als het om <see cref="BrandlessBrand"/> ("Merkloos") gaat: dat merk blijft altijd bestaan.
+    /// Weigert stil als het om <see cref="BrandlessBrand"/> ("Merkloos") gaat: dat merk blijft altijd bestaan
+    /// (het scherm biedt die knop daar ook niet aan).
     public async Task RemoveBrandAsync(string brand)
     {
         if (brand.Trim().Equals(BrandlessBrand, StringComparison.OrdinalIgnoreCase))
@@ -294,43 +310,77 @@ public sealed class CatalogStore
         await PersistBrandsAsync();
     }
 
-    /// Hernoemt een merk; mislukt stil als het nieuwe merk al bestaat (dan zou je twee merken moeten samenvoegen,
-    /// wat hier bewust niet automatisch gebeurt), of als het om <see cref="BrandlessBrand"/> ("Merkloos") gaat:
-    /// dat merk blijft altijd onder die naam bestaan.
-    public async Task RenameBrandAsync(string oldName, string newName)
+    /// Hernoemt een merk. Weigert (met reden) als het nieuwe merk al bestaat - dan zou je twee merken moeten
+    /// samenvoegen, wat hier bewust niet automatisch gebeurt - of als het om <see cref="BrandlessBrand"/>
+    /// ("Merkloos") gaat: dat merk blijft altijd onder die naam bestaan.
+    public async Task<string?> RenameBrandAsync(string oldName, string newName)
     {
         await VernieuwMerkenAsync();
         var key = FindBrandKey(oldName);
         var trimmed = newName.Trim();
-        if (key is null || trimmed.Length == 0 || key.Equals(BrandlessBrand, StringComparison.OrdinalIgnoreCase))
+        if (key is null)
         {
-            return;
+            return "Dit merk bestaat niet meer (misschien verwijderd in een ander venster).";
+        }
+
+        if (key.Equals(BrandlessBrand, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"\"{BrandlessBrand}\" kan niet hernoemd worden.";
+        }
+
+        if (trimmed.Length == 0)
+        {
+            return "Vul een merknaam in.";
         }
 
         var isSameBrand = key.Equals(trimmed, StringComparison.OrdinalIgnoreCase);
-        if (!isSameBrand && FindBrandKey(trimmed) is not null)
+        if (!isSameBrand && FindBrandKey(trimmed) is { } ander)
         {
-            return;
+            return $"Het merk \"{ander}\" bestaat al.";
         }
 
         var items = BrandCatalog[key];
         BrandCatalog.Remove(key);
         BrandCatalog[trimmed] = items;
         await PersistBrandsAsync();
+        return null;
     }
 
-    public async Task AddBrandItemAsync(string brand, string item)
+    public Task<string?> AddBrandItemAsync(string brand, string item) => AddBrandItemAsync(brand, new CatalogItem { Name = item });
+
+    /// Voegt een meubel in één keer toe, met al zijn gegevens (voorheen eerst de naam en daarna in een tweede
+    /// bewaaractie de rest - mislukte die tweede, dan bleef een meubel zonder aankoopprijs achter).
+    public async Task<string?> AddBrandItemAsync(string brand, CatalogItem item)
     {
         await VernieuwMerkenAsync();
         var key = FindBrandKey(brand);
-        var trimmed = item.Trim();
-        if (key is null || trimmed.Length == 0 || FindItem(key, trimmed) is not null)
+        var trimmed = item.Name.Trim();
+        if (key is null)
         {
-            return;
+            return "Dit merk bestaat niet meer (misschien verwijderd in een ander venster).";
         }
 
-        BrandCatalog[key].Add(new CatalogItem { Name = trimmed });
+        if (trimmed.Length == 0)
+        {
+            return "Vul een naam in voor het meubel.";
+        }
+
+        if (FindItem(key, trimmed) is { } bestaand)
+        {
+            return $"\"{bestaand.Name}\" bestaat al bij dit merk. Gebruik \"Opslaan\" bij dat bestaande meubel om het te wijzigen, of kies een andere naam.";
+        }
+
+        BrandCatalog[key].Add(new CatalogItem
+        {
+            Name = trimmed,
+            Price = item.Price,
+            Margin = item.Margin,
+            MarginKind = item.MarginKind,
+            Dim = QuoteHerstel.VolledigeAfmeting(item.Dim),
+            DimUnit = item.DimUnit,
+        });
         await PersistBrandsAsync();
+        return null;
     }
 
     public async Task RemoveBrandItemAsync(string brand, string item)
@@ -345,24 +395,29 @@ public sealed class CatalogStore
         await PersistBrandsAsync();
     }
 
-    /// Werkt een bestaand meubel bij (naam, marge, afmetingen); mislukt stil als de nieuwe naam al bij een ander
-    /// meubel van hetzelfde merk in gebruik is. De aankoopprijs wordt enkel overgenomen zolang die nog niet
+    /// Werkt een bestaand meubel bij (naam, marge, afmetingen); weigert (met reden) als de nieuwe naam al bij een
+    /// ander meubel van hetzelfde merk in gebruik is. De aankoopprijs wordt enkel overgenomen zolang die nog niet
     /// ingevuld was (zie <see cref="CatalogItem.Price"/>) - eens gezet, blijft ze ongewijzigd staan.
-    public async Task UpdateBrandItemAsync(string brand, string oldName, CatalogItem updated)
+    public async Task<string?> UpdateBrandItemAsync(string brand, string oldName, CatalogItem updated)
     {
         await VernieuwMerkenAsync();
         var key = FindBrandKey(brand);
         var item = key is null ? null : FindItem(key, oldName);
         var trimmedName = updated.Name.Trim();
-        if (key is null || item is null || trimmedName.Length == 0)
+        if (key is null || item is null)
         {
-            return;
+            return "Dit meubel bestaat niet meer (misschien verwijderd in een ander venster).";
+        }
+
+        if (trimmedName.Length == 0)
+        {
+            return "Vul een naam in voor het meubel.";
         }
 
         var isSameItem = trimmedName.Equals(oldName, StringComparison.OrdinalIgnoreCase);
-        if (!isSameItem && FindItem(key, trimmedName) is not null)
+        if (!isSameItem && FindItem(key, trimmedName) is { } ander)
         {
-            return;
+            return $"Er bestaat al een meubel \"{ander.Name}\" bij dit merk.";
         }
 
         item.Name = trimmedName;
@@ -377,6 +432,7 @@ public sealed class CatalogStore
         item.DimUnit = updated.DimUnit;
 
         await PersistBrandsAsync();
+        return null;
     }
 
     /// Meubels die al eens voor dit merk gebruikt zijn (suggesties/stockdatabank bij "Meubel"); onbekend merk = leeg.
@@ -530,7 +586,7 @@ public sealed class CatalogStore
             // Zelfde nette melding als QuoteRepository i.p.v. deze rauw te laten doorgaan (met een Engelstalig
             // crashscherm tot gevolg) - bevinding 7 van de audit van 2026-12-18.
             throw new InvalidOperationException(
-                "Het meubel kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
+                "De stockdatabank kon niet bewaard worden: de opslag van de browser is niet beschikbaar of vol.");
         }
     }
 
