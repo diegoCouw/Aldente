@@ -415,6 +415,17 @@ h1:focus {
     font-weight: 600;
 }
 
+/* Een kleine actie binnen een hint, opgemaakt als link (bv. "Stockprijs overnemen" in GroupEditDialog). */
+.d-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--accent, #b5652f);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .d-warn {
     display: inline-flex;
     color: #c2410c;

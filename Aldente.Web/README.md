@@ -1657,6 +1657,16 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   `ExtraLineInclVat` die zowel de weergave als het totaal gebruiken, een uurtarief × uren wordt ook op centen
   afgerond, en een vast kortingsbedrag incl. btw is exact "oude prijs - nieuwe prijs". Het totaal is zo altijd
   exact de som van wat op de offerte staat. Tests: `BedragenInclBtwTests.cs`.
+- **M8 - "In afwachting" met een al ingevulde prijs**: de oude prijs bleef op de offerte staan én meetellen in
+  het totaal, terwijl het prijsveld grijs werd. Nu rekent alles met `QuoteCalculations.EffectivePrice`/`HasPrice`
+  (null zolang de regel in afwachting staat): de offerte toont enkel "in afwachting" en de regel telt niet mee;
+  de ingevulde prijs zelf blijft bewaard voor als het vinkje weer uitgaat.
+- **L7 - prijs vastgezet op een waarde die niet uit de stock kwam**: na het wijzigen van het merk (of bij een
+  meubel dat pas later aan de stock werd toegevoegd) bleef de oude prijs staan maar lag het prijsveld toch vast.
+  De stockkoppeling zit nu in `Models/StockKoppeling.cs` (testbaar zonder browser): het merk (en het
+  Merkloos-vinkje) koppelen ook opnieuw, de prijs ligt enkel vast als de regel echt de stockprijs heeft, en
+  anders toont de groepsdialoog "wijkt af van de stockprijs" met een knop "Stockprijs overnemen".
+  Tests: `PrijsInAfwachtingEnStockTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

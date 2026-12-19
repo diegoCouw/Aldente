@@ -13,10 +13,19 @@ public static class QuoteCalculations
     /// btw-checkbox aanstaat (zie QuoteValidation.Validate, requireVat).
     public const decimal VatRate = 21m;
 
+    /// De kostprijs waarmee gerekend wordt: null zolang de regel "in afwachting" staat, ook als er al een prijs
+    /// ingevuld was. Voorheen bleef zo'n oude prijs gewoon op de offerte staan én meetellen in het totaal, terwijl
+    /// het prijsveld grijs/onaanpasbaar was en de tooltip "in afwachting i.p.v. een prijs" beloofde (bevinding M8
+    /// van de audit van 2026-12-19). De ingevulde prijs zelf blijft wel bewaard, voor als het vinkje weer uitgaat.
+    public static decimal? EffectivePrice(QuoteLine line) => line.IsPricePending ? null : line.UnitPrice;
+
+    /// Of deze regel een prijs heeft die op de offerte komt en meetelt (zie <see cref="EffectivePrice"/>).
+    public static bool HasPrice(QuoteLine line) => EffectivePrice(line) is not null;
+
     /// Margebedrag per stuk, bovenop de kostprijs (een opslag, niet een aftrek). Nul zonder kostprijs of marge.
     public static decimal MarginAmount(QuoteLine line)
     {
-        if (line.UnitPrice is not decimal cost) return 0;
+        if (EffectivePrice(line) is not decimal cost) return 0;
         return line.MarginKind == PercentOrAmount.Percentage
             ? cost * (line.Margin ?? 0) / 100m
             : (line.Margin ?? 0);
@@ -26,12 +35,12 @@ public static class QuoteCalculations
     /// (<see cref="MarginAmount"/>). Dit is de prijs die (na korting) op de offerte komt.
     public static decimal? SalePriceExclVat(QuoteLine line)
     {
-        if (line.UnitPrice is not decimal cost) return null;
+        if (EffectivePrice(line) is not decimal cost) return null;
         return cost + MarginAmount(line);
     }
 
     /// Of er een korting op deze regel staat (dus of de offerte de doorgestreepte oude prijs moet tonen).
-    public static bool HasDiscount(QuoteLine line) => line.UnitPrice is not null && line.Discount is decimal d && d != 0;
+    public static bool HasDiscount(QuoteLine line) => HasPrice(line) && line.Discount is decimal d && d != 0;
 
     /// Eenheidsprijs na korting per stuk (percentage of vast bedrag, zie <see cref="QuoteLine.DiscountKind"/>),
     /// toegepast op <see cref="SalePriceExclVat"/>. Dit is de echte, afgedrukte prijs excl. btw. Nooit negatief.
@@ -74,7 +83,7 @@ public static class QuoteCalculations
     /// Marge als leesbare tekst, bv. "25%" of "€ 40" (null zonder kostprijs of zonder marge).
     public static string? MarginLabel(QuoteLine line, Func<decimal, string> formatMoney)
     {
-        if (line.UnitPrice is null || line.Margin is not decimal m || m == 0) return null;
+        if (!HasPrice(line) || line.Margin is not decimal m || m == 0) return null;
         return line.MarginKind == PercentOrAmount.Percentage
             ? $"{m.ToString("0.##", CultureInfo.GetCultureInfo("nl-BE"))}%"
             : formatMoney(m);
@@ -102,7 +111,7 @@ public static class QuoteCalculations
     /// <see cref="MarginAmount"/>, die de opslag zelf is, los van een eventuele korting erna. Nul zonder
     /// kostprijs.
     public static decimal RealizedMarginPerUnit(QuoteLine line) =>
-        line.UnitPrice is decimal cost ? DiscountedUnitPrice(line) - cost : 0;
+        EffectivePrice(line) is decimal cost ? DiscountedUnitPrice(line) - cost : 0;
 
     /// Werkelijke marge op deze regel, voor het volledige aantal stuks.
     public static decimal RealizedMarginTotal(QuoteLine line) => RealizedMarginPerUnit(line) * line.Qty;
@@ -112,7 +121,7 @@ public static class QuoteCalculations
     /// een ingevuld <see cref="QuoteLine.VatPercent"/> (zie QuoteValidation.Validate, requireVat).
     public static decimal? PriceInclVat(QuoteLine line)
     {
-        if (line.UnitPrice is null) return null;
+        if (!HasPrice(line)) return null;
         return Cent(DiscountedUnitPrice(line) * (1 + (line.VatPercent ?? 0) / 100m));
     }
 

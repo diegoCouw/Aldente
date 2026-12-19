@@ -150,7 +150,7 @@
                                 }
                             </div>
                             <div class="total">
-                                @if (measureLine.UnitPrice is not null)
+                                @if (QuoteCalculations.HasPrice(measureLine))
                                 {
                                     <div>
                                         @if (QuoteCalculations.HasDiscount(measureLine))
@@ -359,7 +359,7 @@
                                             }
                                         </div>
                                         <div class="total">
-                                            @if (line.UnitPrice is not null)
+                                            @if (QuoteCalculations.HasPrice(line))
                                             {
                                                 <div>
                                                     @if (QuoteCalculations.HasDiscount(line))
@@ -630,7 +630,7 @@
     /// ingevulde btw (in tegenstelling tot de offerte zelf, zie QuoteValidation.Validate).
     private IReadOnlyList<(string Name, decimal MarginExclVat, decimal MarginInclVat)> MarginRows =>
         Quote.Groups.SelectMany(g => g.Lines)
-            .Where(l => !l.IsVariant && l.UnitPrice is not null)
+            .Where(l => !l.IsVariant && QuoteCalculations.HasPrice(l))
             .Select(l => (
                 Name: string.IsNullOrWhiteSpace(l.Description) ? (l.Brand ?? "Meubel") : l.Description,
                 MarginExclVat: QuoteCalculations.RealizedMarginTotal(l),
@@ -941,7 +941,7 @@
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Select(s => s!.Trim()));
 
-    private static bool ShowUnit(QuoteLine line) => line.Qty > 1 && line.UnitPrice is not null;
+    private static bool ShowUnit(QuoteLine line) => line.Qty > 1 && QuoteCalculations.HasPrice(line);
 
     /// Tekst onder de prijs: de ingevulde PriceNote, of anders "in afwachting" als de prijs nog niet gekend is.
     private static string? PriceNoteText(QuoteLine line) =>

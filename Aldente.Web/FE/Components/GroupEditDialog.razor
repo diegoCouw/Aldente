@@ -76,7 +76,7 @@
                         </div>
                         <div class="d-field s4">
                             <label>Merk
-                                <input @bind="l.Brand" @bind:event="oninput" placeholder="Merk" list="merken-catalogus-dlg" disabled="@l.IsBrandless" />
+                                <input @bind="l.Brand" @bind:event="oninput" @bind:after="() => ApplyStockMatch(l)" placeholder="Merk" list="merken-catalogus-dlg" disabled="@l.IsBrandless" />
                             </label>
                             <label class="brandless-check" title="Dit object heeft geen merk - merk wordt dan niet verplicht voor deze regel">
                                 <input type="checkbox" checked="@l.IsBrandless" @onchange="e => OnBrandlessChanged(l, (bool)e.Value!)" />
@@ -93,9 +93,19 @@
                                     <option value="@item.Name"></option>
                                 }
                             </datalist>
-                            @if (MatchedStockItem(l) is not null)
+                            @if (MatchedStockItem(l) is { } stockMeubel)
                             {
-                                <p class="d-hint">Prijs/marge/afmetingen uit de stockdatabank overgenomen - enkel de marge blijft hieronder aanpasbaar (zie Interne gegevens).</p>
+                                @if (StockKoppeling.PrijsLigtVast(stockMeubel, l) || stockMeubel.Price is null)
+                                {
+                                    <p class="d-hint">Prijs/marge/afmetingen uit de stockdatabank overgenomen - enkel de marge blijft hieronder aanpasbaar (zie Interne gegevens).</p>
+                                }
+                                else
+                                {
+                                    <p class="d-hint warn">
+                                        De prijs op deze regel wijkt af van de stockprijs (@Money(stockMeubel.Price.Value)).
+                                        <button type="button" class="d-link" @onclick="() => StockKoppeling.NeemOver(stockMeubel, l)">Stockprijs overnemen</button>
+                                    </p>
+                                }
                             }
                             @if (UsedInOtherQuote(l) is { Count: > 0 } usedIn)
                             {
@@ -173,16 +183,16 @@
                             </label>
                         </div>
                     </div>
-                    @if (l.UnitPrice is null)
+                    @if (!QuoteCalculations.HasPrice(l))
                     {
-                        <p class="d-hint">@(l.IsPricePending ? "Prijs in afwachting - komt zo op de offerte te staan." : "Nog geen prijs ingevuld.")</p>
+                        <p class="d-hint">@(l.IsPricePending ? "Prijs in afwachting - de offerte toont \"in afwachting\" i.p.v. een prijs, en deze regel telt niet mee in het totaal." : "Nog geen prijs ingevuld.")</p>
                     }
                     else
                     {
                         <div class="d-calc">
                             <div class="d-calc-row">
                                 <span>Kostprijs per stuk</span>
-                                <span>@Money(l.UnitPrice.Value)</span>
+                                <span>@Money(QuoteCalculations.EffectivePrice(l) ?? 0)</span>
                             </div>
                             @if (QuoteCalculations.MarginLabel(l, Money) is string margeLabel)
                             {
@@ -249,7 +259,7 @@
                                     </label>
                                 </div>
                             </div>
-                            @if (l.UnitPrice is not null)
+                            @if (QuoteCalculations.HasPrice(l))
                             {
                                 <div class="d-calc">
                                     <div class="d-calc-row">
@@ -394,6 +404,7 @@
     {
         l.IsBrandless = isBrandless;
         l.Brand = isBrandless ? CatalogStore.BrandlessBrand : "";
+        ApplyStockMatch(l);
     }
 
     private void AddLine() => _lines.Add(QuoteFactory.NewLine());
@@ -408,41 +419,27 @@
     }
 
     /// Als de ingetypte omschrijving exact een meubel uit de stockdatabank is (bv. gekozen uit de autocomplete-
-    /// lijst), worden de prijs/marge/afmetingen van dat meubel overgenomen op de regel. Zolang de omschrijving
-    /// zo'n meubel blijft aanduiden, ligt de kostprijs vast (zie MatchedStockItem/het "disabled" op het
-    /// prijsveld hierboven) - enkel de marge blijft dan nog aanpasbaar, de rest kan je zelf blijven intypen.
+    /// lijst), worden de prijs/marge/afmetingen van dat meubel overgenomen op de regel (zie StockKoppeling).
+    /// Zolang de regel die stockprijs heeft, ligt de kostprijs vast - enkel de marge blijft dan nog aanpasbaar.
     private void OnDescriptionInput(QuoteLine l, string value)
     {
         l.Description = value;
-        var match = MatchedStockItem(l);
-        if (match is null)
-        {
-            return;
-        }
-
-        // match.Price kan null zijn bij een (legacy) stockmeubel dat enkel een marge heeft en nog geen prijs -
-        // dan niets overschrijven, anders zou het prijsveld blijvend vastzitten op leeg (bevinding 13 van de
-        // audit van 2026-12-18: "marge-zonder-prijs blokkeert het prijsveld voorgoed").
-        if (match.Price is not null)
-        {
-            l.UnitPrice = match.Price;
-        }
-
-        l.Margin = match.Margin;
-        l.MarginKind = match.MarginKind;
-        l.Dim = [.. match.Dim];
-        l.DimUnit = match.DimUnit;
+        ApplyStockMatch(l);
     }
 
-    /// Het stockdatabank-meubel (van het ingevulde merk) waarvan de naam exact de ingetypte omschrijving is,
-    /// indien dat meubel al een aankoopprijs of marge heeft (anders niets om over te nemen/vast te zetten).
-    private CatalogItem? MatchedStockItem(QuoteLine l) =>
-        Catalog.ItemsFor(l.Brand).FirstOrDefault(i =>
-            i.Name.Equals(l.Description, StringComparison.OrdinalIgnoreCase) && (i.Price is not null || i.Margin is not null));
+    /// Ook bij het wijzigen van het merk (of het Merkloos-vinkje) opnieuw koppelen: voorheen bleef de prijs van
+    /// het vorige merk dan staan, en lag ze toch vast (bevinding L7 van de audit van 2026-12-19).
+    private void ApplyStockMatch(QuoteLine l)
+    {
+        if (MatchedStockItem(l) is { } match)
+        {
+            StockKoppeling.NeemOver(match, l);
+        }
+    }
 
-    /// Het prijsveld ligt enkel vast als de stock ook echt een prijs oplegt: een (legacy) meubel met enkel een
-    /// marge mag de prijs niet blokkeren, anders is er geen manier meer om er zelf een in te vullen.
-    private bool PriceLockedByStock(QuoteLine l) => MatchedStockItem(l)?.Price is not null;
+    private CatalogItem? MatchedStockItem(QuoteLine l) => StockKoppeling.Zoek(Catalog.ItemsFor(l.Brand), l);
+
+    private bool PriceLockedByStock(QuoteLine l) => StockKoppeling.PrijsLigtVast(MatchedStockItem(l), l);
 
     /// Offertenummers (buiten de offerte die hier bewerkt wordt) die dit merk+meubel ook al gebruiken (zie
     /// QuoteRepository.QuoteNumbersUsing) - zelfde waarschuwing als in de stockdatabank, maar dan hier meteen
