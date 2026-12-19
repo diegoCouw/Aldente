@@ -73,6 +73,15 @@
 }
 
 /* ---- Voorgedrukte elementen (logo, voettekst, voorwaarden) ---- */
+/* Puur decoratief (briefpapier): mogen nooit een klik opvangen. Ze liggen in de DOM ná het tekstvlak en dus
+   bovenop: sinds de offerte in 9pt staat (bevinding N1) komt het totalenblok vaak tot onderaan het blad, en
+   ving de onzichtbare voettekst de klik op de margeknop (en op het totalenblok zelf) op - die werkten dan niet. */
+.letterhead,
+.letterfoot,
+.backside .conditions {
+    pointer-events: none;
+}
+
 .letterhead {
     position: absolute;
     top: 16mm;
@@ -657,7 +666,11 @@
 .margin-popover {
     position: absolute;
     z-index: 5;
-    top: calc(100% + 1mm);
+    /* Naar boven openen (boven het totalenblok): het totalenblok staat vaak onderaan het blad, en ".sheet" heeft
+       "overflow: hidden" - naar beneden werd het paneel daar afgesneden. Bij veel meubels scrollt het paneel. */
+    bottom: calc(100% + 1mm);
+    max-height: 50mm;
+    overflow-y: auto;
     left: 0;
     min-width: 55mm;
     padding: 2mm;

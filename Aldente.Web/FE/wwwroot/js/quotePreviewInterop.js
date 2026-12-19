@@ -22,9 +22,34 @@ window.quotePreviewInterop = {
         if (!container) {
             return { available: 0, heights: [] };
         }
+
+        // De hoogte van een blok = de afstand van de bovenrand van zijn marge tot die van het volgende blok (het
+        // laatste: tot de onderrand van zijn marge). Voorheen enkel getBoundingClientRect().height, zonder de
+        // marges tussen de blokken: op het scherm (omkaderde vakken met marges) liep een blad daardoor ±70px
+        // verder door dan gemeten - het totalenblok schoof over de voettekst, die dan de klik op de margeknop
+        // opving (gemeld door Diego, 2026-12-19).
+        // Een verborgen blok (display: none, bv. "+ Groep toevoegen" in de afdrukmeting) neemt geen plaats in:
+        // hoogte 0, en het telt niet mee als "volgend blok" (zijn positie is dan betekenisloos).
+        const kinderen = Array.from(container.children);
+        const zichtbaar = kinderen.map((c) => getComputedStyle(c).display !== 'none');
+        const margeTop = kinderen.map((c) => c.getBoundingClientRect().top - (parseFloat(getComputedStyle(c).marginTop) || 0));
+        const heights = kinderen.map((c, i) => {
+            if (!zichtbaar[i]) {
+                return 0;
+            }
+            let volgende = i + 1;
+            while (volgende < kinderen.length && !zichtbaar[volgende]) {
+                volgende++;
+            }
+            if (volgende < kinderen.length) {
+                return Math.max(0, margeTop[volgende] - margeTop[i]);
+            }
+            const r = c.getBoundingClientRect();
+            return Math.max(0, r.bottom + (parseFloat(getComputedStyle(c).marginBottom) || 0) - margeTop[i]);
+        });
         return {
             available: container.clientHeight,
-            heights: Array.from(container.children).map((c) => c.getBoundingClientRect().height || 0)
+            heights: heights
         };
     },
 

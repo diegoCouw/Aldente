@@ -1469,6 +1469,20 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       alle knoppen 34 px hoog. Geen enkele event handler, binding, opslag- of printlogica gewijzigd (de lijst
       handlers/bindingen is identiek vergeleken vóór/na); alle knoppen/menu's/schakelaars functioneel nagelopen.
 
+65. **Margeknop bij het totaal werkte niet meer** (gemeld door Diego, na release 0.26.12.19-2): sinds de offerte in
+    9pt staat (bevinding N1) komt het totalenblok vaak tot onderaan het blad, en daar lag het op het scherm over de
+    onzichtbare voettekst van het briefpapier, die de klik op "Marge" (en op het totalenblok) opving. Drie oorzaken,
+    drie fixes:
+    - De meting (`quotePreviewInterop.measure`) telde enkel de hoogte van elk blok, niet de **marges ertussen** - op
+      het scherm (omkaderde vakken met marges) liep een blad daardoor ±70px verder door dan gemeten en werd het
+      blad dus te weinig verlengd. Nu: afstand tussen de bovenranden van de marges (verborgen blokken = 0).
+    - Logo, voettekst en de voorwaarden-achterzijde (`.letterhead`, `.letterfoot`, `.backside .conditions`) vangen
+      nooit meer een klik op (`pointer-events: none`) - ze zijn puur decoratief.
+    - Het margepaneel opent **naar boven** (boven het totalenblok) i.p.v. naar beneden, waar `.sheet`
+      (`overflow: hidden`) het afsneed; bij veel meubels scrollt het (max. 50 mm).
+    Gecontroleerd in headless Edge: knop opent/sluit het paneel, paneel volledig binnen het blad, totalenblok niet
+    meer over de voettekst; paginering ongewijzigd correct (30 varianten 0 overlopende bladen, bladen = PDF-pagina's).
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:
@@ -1482,6 +1496,18 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
   cd Aldente.Web/Aldente.Web.Tests
   dotnet test
   ```
+- Coverage meten (coverlet, zit al in het testproject):
+  ```bash
+  cd Aldente.Web/Aldente.Web.Tests
+  dotnet test --collect:"XPlat Code Coverage"   # schrijft TestResults/<id>/coverage.cobertura.xml
+  ```
+  Stand bij release 0.26.12.19-2 (273 tests): **37,9% van de regels in totaal** (52,6% van de takken) - Models 89%,
+  Services 81%, Components 15%, Pages 18%. De rekenlogica (`QuoteCalculations`, `QuoteValidation`,
+  `QuotePreviewPagination`, `StockKoppeling`) staat op 100%; het lage totaal komt vooral door `QuotePreview.razor`
+  (1390 regels opmaak, 0%) en `StockDatabasePage.razor` (0%) - de A4-weergave meet in de browser en wordt daar
+  gecontroleerd (headless Edge), niet in unit tests. Zonder `QuotePreview.razor`: 50%.
+- Pipelines: `ci.yml` (elke push/PR op main) en `deploy-pages.yml` (enkel bij een gewijzigde RELEASES.md) draaien
+  allebei eerst `dotnet test --configuration Release`; faalt er één test, dan wordt er niets gepubliceerd.
 - `bin/` en `obj/` staan niet in git (zie root `.gitignore`).
 
 ## 6. Roadmap (volgende stappen, in volgorde)
