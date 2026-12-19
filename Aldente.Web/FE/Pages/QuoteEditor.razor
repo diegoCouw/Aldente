@@ -427,7 +427,8 @@
     /// Aanroepen na elke wijziging aan de offerte: offertenummer herberekenen en het concept bewaren.
     private void Touch()
     {
-        _quote.Number = QuoteCalculations.BuildQuoteNumber(_quote.Date, _quote.CustomerName);
+        _quote.Number = QuoteCalculations.UniekOffertenummer(_quote.Number, _quote.Date, _quote.CustomerName,
+            Repo.Items.Where(r => r.Id != _quote.Id).Select(r => r.Quote.Number));
         _ = SaveDraftAsync();
 
         // Een wijziging maakt de melding "Opgeslagen om ..." achterhaald.
@@ -501,6 +502,7 @@
 
         try
         {
+            await Repo.HerlaadAsync(); // ook nummers die een ander venster ondertussen bewaarde, tellen als bezet
             Touch();
             var record = await Repo.SaveAsync(_quote);
             _quote.Id = record.Id;
@@ -562,6 +564,7 @@
         var copy = CloneQuote(rec.Quote);
         copy.Id = null;
         copy.Date = QuoteFactory.EmptyQuote().Date;
+        copy.Number = ""; // een nieuw (uniek) nummer, zie Touch/UniekOffertenummer (bevinding L8)
         _quote = copy;
         await SaveQuote();
     }

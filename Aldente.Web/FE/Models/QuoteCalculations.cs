@@ -167,6 +167,41 @@ public static class QuoteCalculations
         return $"{datePart}_{name}";
     }
 
+    /// Uniek offertenummer: <see cref="BuildQuoteNumber"/>, met "_2", "_3", ... erachter als dat nummer al bij een
+    /// andere opgeslagen offerte hoort (<paramref name="bezet"/>) - bv. na "Dupliceren" op dezelfde dag voor
+    /// dezelfde klant (bevinding L8 van de audit van 2026-12-19; voorheen kregen beide offertes hetzelfde nummer).
+    /// Stabiel: zolang datum en klantnaam niet veranderen, blijft <paramref name="huidig"/> behouden (ook als het
+    /// een volgnummer heeft), zodat een eenmaal verstuurde offerte niet achteraf van nummer verandert.
+    public static string UniekOffertenummer(string? huidig, string isoDate, string customerName, IEnumerable<string> bezet)
+    {
+        var basis = BuildQuoteNumber(isoDate, customerName);
+        if (!string.IsNullOrEmpty(huidig) && HoortBijBasis(huidig, basis))
+        {
+            return huidig;
+        }
+
+        var bezetteNummers = new HashSet<string>(bezet.Where(n => !string.IsNullOrEmpty(n)), StringComparer.OrdinalIgnoreCase);
+        if (!bezetteNummers.Contains(basis))
+        {
+            return basis;
+        }
+
+        for (var volgnummer = 2; ; volgnummer++)
+        {
+            var kandidaat = $"{basis}_{volgnummer}";
+            if (!bezetteNummers.Contains(kandidaat))
+            {
+                return kandidaat;
+            }
+        }
+    }
+
+    private static bool HoortBijBasis(string nummer, string basis) =>
+        nummer == basis
+        || (nummer.StartsWith(basis + "_", StringComparison.Ordinal)
+            && int.TryParse(nummer.AsSpan(basis.Length + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var volgnummer)
+            && volgnummer >= 2);
+
     private static string RemoveDiacritics(string text)
     {
         var normalized = text.Normalize(NormalizationForm.FormD);

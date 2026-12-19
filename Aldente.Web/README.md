@@ -1748,11 +1748,15 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   een onbestaande "§5 techniek" in §0 en een verdwaalde regel onder "Telefoonnummers" (vorige audit) rechtgezet.
 - **L1 - versienummer in de werkbalk**: stond nog op `0.26.12.18-9` na release `0.26.12.19`; wordt bij de
   volgende release meteen mee bijgewerkt (`Models/AppVersion.cs` hoort voortaan bij elke release-commit).
+- **L8 - hetzelfde offertenummer voor twee offertes** (Diego: "extra nummer of dergelijke"): een tweede offerte voor
+  dezelfde klant op dezelfde dag (typisch na "Dupliceren") kreeg hetzelfde nummer. Nu krijgt ze een volgnummer:
+  `20261219_JanPeeters_2`, `_3`, ... (`QuoteCalculations.UniekOffertenummer`). Een toegekend nummer blijft
+  stabiel zolang datum en klantnaam gelijk blijven (een verstuurde offerte verandert dus niet achteraf van nummer,
+  ook niet als de offerte zonder volgnummer later verwijderd wordt); vóór het opslaan wordt de opslag opnieuw
+  ingelezen zodat ook nummers uit een ander venster als bezet tellen. Tests: `OffertenummerTests.cs` (ook via
+  bUnit: Dupliceren in de editor).
 
 Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere keuzes van Diego):
-- **L8** - "Dupliceren" van een offerte op dezelfde dag voor dezelfde klant geeft hetzelfde offertenummer (het
-  technische `Id` is wel uniek). Eerder beslist: voorlopig genegeerd (zie "Bij dezelfde klant op dezelfde dag"
-  hieronder) - wel opgemerkt dat net Dupliceren dit waarschijnlijker maakt dan "komt nagenoeg niet voor".
 - **L9** - diensten en extra regels rekenen altijd met 21% btw (een dienst aan 6%, bv. bij renovatie, kan dus
   niet); regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal.
 - **L10** - "Annuleren"/Escape in een bewerkdialoog gooit de wijzigingen in die dialoog weg zonder te vragen
@@ -1788,8 +1792,8 @@ gecontroleerd. De componentlogica wordt sinds de toevoeging van bUnit (zie hiero
   terechtkomen), maar blijft voorlopig zo.
 - ~~**Afdrukinstellingen (`aldente.print`) meenemen in de back-up**~~ — **opgelost**, zie §4 punt 61 (en bleek
   bij het nalezen ook het **klantenbestand** te missen, dat is mee opgelost).
-- Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (het technische `Id` is wel uniek); eventueel
-  een volgnummer toevoegen — **komt nagenoeg niet voor, voorlopig genegeerd** (op vraag van Diego).
+- ~~Bij dezelfde klant op dezelfde dag is het offertenummer gelijk (het technische `Id` is wel uniek); eventueel
+  een volgnummer toevoegen~~ — **opgelost** bij de tweede audit (L8): een volgnummer `_2`, `_3`, ... (zie hoger).
 
 **Nieuwe ideeën van Diego (`notas.txt`) — uitgeklaard, zie roadmap §6 punten 10-16, 17-18 en 20**
 Alle punten uit `notas.txt` zijn besproken en als concrete roadmap-stappen vóór (punten 10-16), nog vóór de
