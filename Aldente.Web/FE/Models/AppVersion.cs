@@ -5,5 +5,5 @@ namespace Aldente.Web.Models;
 /// update-detectie (die gebeurt via de service worker, zie UpdateCheckService).
 public static class AppVersion
 {
-    public const string Current = "0.26.12.18-9";
+    public const string Current = "0.26.12.19-2";
 }

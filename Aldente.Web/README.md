@@ -1768,8 +1768,8 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   de werkbalk; de stockdatabank "met categorieën" en een "overschrijfbare" stockprijs). Bijgewerkt, met ook uitleg
   over de nieuwe waarschuwingen/vragen en het belang van een geregelde back-up. In deze README: de verwijzing naar
   een onbestaande "§5 techniek" in §0 en een verdwaalde regel onder "Telefoonnummers" (vorige audit) rechtgezet.
-- **L1 - versienummer in de werkbalk**: stond nog op `0.26.12.18-9` na release `0.26.12.19`; wordt bij de
-  volgende release meteen mee bijgewerkt (`Models/AppVersion.cs` hoort voortaan bij elke release-commit).
+- **L1 - versienummer in de werkbalk**: stond nog op `0.26.12.18-9` na release `0.26.12.19`; bijgewerkt bij release
+  `0.26.12.19-2`. `Models/AppVersion.cs` hoort voortaan bij elke release-commit (samen met RELEASES.md).
 - **L8 - hetzelfde offertenummer voor twee offertes** (Diego: "extra nummer of dergelijke"): een tweede offerte voor
   dezelfde klant op dezelfde dag (typisch na "Dupliceren") kreeg hetzelfde nummer. Nu krijgt ze een volgnummer:
   `20261219_JanPeeters_2`, `_3`, ... (`QuoteCalculations.UniekOffertenummer`). Een toegekend nummer blijft
@@ -1799,7 +1799,7 @@ Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere ke
 - Regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal (deel van L9;
   bewust zo gelaten - de regel zelf toont "in afwachting").
 
-Testdekking na de tweede audit: 171 → 253 tests. Nieuw gedekt: onleesbare opslag (`VeiligheidskopieTests`), twee
+Testdekking na de tweede audit (release 0.26.12.19-2): 171 → 273 tests. Nieuw gedekt: onleesbare opslag (`VeiligheidskopieTests`), twee
 vensters (`TweeVenstersTests`), bedragen incl. btw (`BedragenInclBtwTests`), "in afwachting" en stockkoppeling
 (`PrijsInAfwachtingEnStockTests`), back-up (`BackupBestandTests`), redenen i.p.v. stille mislukkingen
 (`GeenStilleMislukkingenTests`), paginering met vervolgtitel (`PagineringVervolgTests`), CSS-commentaar
