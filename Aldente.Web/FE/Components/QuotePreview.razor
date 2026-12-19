@@ -574,6 +574,7 @@
     private ElementReference _measureScreenRef;
     private List<PreviewBlock> _blocks = [];
     private List<List<int>> _pages = [[]];
+    private int _vorigeBlokkenAantal = -1;
 
     /// Per blad, hoeveel extra hoogte (in px) het blad op het scherm nodig heeft bovenop de normale A4-hoogte,
     /// zodat de schermeigen opmaak (stippellijnen, "bewerken"-labels, "+ Groep toevoegen", ...) er nooit
@@ -678,9 +679,21 @@
         // _pages verwijst met indices naar _blocks: na een nieuwe/andere offerte (bv. "Nieuwe offerte" na
         // "Voorbeeld laden") is de oude verdeling meteen ongeldig, nog vóór de asynchrone herpaginering
         // hieronder kan lopen - zonder deze reset rendert Blazor één frame met een _pages die naar een
-        // niet meer bestaand blok-index verwijst (ArgumentOutOfRangeException). Alles voorlopig op één blad,
-        // tot Paginate() de echte verdeling kent.
-        _pages = [[.. Enumerable.Range(0, _blocks.Count)]];
+        // niet meer bestaand blok-index verwijst (ArgumentOutOfRangeException).
+        //
+        // OnParametersSet draait bij ELKE render van de offerte-editor (een groep openen/sluiten, de "Opgeslagen"
+        // -melding die na 6 seconden verdwijnt, elke knop in de werkbalk, ...), niet enkel bij een echt nieuwe
+        // offerte - de reset hieronder gebeurde voorheen dus ook dan, met alles tijdelijk op één (te lang) blad
+        // tot Paginate() opnieuw verdeeld had. Dat liet het document even inkrimpen/uitdijen, wat de
+        // scrollpositie van de browser liet springen (bevinding 8 van de audit van 2026-12-18). Enkel nog
+        // resetten als het aantal blokken echt veranderde (de bestaande _pages-indices dus ongeldig kunnen zijn)
+        // - bij een gelijk aantal blokken blijft de vorige (mogelijk licht verouderde) verdeling gewoon staan tot
+        // Paginate() ze hieronder bijwerkt, zonder tussentijdse ineenstorting tot één blad.
+        if (_blocks.Count != _vorigeBlokkenAantal)
+        {
+            _pages = [[.. Enumerable.Range(0, _blocks.Count)]];
+            _vorigeBlokkenAantal = _blocks.Count;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
