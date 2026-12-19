@@ -7,7 +7,8 @@ tot deze versie dezelfde functies heeft.
 
 ## 0. Instructies voor Claude: "ga verder waar we gebleven zijn"
 
-1. **Lees dit hele bestand**, vooral §3 (afspraken), §4 (wat klaar is), §5 (techniek), §6 (roadmap) en §7 (open punten).
+1. **Lees dit hele bestand**, vooral §3 (afspraken), §4 (wat klaar is, incl. de techniek per onderdeel), §6 (roadmap) en §7 (open
+   punten, incl. de resultaten van de externe audits).
 2. Voor **domeinkennis die hier nog niet staat** (afspraken over het offertemodel, afdrukken, controle, lijstbeheer, …): zie
    [App/README.md](../App/README.md) §1-§3 — die blijven gelden tenzij hier expliciet anders beslist is.
 3. **Controleer de toestand van de code**: `dotnet build` in `FE/` moet slagen, en `dotnet test` in `Aldente.Web.Tests/`.
@@ -1551,7 +1552,6 @@ getest commit (`dotnet build` + `dotnet test`, telkens met nieuwe/uitgebreide re
 - **Telefoonnummers**: internationale nummers (`+32`, `0032`, andere landcodes) werden verminkt door
   `FormatPhone` - nu correct genormaliseerd of ongewijzigd doorgelaten.
   (`QuoteCalculations.FormatPhone`).
-  (`GroupEditDialog.razor`).
 - **Twee vensters/tabbladen tegelijk open** konden elkaars offertes, klanten of stock laten verdwijnen (de
   laatste bewaaractie won, alles ervoor ging verloren) - elke opslag leest nu eerst de actuele opslag erbij vóór
   ze zelf bewaart. Let op: dit lost enkel op dat een opslagactie geen gegevens meer *verliest* die ondertussen
@@ -1741,6 +1741,34 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   offertes te doorzoeken (de stockdatabank roept dat per meubel bij elke toetsaanslag op) (L12); logregels vlak na
   elkaar worden na elkaar weggeschreven (`AppLogService.Wachtrij`) zodat ze elkaar niet meer overschrijven (L13).
   Tests: `KleineAuditPuntenTests.cs`.
+- **M10 + L14 - Help en documentatie**: de Help-tekst klopte op meerdere punten niet meer ("je kan altijd kiezen
+  om toch door te gaan" - de controle blokkeert wel; papiersoort/achterzijde "in Afdrukinstellingen" - die staan in
+  de werkbalk; de stockdatabank "met categorieën" en een "overschrijfbare" stockprijs). Bijgewerkt, met ook uitleg
+  over de nieuwe waarschuwingen/vragen en het belang van een geregelde back-up. In deze README: de verwijzing naar
+  een onbestaande "§5 techniek" in §0 en een verdwaalde regel onder "Telefoonnummers" (vorige audit) rechtgezet.
+- **L1 - versienummer in de werkbalk**: stond nog op `0.26.12.18-9` na release `0.26.12.19`; wordt bij de
+  volgende release meteen mee bijgewerkt (`Models/AppVersion.cs` hoort voortaan bij elke release-commit).
+
+Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere keuzes van Diego):
+- **L8** - "Dupliceren" van een offerte op dezelfde dag voor dezelfde klant geeft hetzelfde offertenummer (het
+  technische `Id` is wel uniek). Eerder beslist: voorlopig genegeerd (zie "Bij dezelfde klant op dezelfde dag"
+  hieronder) - wel opgemerkt dat net Dupliceren dit waarschijnlijker maakt dan "komt nagenoeg niet voor".
+- **L9** - diensten en extra regels rekenen altijd met 21% btw (een dienst aan 6%, bv. bij renovatie, kan dus
+  niet); regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal.
+- **L10** - "Annuleren"/Escape in een bewerkdialoog gooit de wijzigingen in die dialoog weg zonder te vragen
+  (consistent met de afspraak dat enkel een definitieve verwijdering een bevestiging vraagt).
+
+Testdekking na de tweede audit: 171 → 253 tests. Nieuw gedekt: onleesbare opslag (`VeiligheidskopieTests`), twee
+vensters (`TweeVenstersTests`), bedragen incl. btw (`BedragenInclBtwTests`), "in afwachting" en stockkoppeling
+(`PrijsInAfwachtingEnStockTests`), back-up (`BackupBestandTests`), redenen i.p.v. stille mislukkingen
+(`GeenStilleMislukkingenTests`), paginering met vervolgtitel (`PagineringVervolgTests`), CSS-commentaar
+(`CssCommentaarTests`), telefoon typen (`TelefoonTypenTests`), uitgebreide controle (`ValidatieUitbreidingTests`),
+naamgenoot-klant (`ZelfdeKlantnaamTests`) en de kleinere punten (`KleineAuditPuntenTests`). De testen gebruiken
+nu één gedeelde nep-opslag (`FakeLocalStorageJsRuntime.cs`). Waar mogelijk is logica uit de componenten naar
+testbare klassen verhuisd (`StockKoppeling`, `BackupBestand`, `QuoteCalculations.LineTitle`). Nog **niet**
+automatisch getest (enkel in de browser): de componentlogica zelf (concept-waarschuwing, vragen/meldingen in de
+schermen) en de JS-bestanden - daarvoor zou bUnit nodig zijn (MIT-licentie, gratis, geen omzetdrempel; nog niet
+toegevoegd, eerst te beslissen door Diego).
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

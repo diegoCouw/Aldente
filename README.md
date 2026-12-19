@@ -15,28 +15,30 @@ daarna aan bod. De werkende Angular-versie in [App/](App/) blijft intussen besta
 dezelfde functionaliteit heeft. Details en voortgang: [Aldente.Web/README.md](Aldente.Web/README.md).
 
 ## Hoe werkt de software
-- Je vult een offerte in (klant, groepen met regels, extra regels, voorwaarden). Rechts zie je live het A4-voorbeeld, automatisch gepagineerd.
-- Offertenummer wordt automatisch `yyyymmdd_NaamInCamelCase`. Alle prijzen zijn excl. btw.
-- Vóór afdrukken, PDF of mailen controleert de app of alles ingevuld is.
-- **Afdrukken** op blanco papier (met logo, voettekst en voorwaarden) of op voorgedrukt papier (enkel de tekst). **PDF** en **Mailen** zijn altijd volledig.
-- Offertes worden lokaal in de browser bewaard (localStorage) en kunnen via "Mijn offertes" worden gezocht, gedupliceerd en als back-up weggeschreven/ingelezen. Een gedeelde opslag via een .NET API staat gepland.
+Beschrijft de Blazor-versie ([Aldente.Web/](Aldente.Web/)); de Angular-legacy staat beschreven in [App/README.md](App/README.md).
+- Je vult de offerte rechtstreeks op het A4-voorbeeld in (klant, betreft, diensten, groepen met regels, extra regels, voorwaarden): klik op een onderdeel om het te bewerken. Het voorbeeld wordt automatisch over bladen verdeeld, zoals het afgedrukt wordt.
+- Offertenummer wordt automatisch `yyyymmdd_NaamInCamelCase`. Prijzen staan excl. btw, of incl. btw met de schakelaar "Incl. btw" in de werkbalk. Merken/meubels uit de stockdatabank vullen prijs, marge en afmetingen automatisch in.
+- Vóór het afdrukken controleert de app of alles ingevuld is; ontbreekt er iets, dan wordt er niet afgedrukt.
+- **Afdrukken** op blanco papier (met logo, voettekst en algemene voorwaarden) of op voorgedrukt papier (enkel de tekst). Een PDF maak je via "Afdrukken" → "Opslaan als PDF". Mailen gebeurt buiten de app.
+- Alles (offertes, klanten, stockdatabank, afdrukinstellingen, het concept) staat lokaal in de browser (localStorage). Via "Mijn offertes" kan je zoeken, dupliceren en een **back-up** maken/inlezen. Wat ooit niet gelezen kon worden, wordt niet overschreven maar apart bewaard (en zit mee in de back-up). Een gedeelde opslag via een .NET API staat gepland.
 
 ## Starten
 ```bash
-cd App
-npm install
-npx ng serve      # http://localhost:4200
-npx ng build      # productie-build naar App/dist/offerte-app/browser
+cd Aldente.Web/FE
+dotnet run                       # Blazor-versie (actief)
+cd ../Aldente.Web.Tests
+dotnet test                      # unit tests
 ```
+De Angular-legacy (enkel nog als referentie): `cd App`, `npm install`, `npx ng serve`.
 
 ## Verder werken op een andere pc
-- **Code, documentatie en Claude-context** komen mee via git (`git clone`, daarna `npm install` in `App/`).
-- **Offertes en lijsten** staan in de localStorage van de browser en niet in git: maak in "Mijn offertes" een back-up en lees die op de andere pc in.
-- **Afdrukinstellingen en het niet-opgeslagen concept** zitten niet in die back-up: noteer ze of stel ze opnieuw in.
+- **Code, documentatie en Claude-context** komen mee via git (`git clone`).
+- **Offertes, klanten, stockdatabank en afdrukinstellingen** staan in de localStorage van de browser en niet in git: maak in "Mijn offertes" een back-up en lees die op de andere pc in.
+- **Het niet-opgeslagen concept** zit niet in die back-up: klik eerst op "Opslaan".
 - **Claude-chatgeschiedenis en lokale Claude-instellingen** zitten niet in git. Start Claude Code vanuit de root en zeg "ga verder waar we gebleven zijn".
-- Alle details: [App/README.md](App/README.md) §8.
+- Alle details: [Aldente.Web/README.md](Aldente.Web/README.md) (en [App/README.md](App/README.md) §8 voor de legacy).
 
 ## Meer info
-- Volledige techniek, afspraken en open punten: [App/README.md](App/README.md)
+- Volledige techniek, afspraken en open punten: [Aldente.Web/README.md](Aldente.Web/README.md) (Blazor, actief) en [App/README.md](App/README.md) (legacy)
 - Versiegeschiedenis: [RELEASES.md](RELEASES.md)
 - Context voor Claude Code: [CLAUDE.md](CLAUDE.md)
