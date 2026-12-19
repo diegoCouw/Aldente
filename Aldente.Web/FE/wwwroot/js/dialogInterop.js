@@ -14,6 +14,14 @@ document.addEventListener('close', function () {
 
 window.dialogInterop = {
     showModal: function (el) {
+        // Bewerkdialogen (attribuut data-annuleer-vragen, zie AnnuleerBevestiging.cs): Escape mag niet meteen
+        // sluiten - Blazor vraagt eerst bevestiging als er wijzigingen zijn (via @oncancel) en sluit pas daarna
+        // zelf. Blazors eigen preventDefault hield de native afsluiting niet tegen (bevinding L10 van de audit van
+        // 2026-12-19, gecontroleerd in Edge), vandaar deze luisteraar rechtstreeks op het element zelf.
+        if (el && el.hasAttribute('data-annuleer-vragen') && !el.__annuleerLuisteraar) {
+            el.addEventListener('cancel', (e) => e.preventDefault());
+            el.__annuleerLuisteraar = true;
+        }
         el?.showModal();
         document.body.classList.add('modal-open');
     },

@@ -1763,12 +1763,19 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   een bedrag ≠ 0 (net als bij de offerteregels, zie `QuoteValidation`); excl. btw speelt het geen rol. Let op:
   offertes die incl. btw afgedrukt worden, vragen nu ook bij bestaande diensten/extra regels een percentage.
   Tests: `BtwPerDienstTests.cs` (3 bestaande tests die het vaste percentage vastlegden, zijn aangepast).
+- **L10 - annuleren van een bewerkdialoog vraagt bevestiging** (Diego: "dit moet toch vragen of je het wilt
+  annuleren"): "Annuleren", het kruisje en Escape gooiden de wijzigingen in een bewerkdialoog stil weg. Nu nemen
+  de zeven bewerkdialogen (klant, plaats/datum, betreft, diensten, groep, extra regels, voorwaarden) bij het openen
+  een momentopname, en vragen ze bij het sluiten zonder op te slaan enkel bevestiging als er echt iets gewijzigd is
+  (`Components/AnnuleerBevestiging.cs`); ook "Klanten openen →" in de klantdialoog. Escape: Blazors eigen
+  `preventDefault` hield de native afsluiting niet tegen (gezien in Edge), daarom zet `dialogInterop.showModal` een
+  eigen `cancel`-luisteraar, enkel op dialogen met het attribuut `data-annuleer-vragen` - Escape in Help, Logboek,
+  ... sluit gewoon. Losse regels verwijderen binnen een dialoog vraagt (zoals afgesproken) nog steeds niets.
+  Tests: `Componenten/AnnulerenTests.cs` (bUnit); Escape gecontroleerd in headless Edge.
 
 Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere keuzes van Diego):
 - Regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal (deel van L9;
   bewust zo gelaten - de regel zelf toont "in afwachting").
-- **L10** - "Annuleren"/Escape in een bewerkdialoog gooit de wijzigingen in die dialoog weg zonder te vragen
-  (consistent met de afspraak dat enkel een definitieve verwijdering een bevestiging vraagt).
 
 Testdekking na de tweede audit: 171 → 253 tests. Nieuw gedekt: onleesbare opslag (`VeiligheidskopieTests`), twee
 vensters (`TweeVenstersTests`), bedragen incl. btw (`BedragenInclBtwTests`), "in afwachting" en stockkoppeling

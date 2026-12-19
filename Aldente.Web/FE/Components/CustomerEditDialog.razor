@@ -8,7 +8,7 @@
 @inject ClientStore Clients
 @inject NavigationManager Nav
 
-<dialog @ref="_dialogRef" class="d-dialog">
+<dialog @ref="_dialogRef" class="d-dialog" data-annuleer-vragen @oncancel="Annuleer" @oncancel:preventDefault="true">
     <header class="d-head">
         <div class="d-heading">
             <span class="d-mark"><Icon Name="user" /></span>
@@ -17,7 +17,7 @@
                 <p class="d-sub">Vul de gegevens van de klant in.</p>
             </div>
         </div>
-        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+        <button type="button" class="d-close" @onclick="Annuleer" aria-label="Sluiten"><Icon Name="x" /></button>
     </header>
 
     <div class="d-body">
@@ -97,7 +97,7 @@
     <footer class="d-footer">
         <span></span>
         <div class="d-footer-actions">
-            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn" @onclick="Annuleer">Annuleren</button>
             <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
         </div>
     </footer>
@@ -128,6 +128,7 @@
         _email = quote.Email ?? "";
         _selectedClientId = "";
         _klantMelding = "";
+        _origineel = Momentopname();
         StateHasChanged();
         try
         {
@@ -203,6 +204,12 @@
 
     private async Task OpenClients()
     {
+        // Ook hier eerst vragen als er niet-opgeslagen wijzigingen zijn (bevinding L10).
+        if (!await AnnuleerBevestiging.MagSluitenAsync(JS, _origineel, Momentopname()))
+        {
+            return;
+        }
+
         await Close();
         Nav.NavigateTo("klanten");
     }
@@ -223,5 +230,18 @@
     {
         await OnSave.InvokeAsync(new CustomerEdit(_name, _street, _postalCode, _city, _phone, _email));
         await Close();
+    }
+
+    // ---- annuleren (bevinding L10 van de audit van 2026-12-19): enkel vragen als er iets gewijzigd is ----
+    private string _origineel = "";
+
+    private string Momentopname() => string.Join("\u001F", _name, _street, _postalCode, _city, _phone, _email);
+
+    private async Task Annuleer()
+    {
+        if (await AnnuleerBevestiging.MagSluitenAsync(JS, _origineel, Momentopname()))
+        {
+            await Close();
+        }
     }
 }

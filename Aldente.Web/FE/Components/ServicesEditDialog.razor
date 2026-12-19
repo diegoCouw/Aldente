@@ -5,7 +5,7 @@
 @using System.Globalization
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="d-dialog">
+<dialog @ref="_dialogRef" class="d-dialog" data-annuleer-vragen @oncancel="Annuleer" @oncancel:preventDefault="true">
     <header class="d-head">
         <div class="d-heading">
             <span class="d-mark"><Icon Name="list" /></span>
@@ -14,7 +14,7 @@
                 <p class="d-sub">Los van de meubel-groepen; telt wel mee in het totaal.</p>
             </div>
         </div>
-        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+        <button type="button" class="d-close" @onclick="Annuleer" aria-label="Sluiten"><Icon Name="x" /></button>
     </header>
 
     <div class="d-body">
@@ -76,7 +76,7 @@
     <footer class="d-footer">
         <span></span>
         <div class="d-footer-actions">
-            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn" @onclick="Annuleer">Annuleren</button>
             <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
         </div>
     </footer>
@@ -91,6 +91,7 @@
     public async Task OpenAsync(Quote quote)
     {
         _services = quote.Services.Select(Clone).ToList();
+        _origineel = Momentopname();
         StateHasChanged();
         try
         {
@@ -134,4 +135,17 @@
     }
 
     private static string Money(decimal value) => QuoteCalculations.FormatMoney(value);
+
+    // ---- annuleren (bevinding L10 van de audit van 2026-12-19): enkel vragen als er iets gewijzigd is ----
+    private string _origineel = "";
+
+    private string Momentopname() => System.Text.Json.JsonSerializer.Serialize(_services);
+
+    private async Task Annuleer()
+    {
+        if (await AnnuleerBevestiging.MagSluitenAsync(JS, _origineel, Momentopname()))
+        {
+            await Close();
+        }
+    }
 }

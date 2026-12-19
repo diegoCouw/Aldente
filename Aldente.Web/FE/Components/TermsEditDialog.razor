@@ -2,7 +2,7 @@
    blok op de A4-weergave te klikken (roadmap-stap 16, onderdeel "Voorwaarden"). *@
 @inject IJSRuntime JS
 
-<dialog @ref="_dialogRef" class="d-dialog">
+<dialog @ref="_dialogRef" class="d-dialog" data-annuleer-vragen @oncancel="Annuleer" @oncancel:preventDefault="true">
     <header class="d-head">
         <div class="d-heading">
             <span class="d-mark"><Icon Name="note" /></span>
@@ -11,7 +11,7 @@
                 <p class="d-sub">Betaling, geldigheid en leveringstermijn op de slotpagina.</p>
             </div>
         </div>
-        <button type="button" class="d-close" @onclick="Close" aria-label="Sluiten"><Icon Name="x" /></button>
+        <button type="button" class="d-close" @onclick="Annuleer" aria-label="Sluiten"><Icon Name="x" /></button>
     </header>
 
     <div class="d-body">
@@ -40,7 +40,7 @@
     <footer class="d-footer">
         <span></span>
         <div class="d-footer-actions">
-            <button type="button" class="d-btn" @onclick="Close">Annuleren</button>
+            <button type="button" class="d-btn" @onclick="Annuleer">Annuleren</button>
             <button type="button" class="d-btn primary" @onclick="Save">Opslaan</button>
         </div>
     </footer>
@@ -59,6 +59,7 @@
         _paymentTerms = quote.PaymentTerms;
         _validity = quote.Validity;
         _deliveryTerm = quote.DeliveryTerm;
+        _origineel = Momentopname();
         StateHasChanged();
         try
         {
@@ -86,5 +87,18 @@
     {
         await OnSave.InvokeAsync(new TermsEdit(_paymentTerms, _validity, _deliveryTerm));
         await Close();
+    }
+
+    // ---- annuleren (bevinding L10 van de audit van 2026-12-19): enkel vragen als er iets gewijzigd is ----
+    private string _origineel = "";
+
+    private string Momentopname() => string.Join("\u001F", _paymentTerms, _validity, _deliveryTerm);
+
+    private async Task Annuleer()
+    {
+        if (await AnnuleerBevestiging.MagSluitenAsync(JS, _origineel, Momentopname()))
+        {
+            await Close();
+        }
     }
 }
