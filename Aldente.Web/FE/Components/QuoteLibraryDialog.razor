@@ -67,7 +67,7 @@
 
     <footer class="d-footer">
         <div class="backup">
-            <button type="button" class="d-btn" @onclick="ExportAll" disabled="@(Repo.Items.Count == 0)" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
+            <button type="button" class="d-btn" @onclick="ExportAll" disabled="@(!HeeftIetsOmTeBewaren())" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
             <label class="file-button d-btn" title="Offertes van een ander toestel inlezen">
                 Back-up inlezen
                 <InputFile OnChange="ImportFile" accept=".json,application/json" />
@@ -203,6 +203,16 @@
     }
 
     // ---- back-up: nodig om offertes van het ene toestel naar het andere te brengen ----
+    /// Was voorheen enkel "Repo.Items.Count > 0": een opgebouwde stockdatabank of klantenbestand zonder nog een
+    /// opgeslagen offerte kon zo niet veiliggesteld worden (bevinding 16 van de audit van 2026-12-18). Vergelijkt
+    /// bewust met de standaardlijsten (niet enkel "> 0"): die staan altijd klaar, ook zonder dat Diego iets
+    /// eigens heeft toegevoegd.
+    private bool HeeftIetsOmTeBewaren() =>
+        Repo.Items.Count > 0
+        || Clients.Clients.Count > 0
+        || Catalog.GroupCatalog.Count > QuoteFactory.DefaultGroupCatalog.Length
+        || Catalog.BrandCatalog.Values.Sum(v => v.Count) > QuoteFactory.DefaultBrandCatalog.Values.Sum(v => v.Length);
+
     private async Task ExportAll()
     {
         var backup = new QuoteBackup

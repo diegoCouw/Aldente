@@ -97,12 +97,22 @@ public sealed class PrintSettingsStore
         return SaveAsync();
     }
 
-    /// Past afdrukinstellingen uit een back-upbestand toe (zie "Mijn offertes" - back-up inlezen): overschrijft
-    /// bewust de huidige instellingen van dit toestel (i.t.t. de additieve merge van bv. klanten/catalogus) -
-    /// het is net de bedoeling om een al afgestelde kalibratie over te nemen.
+    /// Past de kalibratie (marges + printer-/kalibratieafwijking) uit een back-upbestand toe (zie "Mijn
+    /// offertes" - back-up inlezen): overschrijft bewust die velden van dit toestel (i.t.t. de additieve merge
+    /// van bv. klanten/catalogus) - het is net de bedoeling om een al afgestelde kalibratie over te nemen.
+    /// Neemt bewust NIET Mode/ShowBackOnScreen/ShowInclVat over: dat zijn schermvoorkeuren van dit toestel zelf,
+    /// geen kalibratiegegevens - zonder deze uitzondering drukte dit toestel na een back-up-herstel soms
+    /// plots in een andere papiersoort of incl./excl. btw af, puur omdat het andere toestel dat zo had staan
+    /// (bevinding 16 van de audit van 2026-12-18).
     public Task ApplyAsync(PrintSettingsData data)
     {
-        Current = data;
+        Current.Top = data.Top;
+        Current.Bottom = data.Bottom;
+        Current.Side = data.Side;
+        Current.FrontX = data.FrontX;
+        Current.FrontY = data.FrontY;
+        Current.BackX = data.BackX;
+        Current.BackY = data.BackY;
         return SaveAsync();
     }
 }

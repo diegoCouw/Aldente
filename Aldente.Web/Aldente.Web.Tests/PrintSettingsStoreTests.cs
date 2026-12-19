@@ -1,3 +1,4 @@
+using Aldente.Web.Models;
 using Aldente.Web.Services;
 using Microsoft.JSInterop;
 
@@ -158,5 +159,33 @@ public class PrintSettingsStoreTests
         await store.SaveAsync();
 
         Assert.True(raised);
+    }
+
+    /// Bevinding 16 van de audit van 2026-12-18: een back-up inlezen nam voorheen ook Mode/ShowBackOnScreen/
+    /// ShowInclVat over van het andere toestel - dit toestel kon zo plots incl. btw of in de verkeerde
+    /// papiersoort afdrukken, puur omdat het andere toestel dat zo had staan. ApplyAsync neemt nu enkel de
+    /// kalibratie (marges + afwijking) over, niet de schermvoorkeuren van dit toestel zelf.
+    [Fact]
+    public async Task ApplyAsync_neemt_enkel_de_kalibratie_over_en_laat_schermvoorkeuren_van_dit_toestel_ongemoeid()
+    {
+        var store = new PrintSettingsStore(new FakeLocalStorageJsRuntime());
+        store.Current.Mode = PrintMode.Blank;
+        store.Current.ShowBackOnScreen = false;
+        store.Current.ShowInclVat = true;
+
+        await store.ApplyAsync(new PrintSettingsData
+        {
+            Top = 60,
+            FrontX = 2.5,
+            Mode = PrintMode.Preprinted,
+            ShowBackOnScreen = true,
+            ShowInclVat = false,
+        });
+
+        Assert.Equal(60, store.Current.Top);
+        Assert.Equal(2.5, store.Current.FrontX);
+        Assert.Equal(PrintMode.Blank, store.Current.Mode);
+        Assert.False(store.Current.ShowBackOnScreen);
+        Assert.True(store.Current.ShowInclVat);
     }
 }
