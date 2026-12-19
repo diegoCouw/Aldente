@@ -1,37 +1,7 @@
 using Aldente.Web.Models;
 using Aldente.Web.Services;
-using Microsoft.JSInterop;
 
 namespace Aldente.Web.Tests;
-
-/// Neppe IJSRuntime die enkel de twee localStorage-aanroepen van PrintSettingsStore ondersteunt,
-/// met een gedeeld woordenboek i.p.v. een echte browser-opslag.
-file sealed class FakeLocalStorageJsRuntime : IJSRuntime
-{
-    public Dictionary<string, string> Storage { get; } = new();
-    public string? NextGetItemResult; // override voor corrupte/ontbrekende data-tests
-
-#pragma warning disable BL0016 // dit is de neppe implementatie zelf, geen aanroep die beveiligd moet worden
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
-        InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-#pragma warning restore BL0016
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
-    {
-        switch (identifier)
-        {
-            case "localStorage.getItem":
-                var key = (string)args![0]!;
-                var value = NextGetItemResult ?? (Storage.TryGetValue(key, out var v) ? v : null);
-                return ValueTask.FromResult((TValue)(object?)value!);
-            case "localStorage.setItem":
-                Storage[(string)args![0]!] = (string)args[1]!;
-                return ValueTask.FromResult(default(TValue)!);
-            default:
-                throw new NotSupportedException($"Onverwachte JS-aanroep in test: {identifier}");
-        }
-    }
-}
 
 public class PrintSettingsStoreTests
 {
