@@ -1726,6 +1726,12 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   volledig wegneemt (€ 0,00). Een regel "in afwachting" wordt niet op zijn bedragen gecontroleerd. Let op: de
   voorbeeldofferte meldt nu ook "omschrijving ontbreekt" bij de boekenplank (die heeft enkel een merk).
   Tests: `ValidatieUitbreidingTests.cs`.
+- **M12 - klant met dezelfde naam werd stil overschreven** (beslist met Diego: eerst vragen): bij "Opslaan" van een
+  offerte (en bij de ster "Bewaar als klant") werden de gegevens van een bestaande klant met dezelfde naam stil
+  vervangen - twee verschillende "Jan Peeters" werden één klant. Nu vraagt de app eerst of die klant bijgewerkt mag
+  worden zodra adres, telefoon of e-mail verschillen (`ClientStore.ZoekMetAndereGegevensAsync`/`VerschiltVan`;
+  hoofdletters, witruimte en telefoonopmaak tellen niet mee). Bij "Annuleren" blijft het klantenbestand
+  ongemoeid; de offerte zelf wordt wel opgeslagen. Tests: `ZelfdeKlantnaamTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

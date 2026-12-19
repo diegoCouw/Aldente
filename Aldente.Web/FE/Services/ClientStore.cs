@@ -81,8 +81,35 @@ public sealed class ClientStore
         }
     }
 
+    /// De bestaande klant met dezelfde naam (hoofdletterongevoelig), maar met andere gegevens (adres, telefoon of
+    /// e-mail) dan hier opgegeven - null als er geen is of als alles al overeenkomt. Bevinding M12 van de audit
+    /// van 2026-12-19 (beslist met Diego): bewaren onder een bestaande naam overschreef voorheen stil de gegevens
+    /// van die klant (bv. twee verschillende "Jan Peeters"); de app vraagt nu eerst of dat de bedoeling is.
+    /// Leest eerst de actuele opslag in.
+    public async Task<Client?> ZoekMetAndereGegevensAsync(string name, string street, string postalCode, string city, string? phone, string? email)
+    {
+        await HerlaadAsync();
+        var bestaand = FindByName(name);
+        return bestaand is not null && VerschiltVan(bestaand, street, postalCode, city, phone, email) ? bestaand : null;
+    }
+
+    /// Of de opgegeven gegevens afwijken van die van de klant: hoofdletters, witruimte en de opmaak van het
+    /// telefoonnummer tellen niet mee, een leeg veld is gelijk aan een ontbrekend.
+    public static bool VerschiltVan(Client client, string street, string postalCode, string city, string? phone, string? email)
+    {
+        static string Tekst(string? s) => (s ?? "").Trim().ToLowerInvariant();
+        static string Cijfers(string? s) => new((s ?? "").Where(char.IsDigit).ToArray());
+
+        return Tekst(client.Street) != Tekst(street)
+            || Tekst(client.PostalCode) != Tekst(postalCode)
+            || Tekst(client.City) != Tekst(city)
+            || Cijfers(client.Phone) != Cijfers(phone)
+            || Tekst(client.Email) != Tekst(email);
+    }
+
     /// Bewaart de klantgegevens van de offerte als klant: bestaat er al een klant met dezelfde naam
-    /// (hoofdletterongevoelig), dan wordt die bijgewerkt i.p.v. verdubbeld.
+    /// (hoofdletterongevoelig), dan wordt die bijgewerkt i.p.v. verdubbeld (de aanroeper vraagt eerst
+    /// bevestiging als de gegevens verschillen, zie <see cref="ZoekMetAndereGegevensAsync"/>).
     public Task<Client> SaveFromQuoteAsync(Quote quote) =>
         SaveFieldsAsync(quote.CustomerName, quote.Street, quote.PostalCode, quote.City, quote.Phone, quote.Email);
 

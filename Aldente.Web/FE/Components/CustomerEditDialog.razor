@@ -172,12 +172,32 @@
 
         try
         {
+            // Zelfde naam, andere gegevens: eerst vragen (bevinding M12 van de audit van 2026-12-19).
+            if (await Clients.ZoekMetAndereGegevensAsync(_name, _street, _postalCode, _city, _phone, _email) is { } bestaand
+                && !await Confirm($"Er staat al een klant \"{bestaand.Name}\" in het klantenbestand, met andere gegevens. Die klant bijwerken met deze gegevens?"))
+            {
+                _klantMelding = "Niet bewaard: het klantenbestand is ongewijzigd gebleven.";
+                return;
+            }
+
             await Clients.SaveFieldsAsync(_name, _street, _postalCode, _city, _phone, _email);
             _klantMelding = $"\"{_name.Trim()}\" is bewaard in het klantenbestand.";
         }
         catch (InvalidOperationException ex)
         {
             _klantMelding = ex.Message;
+        }
+    }
+
+    private async Task<bool> Confirm(string message)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", message);
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
         }
     }
 

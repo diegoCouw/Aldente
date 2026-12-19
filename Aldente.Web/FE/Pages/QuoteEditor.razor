@@ -505,7 +505,11 @@
             var record = await Repo.SaveAsync(_quote);
             _quote.Id = record.Id;
             await SaveDraftAsync();
-            await Clients.SaveFromQuoteAsync(_quote);
+            if (await MagKlantBijwerkenAsync())
+            {
+                await Clients.SaveFromQuoteAsync(_quote);
+            }
+
             _baseline = JsonSerializer.Serialize(_quote);
             var savedAt = DateTime.Parse(record.SavedAt, null, DateTimeStyles.RoundtripKind);
             Notify($"Opgeslagen om {savedAt.ToLocalTime():HH:mm}");
@@ -514,6 +518,26 @@
         {
             Notify(ex.Message);
         }
+    }
+
+    /// Staat er al een klant met dezelfde naam maar andere gegevens in het klantenbestand, dan eerst vragen of die
+    /// bijgewerkt mag worden (bevinding M12 van de audit van 2026-12-19, beslist met Diego). Bij "Annuleren" blijft
+    /// het klantenbestand ongemoeid - de offerte zelf is dan al opgeslagen.
+    private async Task<bool> MagKlantBijwerkenAsync()
+    {
+        var bestaand = await Clients.ZoekMetAndereGegevensAsync(_quote.CustomerName, _quote.Street, _quote.PostalCode, _quote.City, _quote.Phone, _quote.Email);
+        if (bestaand is null)
+        {
+            return true;
+        }
+
+        var oud = string.Join(", ", new[] { bestaand.Street, $"{bestaand.PostalCode} {bestaand.City}".Trim(), bestaand.Phone, bestaand.Email }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+        return await Confirm(
+            $"Er staat al een klant \"{bestaand.Name}\" in het klantenbestand, met andere gegevens ({(oud.Length > 0 ? oud : "geen adres")}).\n\n" +
+            "Die klant bijwerken met de gegevens van deze offerte?\n\n" +
+            "Kies Annuleren als het om een andere klant met dezelfde naam gaat: het klantenbestand blijft dan ongewijzigd " +
+            "(de offerte zelf is al opgeslagen).");
     }
 
     private async Task OpenLibrary()
