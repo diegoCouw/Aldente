@@ -71,11 +71,37 @@ public static class QuoteValidation
                 var where = $"{label}, regel {li + 1}";
                 if (line.Qty <= 0) Add(where, "aantal ontbreekt");
                 if (!line.IsBrandless && Blank(line.Brand)) Add(where, "merk ontbreekt");
+                if (Blank(line.Description)) Add(where, "omschrijving (meubel/model) ontbreekt");
                 if (!line.IsPricePending && line.UnitPrice is null) Add(where, "prijs ontbreekt");
                 if (requireVat && !line.IsPricePending && line.UnitPrice is not null && line.VatPercent is null)
                 {
                     Add(where, "btw ontbreekt (nodig zolang \"Incl. btw\" aanstaat)");
                 }
+
+                // Bedragen die op de offerte niet kunnen kloppen (beslist met Diego, 2026-12-19): een negatieve
+                // kostprijs, een negatieve korting, of een korting die de prijs volledig wegneemt (€ 0,00).
+                if (QuoteCalculations.HasPrice(line))
+                {
+                    if (line.UnitPrice < 0) Add(where, "de kostprijs is negatief");
+                    if (line.Discount < 0) Add(where, "de korting is negatief");
+                    else if (QuoteCalculations.HasDiscount(line) && QuoteCalculations.DiscountedUnitPrice(line) <= 0)
+                    {
+                        Add(where, "de korting is even groot als of groter dan de prijs");
+                    }
+                }
+            }
+        }
+
+        // ---- diensten ---- (beslist met Diego, 2026-12-19: zonder omschrijving, of een uurtarief zonder aantal
+        // uur - dat stond voorheen als "€ 0,00" op de offerte - mag niet afgedrukt worden)
+        for (var si = 0; si < quote.Services.Count; si++)
+        {
+            var service = quote.Services[si];
+            var where = $"Dienst {si + 1}{(Blank(service.Description) ? "" : $" ({service.Description.Trim()})")}";
+            if (Blank(service.Description)) Add(where, "omschrijving ontbreekt");
+            if (service.PriceKind == ServicePriceKind.Hourly && service.Price is not null && (service.Hours ?? 0) <= 0)
+            {
+                Add(where, "aantal uur ontbreekt");
             }
         }
 

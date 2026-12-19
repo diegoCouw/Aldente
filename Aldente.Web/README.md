@@ -1720,6 +1720,12 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   voorheen (+32 → nationaal formaat, andere landen ongewijzigd). Gecontroleerd door echt te typen in headless Edge
   ("+32 487 87 87 27" → "04 87/87 87 27", "+31 6 1234 5678" → "+31612345678"). Tests: `TelefoonTypenTests.cs`
   (de oude test die "+" → leeg vastlegde, is aangepast).
+- **M11 - controle vóór afdrukken uitgebreid** (beslist met Diego): de controle blokkeert nu ook een dienst zonder
+  omschrijving, een dienst "per uur" met prijs maar zonder aantal uur (stond voorheen als "€ 0,00" op de offerte),
+  een regel zonder omschrijving (meubel/model), een negatieve kostprijs of korting, en een korting die de prijs
+  volledig wegneemt (€ 0,00). Een regel "in afwachting" wordt niet op zijn bedragen gecontroleerd. Let op: de
+  voorbeeldofferte meldt nu ook "omschrijving ontbreekt" bij de boekenplank (die heeft enkel een merk).
+  Tests: `ValidatieUitbreidingTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

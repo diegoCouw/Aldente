@@ -26,11 +26,13 @@ public class QuoteValidationTests
     {
         var issues = QuoteValidation.Validate(QuoteFactory.SampleQuote());
 
-        Assert.Equal(4, issues.Count);
+        Assert.Equal(5, issues.Count);
         Assert.Contains(issues, i => i.Where == "Groep 1 (Tafel), regel 2" && i.Message == "merk ontbreekt");
         Assert.Contains(issues, i => i.Where == "Groep 1 (Tafel), regel 3" && i.Message == "merk ontbreekt");
         Assert.Contains(issues, i => i.Where == "Groep 1 (Tafel), regel 3" && i.Message == "prijs ontbreekt");
         Assert.Contains(issues, i => i.Where == "Groep 6 (Kunstwerk: Rayes Vardy), regel 1" && i.Message == "merk ontbreekt");
+        // Sinds de audit van 2026-12-19 (M11) ook: een regel zonder omschrijving (de boekenplank heeft enkel een merk).
+        Assert.Contains(issues, i => i.Where == "Groep 4 (Boekenplank), regel 1" && i.Message == "omschrijving (meubel/model) ontbreekt");
     }
 
     [Fact]
@@ -45,6 +47,7 @@ public class QuoteValidationTests
         quote.DeliveryTerm = "6 werkweken";
         var group = QuoteFactory.NewGroup("Tafel");
         group.Lines[0].Brand = "Zeus";
+        group.Lines[0].Description = "Tavolo";
         group.Lines[0].UnitPrice = 100;
         quote.Groups.Add(group);
 
