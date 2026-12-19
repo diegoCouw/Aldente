@@ -1714,6 +1714,12 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   blijvende waarschuwing ("⚠ Concept niet bewaard: de opslag is vol ...") zolang het concept niet bewaard kan
   worden (ook in het Logboek), die vanzelf verdwijnt zodra het weer lukt. Gecontroleerd in headless Edge met een
   nagebootste volle opslag (component-logica, geen unit test zonder bUnit).
+- **M9 - een "+" typen in het telefoonveld werd meteen gewist**: het veld wordt bij elke toetsaanslag opgemaakt, en
+  `FormatPhone("+")` gaf een lege tekst - een internationaal nummer intypen met "+" lukte niet. Nu blijven "+" en
+  de eerste twee cijfers van de landcode staan tot er meer cijfers volgen; daarna gebeurt dezelfde omzetting als
+  voorheen (+32 → nationaal formaat, andere landen ongewijzigd). Gecontroleerd door echt te typen in headless Edge
+  ("+32 487 87 87 27" → "04 87/87 87 27", "+31 6 1234 5678" → "+31612345678"). Tests: `TelefoonTypenTests.cs`
+  (de oude test die "+" → leeg vastlegde, is aangepast).
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

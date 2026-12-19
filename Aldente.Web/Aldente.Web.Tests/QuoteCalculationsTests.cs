@@ -502,7 +502,6 @@ public class QuoteCalculationsTests
     {
         Assert.Equal("", QuoteCalculations.FormatPhone(null));
         Assert.Equal("", QuoteCalculations.FormatPhone(""));
-        Assert.Equal("", QuoteCalculations.FormatPhone("+"));
     }
 
     /// Bevinding 10 van de audit van 2026-12-18: FormatMoney toonde voorheen "€ 112,5" i.p.v. "€ 112,50"

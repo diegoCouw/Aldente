@@ -209,6 +209,14 @@ public static class QuoteCalculations
         var hasPlus = raw.Contains('+');
         var digits = new string(raw.Where(char.IsDigit).ToArray());
 
+        // Tijdens het typen van een internationaal nummer: "+" en de eerste twee cijfers van de landcode gewoon
+        // laten staan. Voorheen gaf "+" alleen een lege tekst terug, en het veld wordt bij elke toetsaanslag
+        // opgemaakt - een "+" typen werd zo meteen weer gewist (bevinding M9 van de audit van 2026-12-19).
+        if (hasPlus && digits.Length <= 2)
+        {
+            return "+" + digits;
+        }
+
         // Internationaal Belgisch formaat ("+32..." of "0032..."): omzetten naar het nationale formaat
         // (leidende "0" i.p.v. landcode "32"), zodat het hieronder gewoon als Belgisch nummer verwerkt wordt.
         // Zonder dit gooide de code hieronder de "+" gewoon weg en kapte af op 10 cijfers, wat het nummer
