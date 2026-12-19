@@ -1766,9 +1766,15 @@ vensters (`TweeVenstersTests`), bedragen incl. btw (`BedragenInclBtwTests`), "in
 naamgenoot-klant (`ZelfdeKlantnaamTests`) en de kleinere punten (`KleineAuditPuntenTests`). De testen gebruiken
 nu één gedeelde nep-opslag (`FakeLocalStorageJsRuntime.cs`). Waar mogelijk is logica uit de componenten naar
 testbare klassen verhuisd (`StockKoppeling`, `BackupBestand`, `QuoteCalculations.LineTitle`). Nog **niet**
-automatisch getest (enkel in de browser): de componentlogica zelf (concept-waarschuwing, vragen/meldingen in de
-schermen) en de JS-bestanden - daarvoor zou bUnit nodig zijn (MIT-licentie, gratis, geen omzetdrempel; nog niet
-toegevoegd, eerst te beslissen door Diego).
+automatisch getest: de JS-bestanden (service worker, update-detectie, meting) - die blijven manueel/in de browser
+gecontroleerd. De componentlogica wordt sinds de toevoeging van bUnit (zie hieronder) wel automatisch getest.
+- **bUnit toegevoegd** (na de tweede audit, op vraag van Diego): `bunit` 2.15.2 in `Aldente.Web.Tests` (MIT-licentie,
+  net als zijn afhankelijkheden AngleSharp/AngleSharp.Css/AngleSharp.Diffing - gecontroleerd in de pakketten zelf;
+  gratis, geen omzetdrempel; enkel in het testproject, niet in de app). Componenttests in `Componenten/`
+  (`ComponentTestBasis` registreert dezelfde services als `Program.cs`, JS-interop in "Loose"-modus): de
+  stockkoppeling en het Merkloos-vinkje in de groepsdialoog, de melding bij een dubbele klantnaam (invoer blijft
+  staan), en de conceptwaarschuwing in de editor bij een volle opslag. `UpdateCheckService` is daarvoor ook
+  synchroon opruimbaar gemaakt (`IDisposable`).
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

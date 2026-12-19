@@ -10,7 +10,7 @@ namespace Aldente.Web.Services;
 /// best-effort functie die de rest van de app nooit mag laten crashen (zie het logboek, AppLogService, voor
 /// wat er precies misliep als iets toch faalt).
 /// </summary>
-public sealed class UpdateCheckService : IAsyncDisposable
+public sealed class UpdateCheckService : IAsyncDisposable, IDisposable
 {
     private readonly IJSRuntime _js;
     private readonly AppLogService _log;
@@ -130,9 +130,13 @@ public sealed class UpdateCheckService : IAsyncDisposable
         }
     }
 
+    /// Ook synchroon op te ruimen (het vrijgeven van de .NET-verwijzing is van nature synchroon), zodat een
+    /// DI-container die synchroon opgeruimd wordt (bv. in de componenttests) niet faalt.
+    public void Dispose() => _selfRef?.Dispose();
+
     public ValueTask DisposeAsync()
     {
-        _selfRef?.Dispose();
+        Dispose();
         return ValueTask.CompletedTask;
     }
 }
