@@ -1447,6 +1447,28 @@ Taal: Nederlands (Vlaams), ook in code en UI. Geen betaalde packages.
       scherm (geen print-emulatie) toont nu 0px overflow (voorheen 216px), print-emulatie toont nog steeds exact
       1123px (= 297mm) per blad met de content keurig erbinnen.
 
+64. **UX-verfijning van de werkbalk ("Modern Professional", op vraag van Diego, 2026-12-19)**: zelfde kleuren en
+    identiteit (donkere antraciet, oranje accent), geen nieuwe functies - enkel groepering, maten en gedrag op
+    kleinere schermen (`QuoteEditor.razor` werkbalk-markup, `QuoteEditor.razor.css`). Vastgestelde problemen: alle
+    acties even zware "pillen" zonder groepering, "Incl. btw" los tussen Afdrukken en Stockdatabank, te veel
+    verticale ruimte (104 px desktop, 148 px op 900 px, 275 px op gsm), op gsm een keuzelijst buiten beeld, en
+    wisselende afrondingen (pil / 6 px / 10 px). Nu:
+    - **Rij 1**: merk + versie, de primaire acties als één groep (Opslaan omlijnd, Openen, Afdrukken in oranje),
+      de opslagstatus er vlak naast (klein, "Niet opgeslagen" in de bestaande oranje statuskleur), en rechts de
+      secundaire acties (Stockdatabank, Klanten, Help, Meer opties) als lichtere "ghost"-knoppen; "Meer opties"
+      opent naar links zodat het menu nooit buiten beeld valt.
+    - **Rij 2 "Afdrukinstellingen"**: papiersoort, **Incl. btw** (verhuisd uit rij 1 - zelfde element en binding)
+      en Achterzijde tonen als één geheel, met een scheidingslijn; schakelaars iets moderner (zachte schaduw,
+      hover, focusring).
+    - **Overal dezelfde maten** via CSS-variabelen (`--tb-hoogte` 34 px, rij 2 30 px, `--tb-radius` 8 px,
+      `--tb-gap`), één icoongrootte, subtiele hover-/active-/focus-states.
+    - **Responsief**: onder 1180 px de secundaire knoppen enkel als icoon (naam in tooltip + `aria-label`), onder
+      700 px merk + status op de eerste regel en de acties eronder, onder 480 px ook Opslaan/Openen als icoon
+      (Afdrukken houdt zijn tekst). Nergens horizontale overloop.
+    - Resultaat (headless Edge): werkbalk 91 px op desktop en 1100 px (één rij), 133 px op 900 px, 203 px op gsm;
+      alle knoppen 34 px hoog. Geen enkele event handler, binding, opslag- of printlogica gewijzigd (de lijst
+      handlers/bindingen is identiek vergeleken vóór/na); alle knoppen/menu's/schakelaars functioneel nagelopen.
+
 - **.NET 11**, Blazor WebAssembly Standalone, C#. Geen UI-library gekozen; wordt later bepaald (eigen CSS, of een gratis
   component-set, af te wegen bij het bouwen van het formulier).
 - Starten:

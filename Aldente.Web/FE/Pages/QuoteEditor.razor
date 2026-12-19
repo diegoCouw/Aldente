@@ -13,59 +13,33 @@
 <PageTitle>Aldente - Offertes</PageTitle>
 
 <header class="toolbar">
+    @* Werkbalk (UX-verfijning 2026-12-19, zie README): rij 1 = merk, de primaire acties als één groep met de
+       opslagstatus ernaast, en rechts de secundaire acties (lichter, op smallere schermen enkel een icoon);
+       rij 2 = alle afdrukinstellingen samen. Dezelfde knoppen, bindingen en handlers als voorheen - enkel de
+       groepering en opmaak zijn veranderd ("Incl. btw" staat nu bij de afdrukinstellingen). *@
     <div class="toolbar-row primary">
         <strong class="brand">Aldente Offertes <span class="version-badge" title="Huidige versie - herlaad de pagina na een update en vergelijk dit nummer">v@(AppVersion.Current)</span></strong>
 
-        <button type="button" class="pill save" @onclick="SaveQuote" title="Offerte opslaan in 'Mijn offertes'">
-            <Icon Name="save" /> Opslaan
-        </button>
+        <div class="tb-group" role="group" aria-label="Offerte">
+            <button type="button" class="pill save" @onclick="SaveQuote" title="Offerte opslaan in 'Mijn offertes'" aria-label="Opslaan">
+                <Icon Name="save" /> <span class="pill-label">Opslaan</span>
+            </button>
 
-        <details class="dd">
-            <summary class="pill" title="Offertes openen, dupliceren of een nieuwe beginnen">
-                <Icon Name="folder" /> Openen <Icon Name="chevron-down" />
-            </summary>
-            <div class="dd-menu">
-                <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
-                <button type="button" @onclick="ConfirmNew">+ Nieuwe offerte</button>
-                <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
-            </div>
-        </details>
+            <details class="dd">
+                <summary class="pill" title="Offertes openen, dupliceren of een nieuwe beginnen" aria-label="Openen">
+                    <Icon Name="folder" /> <span class="pill-label">Openen</span> <Icon Name="chevron-down" />
+                </summary>
+                <div class="dd-menu">
+                    <button type="button" @onclick="OpenLibrary">Mijn offertes (@Repo.Items.Count)</button>
+                    <button type="button" @onclick="ConfirmNew">+ Nieuwe offerte</button>
+                    <button type="button" @onclick="ConfirmSample">Voorbeeld laden</button>
+                </div>
+            </details>
 
-        <button type="button" class="pill accent" @onclick="PrintQuote" title="Offerte afdrukken - kies in het afdrukvenster zelf een printer of 'Opslaan als PDF'">
-            <Icon Name="printer" /> Afdrukken
-        </button>
-
-        <label class="switch" title="Toont de offerte (scherm én afdruk/PDF) incl. btw i.p.v. excl. btw">
-            <input type="checkbox" @bind="_showInclVat" @bind:event="oninput" @bind:after="SaveShowInclVatPreference" />
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-            Incl. btw
-        </label>
-
-        <button type="button" class="pill" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, aankoopprijs, marge en standaardafmetingen">
-            <Icon Name="box" /> Stockdatabank
-        </button>
-
-        <button type="button" class="pill" @onclick="OpenClients" title="Het klantenbestand: alle bewaarde klanten en hun gegevens">
-            <Icon Name="user" /> Klanten
-        </button>
-
-        <button type="button" class="pill" @onclick="OpenHelp" title="Uitleg over hoe de app werkt">
-            <Icon Name="info" /> Help
-        </button>
-
-        <details class="dd">
-            <summary class="pill" title="Minder gebruikte functies">
-                <Icon Name="settings" /> Meer opties <Icon Name="chevron-down" />
-            </summary>
-            <div class="dd-menu">
-                <button type="button" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
-                <button type="button" @onclick="OpenCatalogManagement">Lijsten beheren</button>
-                <button type="button" @onclick="CheckForUpdates">Controleer op updates</button>
-                <button type="button" @onclick="OpenLog">Logboek</button>
-            </div>
-        </details>
-
-        <span class="spacer"></span>
+            <button type="button" class="pill accent" @onclick="PrintQuote" title="Offerte afdrukken - kies in het afdrukvenster zelf een printer of 'Opslaan als PDF'">
+                <Icon Name="printer" /> Afdrukken
+            </button>
+        </div>
 
         <span class="state @(IsDirty ? "dirty" : _quote.Id is not null ? "saved" : "")" role="status">
             @if (_notice.Length > 0)
@@ -85,15 +59,53 @@
                 @:✓ Opgeslagen
             }
         </span>
+
+        <span class="spacer"></span>
+
+        <div class="tb-group secundair" role="group" aria-label="Beheer en hulp">
+            <button type="button" class="pill ghost" @onclick="OpenStockDatabase" title="Merken en meubels die je verkoopt: naam, aankoopprijs, marge en standaardafmetingen" aria-label="Stockdatabank">
+                <Icon Name="box" /> <span class="pill-label">Stockdatabank</span>
+            </button>
+
+            <button type="button" class="pill ghost" @onclick="OpenClients" title="Het klantenbestand: alle bewaarde klanten en hun gegevens" aria-label="Klanten">
+                <Icon Name="user" /> <span class="pill-label">Klanten</span>
+            </button>
+
+            <button type="button" class="pill ghost" @onclick="OpenHelp" title="Uitleg over hoe de app werkt" aria-label="Help">
+                <Icon Name="info" /> <span class="pill-label">Help</span>
+            </button>
+
+            <details class="dd">
+                <summary class="pill ghost" title="Minder gebruikte functies" aria-label="Meer opties">
+                    <Icon Name="settings" /> <span class="pill-label">Meer opties</span> <Icon Name="chevron-down" />
+                </summary>
+                <div class="dd-menu end">
+                    <button type="button" @onclick="OpenPrintSettings">Afdrukinstellingen</button>
+                    <button type="button" @onclick="OpenCatalogManagement">Lijsten beheren</button>
+                    <button type="button" @onclick="CheckForUpdates">Controleer op updates</button>
+                    <button type="button" @onclick="OpenLog">Logboek</button>
+                </div>
+            </details>
+        </div>
     </div>
 
-    <div class="toolbar-row secondary">
+    <div class="toolbar-row secondary" role="group" aria-label="Afdrukinstellingen">
+        <span class="tb-titel"><Icon Name="printer" /> Afdrukinstellingen</span>
+
         <label class="mode" title="Op welk papier deze offerte straks afgedrukt wordt">
             Afdrukken op
             <select @bind="_mode" @bind:event="oninput" @bind:after="SaveModePreference">
                 <option value="@PrintMode.Blank">Blanco papier (met logo, voettekst, voorwaarden)</option>
                 <option value="@PrintMode.Preprinted">Voorgedrukt papier (enkel offertetekst)</option>
             </select>
+        </label>
+
+        <span class="tb-scheiding" aria-hidden="true"></span>
+
+        <label class="switch" title="Toont de offerte (scherm én afdruk/PDF) incl. btw i.p.v. excl. btw">
+            <input type="checkbox" @bind="_showInclVat" @bind:event="oninput" @bind:after="SaveShowInclVatPreference" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            Incl. btw
         </label>
 
         <label class="switch" title="Toont/verbergt de achterzijde enkel hier op het scherm; heeft geen invloed op wat er afgedrukt/als PDF bewaard wordt - dat volgt altijd uit de papiersoort hierboven">
