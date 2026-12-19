@@ -1732,6 +1732,15 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   worden zodra adres, telefoon of e-mail verschillen (`ClientStore.ZoekMetAndereGegevensAsync`/`VerschiltVan`;
   hoofdletters, witruimte en telefoonopmaak tellen niet mee). Bij "Annuleren" blijft het klantenbestand
   ongemoeid; de offerte zelf wordt wel opgeslagen. Tests: `ZelfdeKlantnaamTests.cs`.
+- **L6, L11, L12, L13 - kleinere punten**: "Alles terug naar standaard" in de afdrukinstellingen zet enkel nog
+  marges en kalibratie terug, niet de schermvoorkeuren van de werkbalk (papiersoort, incl. btw, achterzijde) die de
+  werkbalk dan niet meer correct toonde (L6); de laadindicator zegt "Laden" i.p.v. "Loading", de paginatitel vóór
+  het opstarten is "Aldente - Offertes", en de JS-regels in het Logboek hebben hetzelfde tijdstempel als de
+  .NET-regels ("2026-12-19 14:05:09") (L11); `QuoteRepository.QuoteNumbersUsing` bouwt het "al gebruikt in
+  offerte"-overzicht één keer op per versie van de offertelijst i.p.v. bij elke oproep alle regels van alle
+  offertes te doorzoeken (de stockdatabank roept dat per meubel bij elke toetsaanslag op) (L12); logregels vlak na
+  elkaar worden na elkaar weggeschreven (`AppLogService.Wachtrij`) zodat ze elkaar niet meer overschrijven (L13).
+  Tests: `KleineAuditPuntenTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

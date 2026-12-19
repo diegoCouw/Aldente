@@ -19,7 +19,24 @@ public sealed class QuoteRepository
     }
 
     /// Alle opgeslagen offertes, laatst opgeslagen eerst.
-    public List<SavedQuote> Items { get; private set; } = new();
+    public List<SavedQuote> Items
+    {
+        get => _items;
+        private set
+        {
+            _items = value;
+            _gebruik = null; // het overzicht hieronder is verouderd
+        }
+    }
+
+    private List<SavedQuote> _items = new();
+
+    /// Welke offertes (Id + nummer) elk merk+meubel gebruiken, één keer opgebouwd per versie van <see cref="Items"/>.
+    /// Voorheen doorzocht <see cref="QuoteNumbersUsing"/> bij elke oproep alle regels van alle offertes - en de
+    /// stockdatabank roept dat per meubel, bij elke toetsaanslag, op (bevinding L12 van de audit van 2026-12-19).
+    private Dictionary<string, List<(string Id, string Number)>>? _gebruik;
+
+    private static string GebruikSleutel(string brand, string description) => $"{brand}\u001F{description}";
 
     /// Melding voor de gebruiker als er bij het inlezen iets niet gelezen kon worden (zie Veiligheidskopie).
     public string? LaadProbleem { get; private set; }
@@ -127,14 +144,30 @@ public sealed class QuoteRepository
             return [];
         }
 
-        return Items
-            .Where(r => r.Id != excludeId)
-            .Where(r => r.Quote.Groups.SelectMany(g => g.Lines).Any(l =>
-                (l.Brand ?? "").Equals(brand, StringComparison.OrdinalIgnoreCase) &&
-                (l.Description ?? "").Equals(description, StringComparison.OrdinalIgnoreCase)))
-            .Select(r => r.Quote.Number)
-            .Distinct()
-            .ToList();
+        if (_gebruik is null)
+        {
+            _gebruik = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in Items)
+            {
+                foreach (var l in r.Quote.Groups.SelectMany(g => g.Lines))
+                {
+                    var sleutel = GebruikSleutel(l.Brand ?? "", l.Description ?? "");
+                    if (!_gebruik.TryGetValue(sleutel, out var lijst))
+                    {
+                        _gebruik[sleutel] = lijst = [];
+                    }
+
+                    if (!lijst.Any(x => x.Id == r.Id))
+                    {
+                        lijst.Add((r.Id, r.Quote.Number));
+                    }
+                }
+            }
+        }
+
+        return _gebruik.TryGetValue(GebruikSleutel(brand, description), out var gebruikt)
+            ? gebruikt.Where(x => x.Id != excludeId).Select(x => x.Number).Distinct().ToList()
+            : [];
     }
 
     /// Voegt offertes uit een back-upbestand samen met de bestaande; bij dezelfde id wint de recentste.

@@ -162,7 +162,7 @@ h1:focus {
 }
 
     .loading-progress-text:after {
-        content: var(--blazor-load-percentage-text, "Loading");
+        content: var(--blazor-load-percentage-text, "Laden");
     }
 
 /* ===== Herbruikbaar dialog-designsysteem (roadmap-stap 16, UX-herwerking) =====

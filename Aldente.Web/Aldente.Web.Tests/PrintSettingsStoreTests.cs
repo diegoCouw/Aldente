@@ -106,7 +106,8 @@ public class PrintSettingsStoreTests
     }
 
     [Fact]
-    public async Task ResetAllAsync_zet_alles_terug_naar_de_standaardwaarden()
+    /// Sinds de audit van 2026-12-19 (L6) laat dit de schermvoorkeuren ongemoeid, zie KleineAuditPuntenTests.
+    public async Task ResetAllAsync_zet_marges_en_kalibratie_terug_naar_de_standaardwaarden()
     {
         var store = new PrintSettingsStore(new FakeLocalStorageJsRuntime());
         await store.EnsureLoadedAsync();

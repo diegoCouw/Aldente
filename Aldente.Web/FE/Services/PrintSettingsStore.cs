@@ -91,9 +91,18 @@ public sealed class PrintSettingsStore
         return SaveAsync();
     }
 
+    /// Zet marges en kalibratie terug naar de standaard, maar laat de schermvoorkeuren (papiersoort, incl. btw,
+    /// achterzijde tonen) ongemoeid: die staan in de werkbalk, niet in de afdrukinstellingen - voorheen werden ze
+    /// hier ook teruggezet terwijl de werkbalk nog de oude keuze toonde (bevinding L6 van de audit van 2026-12-19).
     public Task ResetAllAsync()
     {
-        Current = new PrintSettingsData();
+        var standaard = new PrintSettingsData
+        {
+            Mode = Current.Mode,
+            ShowInclVat = Current.ShowInclVat,
+            ShowBackOnScreen = Current.ShowBackOnScreen,
+        };
+        Current = standaard;
         return SaveAsync();
     }
 

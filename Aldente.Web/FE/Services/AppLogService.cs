@@ -57,9 +57,29 @@ public sealed class AppLogService
         return new List<string>();
     }
 
+    /// Alle schrijfacties naar het logboek, netjes na elkaar: twee Log()-aanroepen vlak na elkaar lazen voorheen
+    /// allebei dezelfde opslag, voegden elk hun eigen regel toe en bewaarden - de laatste overschreef dan de regel
+    /// van de eerste (bevinding L13 van de audit van 2026-12-19). Ook bruikbaar in tests om te wachten tot alles
+    /// weggeschreven is.
+    public Task Wachtrij { get; private set; } = Task.CompletedTask;
+
     public void Log(string message)
     {
-        _ = LogAsync(message);
+        Wachtrij = NaVorigeAsync(Wachtrij, () => LogAsync(message));
+    }
+
+    private static async Task NaVorigeAsync(Task vorige, Func<Task> volgende)
+    {
+        try
+        {
+            await vorige;
+        }
+        catch
+        {
+            // Een mislukte vorige regel mag de volgende niet tegenhouden.
+        }
+
+        await volgende();
     }
 
     private async Task LogAsync(string message)
@@ -80,11 +100,15 @@ public sealed class AppLogService
         await SaveAsync();
     }
 
-    public async Task ClearAsync()
+    public Task ClearAsync()
     {
-        _entries.Clear();
-        Changed?.Invoke();
-        await SaveAsync();
+        Wachtrij = NaVorigeAsync(Wachtrij, async () =>
+        {
+            _entries.Clear();
+            Changed?.Invoke();
+            await SaveAsync();
+        });
+        return Wachtrij;
     }
 
     private async Task SaveAsync()
