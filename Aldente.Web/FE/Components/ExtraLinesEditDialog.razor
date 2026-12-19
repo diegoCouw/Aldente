@@ -32,14 +32,19 @@
                 </div>
                 <div class="d-content">
                     <div class="d-grid">
-                        <div class="d-field s8">
+                        <div class="d-field s6">
                             <label>Omschrijving
                                 <input @bind="e.Label" @bind:event="oninput" placeholder="Omschrijving" />
                             </label>
                         </div>
-                        <div class="d-field s4">
+                        <div class="d-field s3">
                             <label>Bedrag (€)
                                 <input type="number" step="0.01" @bind="e.Amount" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" />
+                            </label>
+                        </div>
+                        <div class="d-field s3">
+                            <label>Btw (%)
+                                <input type="number" min="0" step="0.01" @bind="e.VatPercent" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="bv. 21 of 6" title="Zelf in te vullen - verplicht zodra &quot;Incl. btw&quot; aanstaat (bij een bedrag verschillend van 0)" />
                             </label>
                         </div>
                     </div>
@@ -66,7 +71,7 @@
 
     public async Task OpenAsync(Quote quote)
     {
-        _lines = quote.ExtraLines.Select(l => new QuoteExtraLine { Label = l.Label, Amount = l.Amount }).ToList();
+        _lines = quote.ExtraLines.Select(l => new QuoteExtraLine { Label = l.Label, Amount = l.Amount, VatPercent = l.VatPercent }).ToList();
         StateHasChanged();
         try
         {

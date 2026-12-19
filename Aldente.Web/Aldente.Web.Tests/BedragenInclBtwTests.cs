@@ -35,7 +35,7 @@ public class BedragenInclBtwTests
     [Fact]
     public void Een_dienst_incl_btw_staat_op_centen()
     {
-        var dienst = new ServiceLine { PriceKind = ServicePriceKind.Hourly, Price = 45.55m, Hours = 1.25m };
+        var dienst = new ServiceLine { PriceKind = ServicePriceKind.Hourly, Price = 45.55m, Hours = 1.25m, VatPercent = 21 };
 
         Assert.Equal(56.94m, QuoteCalculations.ServiceLineTotal(dienst)); // 56,9375 afgerond
         Assert.Equal(68.90m, QuoteCalculations.ServiceLineTotalInclVat(dienst)); // 56,94 × 1,21 = 68,8974
@@ -50,8 +50,8 @@ public class BedragenInclBtwTests
                 new QuoteLine { Qty = 3, UnitPrice = 99.99m, Margin = 33, VatPercent = 21 },
                 new QuoteLine { Qty = 2, UnitPrice = 10.01m, VatPercent = 6 },
             ] }],
-            Services = [new ServiceLine { Price = 33.33m }],
-            ExtraLines = [new QuoteExtraLine { Label = "Korting", Amount = -12.34m }],
+            Services = [new ServiceLine { Price = 33.33m, VatPercent = 21 }],
+            ExtraLines = [new QuoteExtraLine { Label = "Korting", Amount = -12.34m, VatPercent = 21 }],
         };
 
         var totals = QuoteCalculations.ComputeTotals(quote);

@@ -7,12 +7,6 @@ namespace Aldente.Web.Models;
 /// Berekeningen en formattering op een offerte (overgezet uit de Angular-versie, zie App/src/app/models/quote.ts).
 public static class QuoteCalculations
 {
-    /// Vast btw-percentage, enkel als terugvalwaarde voor diensten en extra regels (die geen eigen
-    /// <see cref="QuoteLine.VatPercent"/> hebben): voor offerteregels zelf wordt voortaan het btw-percentage
-    /// per regel gebruikt (zie <see cref="PriceInclVat"/>), verplicht ingevuld zodra de incl./excl.
-    /// btw-checkbox aanstaat (zie QuoteValidation.Validate, requireVat).
-    public const decimal VatRate = 21m;
-
     /// De kostprijs waarmee gerekend wordt: null zolang de regel "in afwachting" staat, ook als er al een prijs
     /// ingevuld was. Voorheen bleef zo'n oude prijs gewoon op de offerte staan én meetellen in het totaal, terwijl
     /// het prijsveld grijs/onaanpasbaar was en de tooltip "in afwachting i.p.v. een prijs" beloofde (bevinding M8
@@ -134,13 +128,16 @@ public static class QuoteCalculations
             ? Cent((service.Price ?? 0) * (service.Hours ?? 0))
             : service.Price ?? 0;
 
-    /// Prijs van een dienst incl. btw (vast percentage <see cref="VatRate"/>), afgerond op centen - zo staat ze
+    /// Prijs van een dienst incl. btw (haar eigen <see cref="ServiceLine.VatPercent"/>), afgerond op centen - zo staat ze
     /// op de offerte zodra "Incl. btw" aanstaat (voorheen bleef de dienst daar excl. btw staan terwijl het totaal
     /// ze wel incl. btw meetelde - bevinding H3 van de audit van 2026-12-19).
-    public static decimal ServiceLineTotalInclVat(ServiceLine service) => Cent(ServiceLineTotal(service) * (1 + VatRate / 100m));
+    public static decimal ServiceLineTotalInclVat(ServiceLine service) => Cent(ServiceLineTotal(service) * (1 + (service.VatPercent ?? 0) / 100m));
 
-    /// Bedrag van een extra regel incl. btw (vast percentage <see cref="VatRate"/>), afgerond op centen.
-    public static decimal ExtraLineInclVat(QuoteExtraLine extra) => Cent(extra.Amount * (1 + VatRate / 100m));
+    /// Bedrag van een extra regel incl. btw (haar eigen <see cref="QuoteExtraLine.VatPercent"/>), afgerond op centen.
+    /// Diensten en extra regels rekenden voorheen altijd met een vast percentage van 21%; Diego wil dat zelf
+    /// bepalen (bevinding L9 van de audit van 2026-12-19) - net als bij de offerteregels is het verplicht zodra
+    /// "Incl. btw" aanstaat (zie QuoteValidation).
+    public static decimal ExtraLineInclVat(QuoteExtraLine extra) => Cent(extra.Amount * (1 + (extra.VatPercent ?? 0) / 100m));
 
     /// Alle totalen zijn exact de som van de bedragen zoals ze (afgerond) op de offerte staan.
     public static QuoteTotals ComputeTotals(Quote quote)
@@ -149,8 +146,7 @@ public static class QuoteCalculations
         var totalExclVat = lines.Sum(LineTotal) + quote.Services.Sum(ServiceLineTotal);
         var netExclVat = totalExclVat + quote.ExtraLines.Sum(e => e.Amount);
 
-        // Incl. btw: per offerteregel haar eigen percentage (VatPercent); diensten en extra regels hebben geen
-        // eigen percentage, dus die vallen terug op VatRate (zie het commentaar daarbij).
+        // Incl. btw: elke regel, dienst en extra regel met haar eigen btw-percentage (VatPercent).
         var totalInclVat = lines.Sum(LineTotalInclVat) + quote.Services.Sum(ServiceLineTotalInclVat);
         var netInclVat = totalInclVat + quote.ExtraLines.Sum(ExtraLineInclVat);
 

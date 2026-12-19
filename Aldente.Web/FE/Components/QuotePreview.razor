@@ -519,7 +519,7 @@
     public PrintMode Mode { get; set; } = PrintMode.Blank;
 
     /// Toont alle totalen incl. btw i.p.v. excl. btw (scherm én afdruk/PDF) - zie de checkbox naast
-    /// "Afdrukken" in QuoteEditor. Vast btw-percentage, zie <see cref="QuoteCalculations.VatRate"/>.
+    /// "Afdrukken" in QuoteEditor. Elke regel/dienst/extra regel met haar eigen btw-percentage.
     [Parameter]
     public bool ShowInclVat { get; set; }
 
@@ -602,9 +602,7 @@
     private string TotalLabel => ShowInclVat ? "Totaal incl. btw" : "Totaal zonder btw";
     private string NetLabel => ShowInclVat ? "Totaal netto incl. btw" : "Totaal netto excl. btw";
 
-    /// Extra regels hebben geen eigen btw-percentage (zie QuoteExtraLine), dus die vallen terug op het vaste
-    /// percentage (zie QuoteCalculations.VatRate) - in tegenstelling tot offerteregels, die hun eigen
-    /// VatPercent gebruiken (zie DisplayUnitPrice e.a. hieronder).
+    /// Een extra regel incl. btw, met haar eigen btw-percentage (zie QuoteExtraLine.VatPercent).
     private decimal DisplayExtra(QuoteExtraLine extra) => ShowInclVat ? QuoteCalculations.ExtraLineInclVat(extra) : extra.Amount;
 
     /// Een dienst volgt net als al de rest de incl./excl. btw-keuze (voorheen stond ze altijd excl. btw op de

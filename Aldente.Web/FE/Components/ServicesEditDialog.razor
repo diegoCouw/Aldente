@@ -60,6 +60,11 @@
                                 </label>
                             </div>
                         }
+                        <div class="d-field s4">
+                            <label>Btw (%)
+                                <input type="number" min="0" step="0.01" @bind="s.VatPercent" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" placeholder="bv. 21 of 6" title="Zelf in te vullen - verplicht zodra &quot;Incl. btw&quot; aanstaat" />
+                            </label>
+                        </div>
                     </div>
                     <p class="d-hint">@(s.Price is null ? "Nog geen prijs ingevuld." : $"Totaal excl. btw: {Money(QuoteCalculations.ServiceLineTotal(s))}")</p>
                 </div>
@@ -103,6 +108,7 @@
         PriceKind = s.PriceKind,
         Price = s.Price,
         Hours = s.Hours,
+        VatPercent = s.VatPercent,
     };
 
     private void AddService() => _services.Add(QuoteFactory.NewService());

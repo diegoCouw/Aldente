@@ -103,6 +103,24 @@ public static class QuoteValidation
             {
                 Add(where, "aantal uur ontbreekt");
             }
+
+            // Btw per dienst, zelf te bepalen (bevinding L9 van de audit van 2026-12-19): nodig zodra de offerte
+            // incl. btw getoond wordt en de dienst een bedrag heeft.
+            if (requireVat && service.Price is not null && service.VatPercent is null)
+            {
+                Add(where, "btw ontbreekt (nodig zolang \"Incl. btw\" aanstaat)");
+            }
+        }
+
+        // ---- extra regels ----
+        for (var ei = 0; ei < quote.ExtraLines.Count; ei++)
+        {
+            var extra = quote.ExtraLines[ei];
+            if (requireVat && extra.Amount != 0 && extra.VatPercent is null)
+            {
+                var where = $"Extra regel {ei + 1}{(Blank(extra.Label) ? "" : $" ({extra.Label.Trim()})")}";
+                Add(where, "btw ontbreekt (nodig zolang \"Incl. btw\" aanstaat)");
+            }
         }
 
         // ---- voorwaarden ----

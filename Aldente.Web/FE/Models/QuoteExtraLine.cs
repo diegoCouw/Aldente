@@ -7,4 +7,7 @@ public class QuoteExtraLine
 
     /// Negatief = korting.
     public decimal Amount { get; set; }
+
+    /// Btw-percentage van deze regel - zelf in te vullen, net als bij een dienst (zie ServiceLine.VatPercent).
+    public decimal? VatPercent { get; set; }
 }

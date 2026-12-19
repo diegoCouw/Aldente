@@ -1755,10 +1755,18 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   ook niet als de offerte zonder volgnummer later verwijderd wordt); vóór het opslaan wordt de opslag opnieuw
   ingelezen zodat ook nummers uit een ander venster als bezet tellen. Tests: `OffertenummerTests.cs` (ook via
   bUnit: Dupliceren in de editor).
+- **L9 - btw van diensten en extra regels zelf bepalen** (Diego: "zelf btw bepalen, niet zomaar iets toekennen"):
+  diensten en extra regels rekenden altijd met een vast percentage van 21% (`QuoteCalculations.VatRate`, nu
+  verwijderd) - een dienst aan 6% (bv. renovatie) kon niet. Nu hebben `ServiceLine` en `QuoteExtraLine` een eigen
+  `VatPercent` (veld "Btw (%)" in de diensten- en extra-regeldialoog), standaard leeg: er wordt niets automatisch
+  toegekend. Zolang "Incl. btw" aanstaat is het verplicht voor elke dienst met een prijs en elke extra regel met
+  een bedrag ≠ 0 (net als bij de offerteregels, zie `QuoteValidation`); excl. btw speelt het geen rol. Let op:
+  offertes die incl. btw afgedrukt worden, vragen nu ook bij bestaande diensten/extra regels een percentage.
+  Tests: `BtwPerDienstTests.cs` (3 bestaande tests die het vaste percentage vastlegden, zijn aangepast).
 
 Bewust **niet** aangepakt bij de tweede audit (productbeslissingen of eerdere keuzes van Diego):
-- **L9** - diensten en extra regels rekenen altijd met 21% btw (een dienst aan 6%, bv. bij renovatie, kan dus
-  niet); regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal.
+- Regels "in afwachting" tellen niet mee in het totaal, zonder vermelding daarvan bij het totaal (deel van L9;
+  bewust zo gelaten - de regel zelf toont "in afwachting").
 - **L10** - "Annuleren"/Escape in een bewerkdialoog gooit de wijzigingen in die dialoog weg zonder te vragen
   (consistent met de afspraak dat enkel een definitieve verwijdering een bevestiging vraagt).
 

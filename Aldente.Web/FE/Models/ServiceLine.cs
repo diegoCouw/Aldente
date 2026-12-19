@@ -13,4 +13,9 @@ public class ServiceLine
 
     /// Aantal uur, enkel relevant als <see cref="PriceKind"/> Hourly is.
     public decimal? Hours { get; set; }
+
+    /// Btw-percentage van deze dienst (bv. 21, of 6 bij renovatie) - zelf in te vullen, er wordt niets automatisch
+    /// toegekend (bevinding L9 van de audit van 2026-12-19). Verplicht zodra "Incl. btw" aanstaat (zie
+    /// QuoteValidation); excl. btw speelt het geen rol.
+    public decimal? VatPercent { get; set; }
 }

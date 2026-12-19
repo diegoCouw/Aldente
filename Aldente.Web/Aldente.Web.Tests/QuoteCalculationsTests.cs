@@ -461,17 +461,18 @@ public class QuoteCalculationsTests
     }
 
     [Fact]
-    public void ComputeTotals_incl_btw_valt_voor_diensten_en_extra_regels_terug_op_het_vaste_percentage()
+    public void ComputeTotals_incl_btw_gebruikt_het_eigen_btw_percentage_van_diensten_en_extra_regels()
     {
         var quote = QuoteFactory.EmptyQuote();
         quote.Groups = [];
-        quote.Services = [new ServiceLine { PriceKind = ServicePriceKind.Flat, Price = 100 }];
-        quote.ExtraLines = [new QuoteExtraLine { Label = "Levering", Amount = 50 }];
+        // Sinds de audit van 2026-12-19 (L9) geen vast percentage van 21% meer: elk zijn eigen VatPercent.
+        quote.Services = [new ServiceLine { PriceKind = ServicePriceKind.Flat, Price = 100, VatPercent = 6 }];
+        quote.ExtraLines = [new QuoteExtraLine { Label = "Levering", Amount = 50, VatPercent = 21 }];
 
         var totals = QuoteCalculations.ComputeTotals(quote);
 
-        Assert.Equal(121m, totals.TotalInclVat);
-        Assert.Equal(181.5m, totals.NetInclVat);
+        Assert.Equal(106m, totals.TotalInclVat);
+        Assert.Equal(166.5m, totals.NetInclVat);
     }
 
     private static string Money(decimal n) => $"€{n:0.##}";
