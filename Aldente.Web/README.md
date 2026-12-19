@@ -1534,6 +1534,88 @@ dagelijks gebruik op één pc, vóór de gedeelde opslag (roadmap-stap 19) en he
 42-49); enkel "gsm nog niet getest" (punt 2 hierboven) en "Diego gebruikt de app dagelijks" (punt 4) staan nog
 open vóór de gedeelde opslag.
 
+**Nog geen `1.0`** (besproken 2026-12-18, na release 0.26.12.18-9): de app werkt goed en de laatste
+afdruk/paginering-bug is opgelost, maar de twee overblijvende voorwaarden hierboven (gsm-test, dagelijks gebruik
+bevestigd) zijn nog niet vervuld - de stap naar `1.0` is dus bewust nog niet gezet.
+
+**Externe audit (2026-12-18) - resultaat en opvolging**: een aparte Claude-sessie (Opus 5.5) deed een onafhankelijke
+code review (correctheid + naleving van `CLAUDE.md`) en een testdekking-analyse op de hele `Aldente.Web`-codebase.
+Zo goed als alle "Hoog"- en de meeste "Middel"/"Laag"-bevindingen zijn ondertussen opgelost, elk in een eigen,
+getest commit (`dotnet build` + `dotnet test`, telkens met nieuwe/uitgebreide regressietests):
+- **Databeveiliging**: de Help-tip raadde niet langer "site-gegevens wissen" aan (dat wist alles zonder back-up);
+  een nieuwe knop "Verbinding herstellen" lost hetzelfde probleem op zonder data te wissen.
+- **Updatedetectie**: een update die de browser al vond vóór Blazor opstartte werd gemist; de app kon bovendien
+  soms zonder klik op "Vernieuwen" vanzelf herladen (ongemerkt werk verliezen). Beide opgelost: elke update wordt
+  nu gemeld, en enkel een echte klik op "Vernieuwen" herlaadt nog.
+  (`updateInterop.js`, `UpdateCheckService.cs`).
+- **Telefoonnummers**: internationale nummers (`+32`, `0032`, andere landcodes) werden verminkt door
+  `FormatPhone` - nu correct genormaliseerd of ongewijzigd doorgelaten.
+  (`QuoteCalculations.FormatPhone`).
+  (`GroupEditDialog.razor`).
+- **Twee vensters/tabbladen tegelijk open** konden elkaars offertes, klanten of stock laten verdwijnen (de
+  laatste bewaaractie won, alles ervoor ging verloren) - elke opslag leest nu eerst de actuele opslag erbij vóór
+  ze zelf bewaart. Let op: dit lost enkel op dat een opslagactie geen gegevens meer *verliest* die ondertussen
+  door een ander venster bijkwamen; het garandeert niet dat een verwijdering in het ene venster zichtbaar wordt
+  in een al-geopend ander venster (dat zou een sterker mechanisme vereisen, bewust niet gebouwd).
+  (`QuoteRepository.cs`, `ClientStore.cs`, `CatalogStore.cs`).
+- **Volle/onbeschikbare opslag** gaf voorheen een inconsistente (soms Engelstalige crash-)melding per scherm -
+  nu overal een duidelijke Nederlandse foutmelding.
+  (`ClientsPage.razor`, `StockDatabasePage.razor`).
+- **Stock-item met bestaande naam** werd stil overschreven (marge/afmetingen kwijt, geen waarschuwing) - nu een
+  duidelijke waarschuwing i.p.v. overschrijven.
+  (`StockDatabasePage.razor`).
+- **Lege groep** in de offerte-editor was onbereikbaar om nog te herstellen - wordt nu bij het opslaan netjes
+  verwijderd (met bevestiging) i.p.v. een onzichtbaar, leeg blok achter te laten.
+  (`GroupEditDialog.razor`).
+- **Afronding op centen**: de eenheidsprijs werd nergens afgerond, waardoor "eenheidsprijs × aantal" soms niet
+  exact het getoonde totaal gaf; en vijf verschillende, deels foute geldformatteringen (`"C0"` zonder decimalen,
+  een andere die nullen liet vallen) zijn vervangen door één gedeelde `QuoteCalculations.FormatMoney` (altijd
+  twee decimalen).
+- **Back-up herstellen** overschreef ook de schermvoorkeuren van dit toestel (`Mode`/`ShowInclVat`/
+  `ShowBackOnScreen`) in plaats van enkel de kalibratie; en "Back-up maken" stond uit zodra er geen offertes
+  waren, ook al was er wel een opgebouwde klanten-/stocklijst. Beide opgelost.
+  (`PrintSettingsStore.cs`, `QuoteLibraryDialog.razor`).
+- **Logboek** ving enkel JS-fouten op (geen .NET-crashes), en kon een JS-geschreven regel overschrijven doordat
+  het z'n lijst maar één keer inlas. Opgelost: een `ILoggerProvider` stuurt nu ook .NET-waarschuwingen/-fouten
+  naar het logboek, dat bij elke regel de actuele opslag opnieuw inleest.
+  (`AppLogService.cs`, `AppLogLoggerProvider.cs` (nieuw), `Program.cs`).
+- **Paginering klapte telkens in** tot één blad bij elke render van de editor (een groep openen/sluiten, elke
+  toolbar-knop, ...), wat de schermpositie kon laten springen - herpagineert nu enkel nog als het aantal blokken
+  echt veranderde.
+  (`QuotePreview.razor`).
+- **Een tikje op de sleepgreep** (⠿) kon een groep ongewild één plaats verschuiven - een minimale sleepafstand
+  (6px) voorkomt dat nu.
+  (`QuotePreview.razor`).
+- **"Merkloos"-vinkje** zette het merk niet op het vaste stock-merk "Merkloos", waardoor de
+  omschrijving-autocomplete en de stock-overname de Merkloos-meubels nooit vonden - nu gekoppeld.
+  (`GroupEditDialog.razor`).
+- **Marge-zonder-prijs** (een legacy stockmeubel zonder aankoopprijs) blokkeerde het prijsveld blijvend op leeg,
+  zonder uitweg - het prijsveld ligt nu enkel vast als de stock ook echt een prijs oplegt.
+  (`GroupEditDialog.razor`).
+- **Paginering** ving enkel `JSDisconnectedException` op (een andere meetfout liet de hele offertevoorbeeld
+  crashen), en `available=0` (nog niet gemeten) liet elk blok een eigen, leeg blad krijgen - beide opgelost.
+  (`QuotePreview.razor`, `QuotePreviewPagination.cs`).
+- **Taal/tekst-opschoning** volgens `CLAUDE.md`: `index.html` stond op `lang="en"` met een Engelse crashmelding;
+  stale teksten ("E-mail (om de offerte te mailen)" - mailen bestaat niet meer; een verouderde
+  `roadmap-stap 10"`-verwijzing op 3 plaatsen, nu stap 19; een Stockdatabank-tooltip die een niet-bestaand
+  "categorie"-veld vermeldde) zijn rechtgezet.
+- **Service worker** leest nu zelf zijn basispad uit zijn eigen scriptlocatie i.p.v. een hardgecodeerd pad dat de
+  CI-pipeline met een kwetsbare `sed`-patch moest aanpassen - die patch is overbodig en verwijderd.
+  (`service-worker.published.js`, `deploy-pages.yml`).
+
+Niet (automatisch) aangepakt:
+- **Dubbele blok-opmaak** in `QuotePreview.razor` (de meetversie en de echte paginaversie van elk blok staan
+  bijna identiek twee keer uitgeschreven) - een "Laag"-bevinding (complexiteit/duplicatie, geen bug). Bewust niet
+  aangepakt: dit is het meest afdrukkritische onderdeel van de app, een samenvoeging zou zonder browsertest te
+  riskant zijn om blind door te voeren.
+- **Bevinding 14 (productbeslissing, nog te bespreken met Diego)**: (a) de conflict-check in
+  `GroupEditDialog.Save()` controleert alle regels, ook ongewijzigde, en vuurt daardoor soms onnodig (bv. na
+  "Dupliceren"); (b) `LearnFromQuoteAsync` voegt getypte merken/meubels nog steeds automatisch toe aan de stock,
+  terwijl §4 punt 50 net zegt dat nieuwe stock enkel via het stockscherm zelf hoort te gebeuren.
+- Automatische tests voor de Blazor-componentlogica (o.a. de Merkloos-koppeling en de marge-zonder-prijs-fix)
+  zijn niet toegevoegd: dat vereist bUnit, wat nog niet in gebruik is in dit project - deze fixes zijn manueel
+  gecontroleerd i.p.v. automatisch getest.
+
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt
   kwam uit de legacy en is hier niet meer van toepassing.
