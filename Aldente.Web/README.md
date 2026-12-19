@@ -1671,6 +1671,15 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   vinkje aan het vaste stock-merk koppelde): "Merkloos - Tafelblad". Beslist met Diego: "Merkloos" komt nooit op
   de offerte. De regeltitel zit nu in `QuoteCalculations.LineTitle` (merkloze regel = enkel de omschrijving);
   de koppeling met het stock-merk blijft intern gewoon werken.
+- **M3 + L5 - back-up inlezen/maken**: de controle "is dit een Aldente-back-up?" werkte niet (`QuoteBackup.App`
+  heeft die waarde al als standaard, dus elk JSON-object slaagde), een back-up van de oude Angular-app werd stil
+  als "0 offertes" ingelezen, null-waarden of een te groot bestand lieten de app crashen en ongeldige JSON gaf
+  een Engelstalige melding. Nu leest `Services/BackupBestand.cs` (testbaar zonder browser) het bestand onderdeel
+  per onderdeel: geen Aldente-back-up of ongeldige JSON = duidelijke Nederlandse melding, een Angular-back-up =
+  "back-up van de oude versie, kan niet ingelezen worden" (beslist met Diego), een onleesbare offerte/klant/meubel
+  wordt apart bewaard (Veiligheidskopie) en houdt de rest niet tegen. "Back-up maken" is altijd beschikbaar,
+  leest eerst de actuele opslag opnieuw in (`HerlaadAsync`, ook wat een ander venster bewaarde) en meldt enkel
+  "gemaakt" als de download echt lukte. Tests: `BackupBestandTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

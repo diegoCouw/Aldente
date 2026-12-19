@@ -217,6 +217,20 @@ public sealed class CatalogStore
     private static string MetMerk(string merk, string ruweTekst) =>
         $"{{\"merk\":{JsonSerializer.Serialize(merk)},\"inhoud\":{ruweTekst}}}";
 
+    /// Leest de opslag opnieuw in (bv. vóór een back-up).
+    public async Task HerlaadAsync()
+    {
+        if (await LeesGroepenAsync(voorSchrijven: false) is { } groepen)
+        {
+            GroupCatalog = groepen;
+        }
+
+        if (await LeesMerkenAsync(voorSchrijven: false) is { } merken)
+        {
+            BrandCatalog = merken.Catalogus;
+        }
+    }
+
     // ---- groepen ----
     // Elke wijziging leest eerst de actuele opslag in (VernieuwGroepenAsync) en past daar haar wijziging op
     // toe: wat een ander venster/tabblad ondertussen bewaarde (toevoeging, verwijdering, ...) blijft zo altijd

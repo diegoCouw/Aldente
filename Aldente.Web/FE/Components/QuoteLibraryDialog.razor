@@ -1,7 +1,6 @@
 @* Dialoog "Mijn offertes": zoeken, openen, dupliceren, verwijderen en een back-up maken of terugzetten.
    Overgezet uit App/src/app/quote-library/*. *@
 @using System.Globalization
-@using System.Text.Json
 @inject QuoteRepository Repo
 @inject CatalogStore Catalog
 @inject ClientStore Clients
@@ -67,7 +66,7 @@
 
     <footer class="d-footer">
         <div class="backup">
-            <button type="button" class="d-btn" @onclick="ExportAll" disabled="@(!HeeftIetsOmTeBewaren())" title="Alle offertes en lijsten in één bestand bewaren">Back-up maken</button>
+            <button type="button" class="d-btn" @onclick="ExportAll" title="Alle offertes, klanten en lijsten in één bestand bewaren">Back-up maken</button>
             <label class="file-button d-btn" title="Offertes van een ander toestel inlezen">
                 Back-up inlezen
                 <InputFile OnChange="ImportFile" accept=".json,application/json" />
@@ -203,54 +202,76 @@
     }
 
     // ---- back-up: nodig om offertes van het ene toestel naar het andere te brengen ----
-    /// Was voorheen enkel "Repo.Items.Count > 0": een opgebouwde stockdatabank of klantenbestand zonder nog een
-    /// opgeslagen offerte kon zo niet veiliggesteld worden (bevinding 16 van de audit van 2026-12-18). Vergelijkt
-    /// bewust met de standaardlijsten (niet enkel "> 0"): die staan altijd klaar, ook zonder dat Diego iets
-    /// eigens heeft toegevoegd.
-    private bool HeeftIetsOmTeBewaren() =>
-        Repo.Items.Count > 0
-        || Clients.Clients.Count > 0
-        || Catalog.GroupCatalog.Count > QuoteFactory.DefaultGroupCatalog.Length
-        || Catalog.BrandCatalog.Values.Sum(v => v.Count) > QuoteFactory.DefaultBrandCatalog.Values.Sum(v => v.Length);
-
+    /// Altijd beschikbaar (bevinding L5 van de audit van 2026-12-19): de vroegere voorwaarde "er is iets eigens om
+    /// te bewaren" vergeleek enkel aantallen, en bleef zo bv. uit als je standaardgroepen door evenveel eigen
+    /// groepen verving. Een back-up van (bijna) niets kan geen kwaad.
     private async Task ExportAll()
     {
-        var backup = new QuoteBackup
-        {
-            ExportedAt = DateTime.UtcNow.ToString("o"),
-            Quotes = Repo.Items,
-            GroupCatalog = Catalog.GroupCatalog,
-            BrandCatalog = Catalog.BrandCatalog,
-            Clients = Clients.Clients,
-            PrintSettings = PrintSettings.Current,
-            Onleesbaar = await Veiligheidskopie.LeesAllesAsync(JS),
-        };
-        var json = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
-        var day = DateTime.Now.ToString("yyyyMMdd");
-
+        _message = "";
         try
         {
-            await JS.InvokeVoidAsync("libraryInterop.downloadJson", $"aldente-offertes-{day}.json", json);
+            // Eerst de actuele opslag inlezen: zo bevat de back-up ook wat een ander venster/tabblad ondertussen
+            // bewaarde, niet enkel wat dit venster nog in het geheugen had.
+            await Repo.HerlaadAsync();
+            await Catalog.HerlaadAsync();
+            await Clients.HerlaadAsync();
+
+            var backup = new QuoteBackup
+            {
+                ExportedAt = DateTime.UtcNow.ToString("o"),
+                Quotes = Repo.Items,
+                GroupCatalog = Catalog.GroupCatalog,
+                BrandCatalog = Catalog.BrandCatalog,
+                Clients = Clients.Clients,
+                PrintSettings = PrintSettings.Current,
+                Onleesbaar = await Veiligheidskopie.LeesAllesAsync(JS),
+            };
+            var day = DateTime.Now.ToString("yyyyMMdd");
+            await JS.InvokeVoidAsync("libraryInterop.downloadJson", $"aldente-offertes-{day}.json", BackupBestand.Maak(backup));
+            _message = $"Back-up gemaakt: {backup.Quotes.Count} offertes, {backup.Clients.Count} klanten.";
         }
         catch (JSDisconnectedException)
         {
             // Pagina is ondertussen weg: niets meer te downloaden.
         }
-
-        _message = $"{backup.Quotes.Count} offertes geëxporteerd.";
+        catch (JSException)
+        {
+            _message = "De back-up kon niet gedownload worden. Probeer het opnieuw.";
+        }
     }
+
+    private const long MaxBackupGrootte = 20_000_000;
 
     private async Task ImportFile(InputFileChangeEventArgs e)
     {
+        _message = "";
+        if (e.File.Size > MaxBackupGrootte)
+        {
+            _message = "Dit bestand is te groot om een back-up van Aldente Offertes te zijn (meer dan 20 MB).";
+            return;
+        }
+
         try
         {
-            using var stream = e.File.OpenReadStream(maxAllowedSize: 20_000_000);
+            using var stream = e.File.OpenReadStream(maxAllowedSize: MaxBackupGrootte);
             using var reader = new StreamReader(stream);
-            var text = await reader.ReadToEndAsync();
-            var data = DeserializeBackup(text);
-            if (data is null || data.App != QuoteBackup.AppId)
+            var gelezen = BackupBestand.Lees(await reader.ReadToEndAsync());
+            if (gelezen.Backup is not { } data)
             {
-                throw new InvalidOperationException("Dit is geen back-upbestand van Aldente Offertes.");
+                _message = gelezen.Fout ?? "Dit bestand kan niet ingelezen worden.";
+                return;
+            }
+
+            // Wat niet gelezen kon worden, wordt niet weggegooid maar apart bewaard (zie Veiligheidskopie) - net
+            // als de onleesbare stukken die het andere toestel zelf al apart had gezet.
+            foreach (var stuk in gelezen.Onleesbaar)
+            {
+                await Veiligheidskopie.BewaarAsync(JS, $"back-up {e.File.Name}", stuk);
+            }
+
+            foreach (var stuk in data.Onleesbaar)
+            {
+                await Veiligheidskopie.BewaarAsync(JS, stuk.Bron, stuk.Inhoud);
             }
 
             var (added, updated) = await Repo.MergeAsync(data.Quotes);
@@ -277,50 +298,23 @@
             }
 
             var klantenDeel = addedClients > 0 ? $", {addedClients} nieuwe klanten" : "";
-            _message = $"Back-up ingelezen: {added} nieuwe offertes, {updated} bijgewerkt{klantenDeel}.";
+            var onleesbaarDeel = gelezen.Onleesbaar.Count switch
+            {
+                0 => "",
+                1 => " 1 onderdeel kon niet gelezen worden en is apart bewaard.",
+                var n => $" {n} onderdelen konden niet gelezen worden en zijn apart bewaard.",
+            };
+            _message = $"Back-up ingelezen: {added} nieuwe offertes, {updated} bijgewerkt{klantenDeel}.{onleesbaarDeel}";
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        catch (IOException)
         {
+            _message = "Het bestand kon niet gelezen worden. Probeer het opnieuw.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Bv. een volle opslag: de melding van de store zelf is al Nederlandstalig en duidelijk.
             _message = ex.Message;
         }
-    }
-
-    /// Leest een back-upbestand in, ook een ouder bestand van vóór de stockdatabank-uitbreiding (toen was
-    /// `BrandCatalog` enkel merk -> lijst van meubelnamen i.p.v. meubel-objecten met categorie/prijs/afmetingen).
-    private static QuoteBackup? DeserializeBackup(string text)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<QuoteBackup>(text);
-        }
-        catch (JsonException)
-        {
-            var legacy = JsonSerializer.Deserialize<LegacyQuoteBackup>(text);
-            if (legacy is null)
-            {
-                return null;
-            }
-
-            return new QuoteBackup
-            {
-                App = legacy.App,
-                Version = legacy.Version,
-                ExportedAt = legacy.ExportedAt,
-                Quotes = legacy.Quotes,
-                GroupCatalog = legacy.GroupCatalog,
-                BrandCatalog = CatalogStore.ConvertLegacyBrandCatalog(legacy.BrandCatalog),
-            };
-        }
-    }
-
-    private sealed class LegacyQuoteBackup
-    {
-        public string App { get; set; } = QuoteBackup.AppId;
-        public int Version { get; set; } = 1;
-        public string ExportedAt { get; set; } = "";
-        public List<SavedQuote> Quotes { get; set; } = new();
-        public List<string> GroupCatalog { get; set; } = new();
-        public Dictionary<string, List<string>> BrandCatalog { get; set; } = new();
     }
 
     private async Task<bool> Confirm(string message)

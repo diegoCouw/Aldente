@@ -71,6 +71,16 @@ public sealed class ClientStore
         return lijst;
     }
 
+    /// Leest de opslag opnieuw in (bv. vóór een back-up).
+    public async Task HerlaadAsync()
+    {
+        var opgeslagen = await LeesOpslagAsync(voorSchrijven: false);
+        if (opgeslagen is not null)
+        {
+            Clients = opgeslagen;
+        }
+    }
+
     /// Bewaart de klantgegevens van de offerte als klant: bestaat er al een klant met dezelfde naam
     /// (hoofdletterongevoelig), dan wordt die bijgewerkt i.p.v. verdubbeld.
     public Task<Client> SaveFromQuoteAsync(Quote quote) =>

@@ -47,6 +47,17 @@ public sealed class QuoteRepository
         }
     }
 
+    /// Leest de opslag opnieuw in (bv. vóór een back-up, zodat die ook bevat wat een ander venster/tabblad
+    /// ondertussen bewaarde).
+    public async Task HerlaadAsync()
+    {
+        var opgeslagen = await LeesOpslagAsync(voorSchrijven: false);
+        if (opgeslagen is not null)
+        {
+            Items = opgeslagen.OrderByDescending(r => r.SavedAt, StringComparer.Ordinal).ToList();
+        }
+    }
+
     /// Bewaart (of overschrijft) een offerte; kent een id toe als die er nog niet is. Geeft de nieuwe record terug.
     public async Task<SavedQuote> SaveAsync(Quote quote)
     {
@@ -129,7 +140,12 @@ public sealed class QuoteRepository
     /// Voegt offertes uit een back-upbestand samen met de bestaande; bij dezelfde id wint de recentste.
     public async Task<(int Added, int Updated)> MergeAsync(List<SavedQuote> records)
     {
-        var byId = (await ActueleLijstAsync()).ToDictionary(r => r.Id);
+        var byId = new Dictionary<string, SavedQuote>();
+        foreach (var bestaand in await ActueleLijstAsync())
+        {
+            byId[bestaand.Id] = bestaand;
+        }
+
         var added = 0;
         var updated = 0;
         foreach (var r in records)
