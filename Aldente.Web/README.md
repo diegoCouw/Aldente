@@ -1700,6 +1700,14 @@ regressietests; bij elke stap ook gecontroleerd in de browser (headless Edge via
   19,6 px in beide), een blad vult nu 818 van 820 px i.p.v. 664. Vangnet-test `CssCommentaarTests.cs`: geen
   "*/" die niet door witruimte gevolgd wordt, in geen enkel CSS-bestand. **Let op voor Diego**: de offerte
   ziet er op het scherm nu kleiner uit (zoals op papier), en een lange offerte kan op minder bladen passen.
+- **M5 + L3 - paginering: vervolgtitel en margeknop**: de titel "(vervolg)" die een lange groep krijgt op een blad
+  waar ze verdergaat, telde niet mee bij het verdelen over de bladen (het vervolgblad liep over; bij het afdrukken
+  belandde het laatste stuk op een extra pagina), en de margeknop telde wél mee in de afdrukmeting van het
+  totalenblok (terwijl ze nooit afgedrukt wordt). Nu meet een extra meetblok (`vervolg-meting`, ná alle echte
+  blokken) de hoogte van een vervolgtitel, en `QuotePreviewPagination.Paginate(..., vervolgHoogte)` reserveert
+  die op elk vervolgblad (ook voor de schermhoogte); de margeknop/-popover is verborgen in de meetcontainer.
+  Gecontroleerd in headless Edge met 30 varianten (45-90 regels, 0-2 detailregels): voorheen tot 2 overlopende
+  bladen, nu 0; aantal bladen = aantal PDF-pagina's. Tests: `PagineringVervolgTests.cs`.
 
 **Van de Angular-legacy (App/README.md §6), nog te beslissen of/hoe in Blazor**
 - ~~**Merk per regel i.p.v. per groep**~~ — **al in orde**: merk/meubel staat al per regel in Blazor, dit punt

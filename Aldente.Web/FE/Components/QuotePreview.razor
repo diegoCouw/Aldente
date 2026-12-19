@@ -193,6 +193,11 @@
                     break;
             }
         }
+        @* Eén extra meetblok ná alle echte blokken (index = _blocks.Count): de hoogte van de titel "(vervolg)" die
+           een groep krijgt op een blad waar ze verdergaat. Die titel staat in geen enkel blok zelf, en telde
+           daardoor niet mee - het vervolgblad liep dan over, en bij het afdrukken belandde het laatste stuk op
+           een extra pagina (bevinding M5 van de audit van 2026-12-19). *@
+        <div class="line-blk vervolg-meting"><h3 class="group-continued">Groep: <span class="continued-tag">(vervolg)</span></h3></div>
         </text>;
     }
 
@@ -895,7 +900,12 @@
             return;
         }
 
-        var pages = QuotePreviewPagination.Paginate(blocks, result.Heights, result.Available);
+        // Het extra meetblok ná de echte blokken: de hoogte van een "(vervolg)"-titel (zie measureBlocks).
+        double VervolgHoogte(MeasureResult r) => r.Heights.Length > blocks.Count ? r.Heights[blocks.Count] : 0;
+        bool BegintMetVervolg(List<int> page) =>
+            page.Count > 0 && blocks[page[0]].Kind == PreviewBlockKind.Line && !blocks[page[0]].First;
+
+        var pages = QuotePreviewPagination.Paginate(blocks, result.Heights, result.Available, VervolgHoogte(result));
 
         // Per blad: hoeveel hoger de blokken écht zijn op het scherm (met interactieve opmaak) dan het beschikbare
         // bladoppervlak - enkel om het blad op het scherm navenant te verlengen zodat niets wordt afgesneden
@@ -904,7 +914,8 @@
         var pageExtra = pages
             .Select(page =>
             {
-                var screenSom = page.Sum(idx => idx < screenResult.Heights.Length ? screenResult.Heights[idx] : 0);
+                var screenSom = page.Sum(idx => idx < screenResult.Heights.Length ? screenResult.Heights[idx] : 0)
+                    + (BegintMetVervolg(page) ? VervolgHoogte(screenResult) : 0);
                 return Math.Max(0, screenSom - result.Available);
             })
             .ToList();

@@ -535,6 +535,24 @@
     display: none;
 }
 
+/* Het meetblok voor de "(vervolg)"-titel (zie measureBlocks in QuotePreview.razor): enkel de titel zelf meten,
+   zonder de opvulling van een gewoon regelblok. "flow-root" houdt de ondermarge van de titel binnen het blok, zodat
+   die mee gemeten wordt (bevinding M5 van de audit van 2026-12-19). */
+.vervolg-meting,
+.measure .vervolg-meting {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    display: flow-root;
+}
+
+/* De margeknop wordt nooit afgedrukt, dus mag ook niet meetellen in de afdrukmeting van het totalenblok - anders
+   ging het totalenblok soms onnodig naar een nieuw blad (bevinding L3 van de audit van 2026-12-19). */
+.measure .margin-btn,
+.measure .margin-popover {
+    display: none;
+}
+
 .pre {
     white-space: pre-line;
 }

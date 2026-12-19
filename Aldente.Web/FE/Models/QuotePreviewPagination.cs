@@ -44,7 +44,10 @@ public static class QuotePreviewPagination
     /// Verdeelt de blokken over bladen: een groep (al zijn regels samen), de kop en de totalen zijn de eenheden
     /// die bij elkaar blijven, tenzij een eenheid langer is dan een volledig blad (<paramref name="available"/>) -
     /// dan begint ze bovenaan een nieuw blad en loopt ze daarna, blok per blok, verder over meerdere bladen door.
-    public static List<List<int>> Paginate(IReadOnlyList<PreviewBlock> blocks, IReadOnlyList<double> heights, double available)
+    /// Op elk blad waar zo'n groep verdergaat, komt bovenaan de titel "(vervolg)" (zie QuotePreview): daarvoor
+    /// wordt <paramref name="vervolgHoogte"/> gereserveerd - voorheen telde die titel niet mee, waardoor het
+    /// vervolgblad overliep (bevinding M5 van de audit van 2026-12-19).
+    public static List<List<int>> Paginate(IReadOnlyList<PreviewBlock> blocks, IReadOnlyList<double> heights, double available, double vervolgHoogte = 0)
     {
         // Een meting van 0 (of minder) betekent dat het blad nog niet goed gemeten kon worden (bv. nog niet
         // zichtbaar in de DOM): zonder ondergrens zou elk blok hier als "langer dan een volledig blad" gelden en
@@ -109,7 +112,12 @@ public static class QuotePreviewPagination
                 if (pageHasContent) NewPage();
                 foreach (var i in u.Idx)
                 {
-                    if (used + HeightOf(i) > available && pages[^1].Count > 0) NewPage();
+                    if (used + HeightOf(i) > available && pages[^1].Count > 0)
+                    {
+                        NewPage();
+                        used = vervolgHoogte;
+                    }
+
                     Place(i);
                 }
             }
